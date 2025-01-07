@@ -28,21 +28,20 @@ export default function Footer() {
   };
 
   return (
-    <footer className="w-full bg-[#161616] text-neutral-400 px-10">
-      <div className="py-16 max-w-7xl mx-auto">
+    <footer className="w-full bg-[#161616] text-neutral-400 px-4 sm:px-10">
+      <div className="py-8 sm:py-16 max-w-7xl mx-auto">
         {/* Logo Section */}
-        <div className="mb-12">
+        <div className="mb-8 sm:mb-12">
           <Link href="/" className="flex items-center space-x-2">
-            {/* <Image src="/assets/productlogo.svg" alt="Product" width={16} height={16} /> */}
             <span className="font-bold text-white">RemberTheKingdom</span>
           </Link>
         </div>
 
         {/* Main Footer Grid */}
-        <div className="grid grid-cols-4 gap-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-0">
           {/* Resources Column */}
-          <div>
-            <h3 className="text-white font-semibold mb-6">Resources</h3>
+          <div className="space-y-6 sm:space-y-0">
+            <h3 className="text-white font-semibold mb-4 sm:mb-6">Resources</h3>
             <ul className="space-y-4">
               <li>
                 <a
@@ -74,8 +73,8 @@ export default function Footer() {
           </div>
 
           {/* Legal Column */}
-          <div>
-            <h3 className="text-white font-semibold mb-6">Legal</h3>
+          <div className="space-y-6 sm:space-y-0">
+            <h3 className="text-white font-semibold mb-4 sm:mb-6">Legal</h3>
             <ul className="space-y-4">
               <li>
                 <a href="/terms" className="hover:text-white transition-colors">
@@ -94,8 +93,8 @@ export default function Footer() {
           </div>
 
           {/* Company Column */}
-          <div>
-            <h3 className="text-white font-semibold mb-6">Company</h3>
+          <div className="space-y-6 sm:space-y-0">
+            <h3 className="text-white font-semibold mb-4 sm:mb-6">Company</h3>
             <ul className="space-y-4">
               <li>
                 <a href="/terms" className="hover:text-white transition-colors">
@@ -123,8 +122,8 @@ export default function Footer() {
           </div>
 
           {/* Subscribe Column */}
-          <div>
-            <h3 className="text-white font-semibold mb-6">
+          <div className="space-y-6 sm:space-y-0">
+            <h3 className="text-white font-semibold mb-4 sm:mb-6">
               Subscribe to stay up to date
             </h3>
             <p className="text-sm mb-4">
@@ -146,7 +145,7 @@ export default function Footer() {
         </div>
 
         {/* Social Links */}
-        <div className="flex gap-4 mt-12 pt-8 border-t border-neutral-800">
+        <div className="flex justify-center sm:justify-start gap-4 mt-8 sm:mt-12 pt-8 border-t border-neutral-800">
           <a
             href="https://github.com"
             className="hover:text-white transition-colors"

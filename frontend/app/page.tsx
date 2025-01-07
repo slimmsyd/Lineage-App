@@ -17,6 +17,7 @@ import Navbar from "@/components/navbar";
 import { gsap } from "gsap";
 import Lenis from "@studio-freight/lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { motion } from "framer-motion";
 
 import SalesVideo from "@/components/salesVideo";
 
@@ -89,6 +90,22 @@ export default function Home() {
       });
     }
     setShowNotification(true);
+  };
+
+  // Add this content mapping object at the component level (before the return statement)
+  const tabContent = {
+    "Valut": {
+      text: "Families can create digital legacies that stand the test of time, ensuring that memories are preserved even as digital technologies evolve. This long-term preservation aspect not only benefits immediate family members but also creates a historical record that can be shared with future generations, fostering a sense of connection to the past."
+    },
+    "Data Privacy & Control": {
+      text: "Preserve your family's memories forever with cutting-edge blockchain technology. Powered by Arweave, our platform offers advanced encryption and immutable storage, ensuring your digital legacy remains secure, private, and accessible only to those you trust. Take full control of your memories with unparalleled protection and peace of mind  ."
+    },
+    "Personalization": {
+      text: "Create a unique family archive that reflects your heritage and values. Customize how you organize and present your family's story with flexible templates, tagging systems, and custom categories that make sense for your family's unique narrative."
+    },
+    "Collaboration & Engagement": {
+      text: "Bring your family closer with AI-powered collaboration. Our technology intelligently connects the dots—identifying relationships, occupations, birthdays, and locations—to make your family tree more meaningful. Multiple family members can contribute photos, documents, and stories, creating a dynamic, ever-growing archive enriched by each generation's input. "
+    }
   };
 
   return (
@@ -281,15 +298,27 @@ export default function Home() {
       {/* Features Section */}
       <section id="product" className="py-16 my-[116px] px-4">
         <div className="max-w-[1200px] mx-auto">
-          <div className="flex items-center justify-center gap-8">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="flex items-center justify-center gap-8"
+          >
             <div className="h-[2px] w-[200px] bg-gradient-to-r from-transparent to-gray-300" />
             <h2 className="text-2xl font-bold text-black whitespace-nowrap">Irrefutable Technology</h2>
             <div className="h-[2px] w-[200px] bg-gradient-to-l from-transparent to-gray-300" />
-          </div>
+          </motion.div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
             {/* Track Family Members Card */}
-            <div className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow"
+            >
               <h3 className="text-xl font-semibold mb-4 text-black">Track every family member ever</h3>
               <p className="text-gray-600 mb-4">
                 Effortlessly monitor and celebrate each family member's journey with our intuitive platform, ensuring every moment is cherished and preserved.
@@ -308,10 +337,16 @@ export default function Home() {
                   Incorporate historical documents and records to enrich family member profile
                 </li>
               </ul>
-            </div>
+            </motion.div>
 
             {/* Organize Categories Card */}
-            <div className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+              className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow"
+            >
               <h3 className="text-xl font-semibold mb-4 text-black">Organize Family Members into Categories with AI</h3>
               <p className="text-gray-600 mb-4">
                 Leverage advanced AI to categorize and organize family members, enhancing the accessibility and management of your shared memories.
@@ -330,10 +365,16 @@ export default function Home() {
                   Family tree creation feature (relationship mapping)
                 </li>
               </ul>
-            </div>
+            </motion.div>
 
             {/* Retain Legacy Card */}
-            <div className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+            <motion.div 
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.6 }}
+              className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow"
+            >
               <h3 className="text-xl font-semibold mb-4 text-black">Most Importantly, Retain the Legacy</h3>
               <p className="text-gray-600 mb-4">
                 Securely store and protect your family's history, ensuring that future generations can understand and appreciate your cherished moments.
@@ -352,7 +393,7 @@ export default function Home() {
                   Digitally store documentation of family histories and legacies for future generations
                 </li>
               </ul>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -360,32 +401,45 @@ export default function Home() {
 
       <section id="reason" className="w-full mx-auto px-4 py-16 bg-[#F5F5F5]">
         {/* Header */}
-        <div className="text-center mb-16 text-black " >
+        <motion.div 
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8 }}
+          className="text-center mb-16 text-black"
+        >
           <h2 className="text-7xl font-bold mb-2">Manage the Kingdom</h2>
           <p className="text-gray-500 text-sm">
             "He will seek out the knowledge of the generations past, and will be concerned with those that are gone."
           </p>
           <p className="text-gray-400 text-2xl mt-2">In one place</p>
-        </div>
+        </motion.div>
 
         {/* Main Content Area */}
         <div className="flex min-h-[600px] gap-4">
-          {/* Left Sidebar */}
-       
-
           {/* Center Content - Family Network Graph */}
-          <div className="flex-1 max-w-[1400px] mx-auto rounded-lg p-4 flex items-center justify-center">
-            <img 
-              src="/home/TreeBanner.png" 
-              alt="Family network visualization"
-              className="w-[80%] h-[80%] object-contain rounded-lg"
-              style={{
-                boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
-              }}
-            />
-          </div>
-
-   
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ 
+              duration: 0.8,
+              delay: 0.2,
+              ease: "easeOut"
+            }}
+            className="flex-1 w-full max-w-[1400px] mx-auto p-2 sm:p-4"
+          >
+            <div className="relative w-full">
+              <img 
+                src="/home/TreeBanner.png" 
+                alt="Family network visualization"
+                className="w-full h-auto object-contain rounded-lg"
+                style={{
+                  boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
+                }}
+              />
+            </div>
+          </motion.div>
         </div>
 
         {/* Footer Categories */}
@@ -407,10 +461,7 @@ export default function Home() {
           </div>
           
           <p className="text-gray-500 text-sm text-left mt-8 max-w-[800px] mx-auto">
-            Families can create digital legacies that stand the test of time, ensuring that memories are preserved
-            even as digital technologies evolve. This long-term preservation aspect not only benefits immediate
-            family members but also creates a historical record that can be shared with future generations, fostering
-            a sense of connection to the past.
+            {tabContent[activeTab as keyof typeof tabContent]?.text}
           </p>
 
           <div className="flex justify-start mt-8 max-w-[800px] mx-auto">
