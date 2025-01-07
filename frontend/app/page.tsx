@@ -490,7 +490,7 @@ export default function Home() {
             
           <div className="flex flex-col items-center justify-center my-[130px] max-w-[800px] mx-auto text-center space-y-8">
               <h1 className="text-5xl font-bold text-black">
-                Videos so good they'll think you've outsourced them.
+                Radically Simplify Your Family History
               </h1>
 
               <button
