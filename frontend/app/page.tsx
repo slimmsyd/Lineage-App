@@ -1,0 +1,608 @@
+"use client"
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArrowRight, Rocket, Shield, Zap } from "lucide-react";
+// Add these new imports
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import axios from "axios";
+import GetStarted from "@/components/getstarted";
+import Pricing from "@/components/pricing";
+import Reason from "@/components/reason";
+import About from "@/components/about";
+import Footer from "@/components/footer";
+import Navbar from "@/components/navbar";
+import { gsap } from "gsap";
+import Lenis from "@studio-freight/lenis";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+import SalesVideo from "@/components/salesVideo";
+
+export default function Home() {
+  // Add state for dialog
+  const [isOpen, setIsOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  // Add new state for notification dialog
+  const [showNotification, setShowNotification] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState({ type: '', message: '' });
+  const [activeTab, setActiveTab] = useState("Valut");
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      direction: "vertical",
+      gestureDirection: "vertical",
+      smooth: true,
+      smoothTouch: false,
+      touchMultiplier: 2,
+      infinite: false,
+    } as any);
+
+
+    // Create the animation frame
+    function raf(time: number) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    
+    // Start the animation
+    requestAnimationFrame(raf);
+
+    // Register lenis as the scroll source for ScrollTrigger
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.defaults({ scroller: document.documentElement });
+
+    // Cleanup
+    return () => {
+      lenis.destroy();
+      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+    };
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const result = await axios.post("/api/newsletter", { email }); 
+
+      console.log(result.data);
+      
+      if (result.data.success) {
+        setNotificationMessage({ 
+          type: 'success', 
+          message: 'Successfully joined the waitlist!' 
+        });
+        setIsOpen(false);
+        setEmail("");
+      } else {
+        setNotificationMessage({ 
+          type: 'error', 
+          message: result.data.message || 'Email already registered' 
+        });
+      }
+    } catch (error) {
+      setNotificationMessage({ 
+        type: 'error', 
+        message: 'Failed to join waitlist. Please try again.' 
+      });
+    }
+    setShowNotification(true);
+  };
+
+  return (
+    <>
+
+    <div className="flex flex-col items-center justify-center">
+      {/* Hero Section */}
+      <section className="relative w-full py-12 md:py-24 lg:py-32 xl:py-20 h-full">
+        <div 
+          className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px]"
+          style={{
+            backgroundImage: "url('/home/Family.png')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 1, // Adjust this value to make the image more/less visible
+          }}
+        />
+        
+        <div 
+          className="absolute top-0 right-0 z-0 w-[600px] h-[600px]"
+          style={{
+            backgroundImage: "url('/home/Family2.png')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 1,
+          }}
+        />
+
+        <div className="relative z-10 flex flex-col items-center space-y-4 text-center max-w-[1200px] mx-auto px-4">
+          <div className="flex flex-col items-center space-y-4 text-center max-w-[950px] mx-auto px-4">
+          {/* <span className="text-sm text-muted-foreground">
+            Invoicemagi is a platform that automates your Stripe payments.
+          </span> */}
+          <span style={{
+            background: 'linear-gradient(to left, #FFFFFF, #F8F7FF)',
+            color: 'black',
+            padding: '8px 16px',
+            borderRadius: '6px',
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: '8px',
+            border: '0.5px solid #D2D1D1'
+          }}>
+          Because every memory deserves a safe place
+
+            <span className="bg-white  rounded-md p-1 text-black flex items-center">
+              <ArrowRight className=" h-4 w-4" />
+            </span>
+
+          </span>
+          <div className="space-y-2">
+            <h1 className="text-3xl text-black font-bold tracking-tighter sm:text-4xl md:text-5xl lg:text-6xl/none">
+            Preserve Your Family Legacy Forever
+          </h1>
+            <p className="mx-auto max-w-[700px] text-gray-500 md:text-sm dark:text-gray-400">
+            Preserve, organize, and share your family’s cherished memories, ensuring your legacy lasts for generations.        
+            
+                </p>
+          </div>
+
+
+          </div>
+         
+
+          
+          <div className="flex flex-col sm:flex-row gap-4 sm:space-x-4">
+            {/* <Button size="lg">
+              Start automating now 
+            </Button> */}
+            
+            <Dialog open={isOpen} onOpenChange={setIsOpen}>
+              <DialogTrigger asChild>
+              <button
+              className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+              style={{
+                background: 'linear-gradient(to right, #666666, #000000)',
+                border: '1px solid rgba(0,0,0,0.1)',
+                backgroundSize: '200% 100%',
+                backgroundPosition: '0 0',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundPosition = '100% 0';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundPosition = '0 0';
+              }}
+            >
+              Join The Beta Waitlist
+              <ArrowRight className="h-4 w-4 transition-all duration-300" />
+            </button>
+                {/* <Button variant="outline" size="lg">
+                  Join The Beta Waitlist
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button> */}
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-bold">Join the Beta Waitlist</DialogTitle>
+                  <DialogDescription className="text-gray-500 mt-2">
+                    Be among the first to experience the future of Stripe payment automation. Get early access and shape the future of InvoiceMagi.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+                  <Input
+                    type="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="w-full"
+                  />
+                  <Button type="submit" className="w-full">
+                    Join Waitlist
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+
+            <Dialog open={showNotification} onOpenChange={setShowNotification}>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle className={`text-xl ${
+                    notificationMessage.type === 'success' ? 'text-green-500' : 'text-red-500'
+                  }`}>
+                    {notificationMessage.type === 'success' ? 'Success!' : 'Error'}
+                  </DialogTitle>
+                  <DialogDescription className="text-gray-500 mt-2">
+                    {notificationMessage.message}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="mt-4">
+                  <Button 
+                    onClick={() => setShowNotification(false)}
+                    className="w-full"
+                    variant={notificationMessage.type === 'success' ? 'default' : 'destructive'}
+                  >
+                    Close
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* <div className = "!mt-[80px]">
+            <video 
+              src="https://teal-artistic-bonobo-612.mypinata.cloud/ipfs/Qmbai728AC9JdVS5rbNu4Rfwadx6jpxzCebMgm62WMmJub"
+              autoPlay
+              loop
+              playsInline
+              controls
+              className="max-w-[850px] w-full h-[500px] object-contain"
+            />
+          </div> */}
+
+          <div className="w-full !mt-[120px]">
+            <img 
+              src="/home/HomePageBanner.png"
+              alt="Family Legacy Platform Interface"
+              className="w-full rounded-lg"
+              style={{
+                boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
+                border: '0.5px solid #E5E5E5',
+                borderRadius: '8px',
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      <hr className="w-[850px] mx-auto border-t border-gray-200 my-8" />
+      
+      <section id="divider">
+        <div className="flex justify-center items-center gap-8 py-16 text-black px-4 max-w-[1400px] mx-auto">
+          <div className="flex items-center gap-2">
+            <span className="text-[28px] font-bold">🏛️ FAMILY LEGACY</span>
+          </div>
+          <div className="h-[1px] w-8 bg-gray-300" />
+          <div className="flex items-center gap-2">
+            <span className="text-[28px] font-bold">📁 ORGANIZED MEMORIES</span>
+          </div>
+          <div className="h-[1px] w-8 bg-gray-300" />
+          <div className="flex items-center gap-2">
+            <span className="text-[28px] font-bold">🔒 IMMUTABLE ARCHIVES</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+      {/* Features Section */}
+      <section id="product" className="py-16 my-[116px] px-4">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="flex items-center justify-center gap-8">
+            <div className="h-[2px] w-[200px] bg-gradient-to-r from-transparent to-gray-300" />
+            <h2 className="text-2xl font-bold text-black whitespace-nowrap">Irrefutable Technology</h2>
+            <div className="h-[2px] w-[200px] bg-gradient-to-l from-transparent to-gray-300" />
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
+            {/* Track Family Members Card */}
+            <div className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+              <h3 className="text-xl font-semibold mb-4 text-black">Track every family member ever</h3>
+              <p className="text-gray-600 mb-4">
+                Effortlessly monitor and celebrate each family member's journey with our intuitive platform, ensuring every moment is cherished and preserved.
+              </p>
+              <ul className="space-y-3 text-sm text-gray-600">
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">📊</span>
+                  Profile creation portal for each family member
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">🏛️</span>
+                  Maintain a chronological timeline of each family member's documents
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">📝</span>
+                  Incorporate historical documents and records to enrich family member profile
+                </li>
+              </ul>
+            </div>
+
+            {/* Organize Categories Card */}
+            <div className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+              <h3 className="text-xl font-semibold mb-4 text-black">Organize Family Members into Categories with AI</h3>
+              <p className="text-gray-600 mb-4">
+                Leverage advanced AI to categorize and organize family members, enhancing the accessibility and management of your shared memories.
+              </p>
+              <ul className="space-y-3 text-sm text-gray-600">
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">🤖</span>
+                  Automatically group family members based on relationships, generations, or custom criteria using artificial intelligence
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">🌳</span>
+                  Generate interactive family trees and charts that reflect AI-driven categorization
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">👥</span>
+                  Family tree creation feature (relationship mapping)
+                </li>
+              </ul>
+            </div>
+
+            {/* Retain Legacy Card */}
+            <div className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+              <h3 className="text-xl font-semibold mb-4 text-black">Most Importantly, Retain the Legacy</h3>
+              <p className="text-gray-600 mb-4">
+                Securely store and protect your family's history, ensuring that future generations can understand and appreciate your cherished moments.
+              </p>
+              <ul className="space-y-3 text-sm text-gray-600">
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">🔒</span>
+                  Secure the immutability of family memories through blockchain technology
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">📱</span>
+                  Link photos, documents, and stories to a secure digital archive accessible to authorized family members
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-lg">📚</span>
+                  Digitally store documentation of family histories and legacies for future generations
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <section id="reason" className="w-full mx-auto px-4 py-16 bg-[#F5F5F5]">
+        {/* Header */}
+        <div className="text-center mb-16 text-black " >
+          <h2 className="text-7xl font-bold mb-2">Manage the Kingdom</h2>
+          <p className="text-gray-500 text-sm">
+            "He will seek out the knowledge of the generations past, and will be concerned with those that are gone."
+          </p>
+          <p className="text-gray-400 text-2xl mt-2">In one place</p>
+        </div>
+
+        {/* Main Content Area */}
+        <div className="flex min-h-[600px] gap-4">
+          {/* Left Sidebar */}
+       
+
+          {/* Center Content - Family Network Graph */}
+          <div className="flex-1 max-w-[1400px] mx-auto rounded-lg p-4 flex items-center justify-center">
+            <img 
+              src="/home/TreeBanner.png" 
+              alt="Family network visualization"
+              className="w-[80%] h-[80%] object-contain rounded-lg"
+              style={{
+                boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.1)',
+              }}
+            />
+          </div>
+
+   
+        </div>
+
+        {/* Footer Categories */}
+        <div className="mt-8">
+          <div className="flex justify-between items-center max-w-[800px] mx-auto text-black relative">
+            {["Valut", "Data Privacy & Control", "Personalization", "Collaboration & Engagement"].map((tab) => (
+              <div 
+                key={tab}
+                className="text-center cursor-pointer relative"
+                onClick={() => setActiveTab(tab)}
+              >
+                <h3 className="font-semibold">{tab}</h3>
+                {activeTab === tab && (
+                  <div className="absolute bottom-[-8px] left-0 w-full h-[2px] bg-black " />
+                )}
+              </div>
+            ))}
+            <div className="absolute bottom-[-8px] left-0 w-full h-[2px] bg-gray-300 opacity-30" />
+          </div>
+          
+          <p className="text-gray-500 text-sm text-left mt-8 max-w-[800px] mx-auto">
+            Families can create digital legacies that stand the test of time, ensuring that memories are preserved
+            even as digital technologies evolve. This long-term preservation aspect not only benefits immediate
+            family members but also creates a historical record that can be shared with future generations, fostering
+            a sense of connection to the past.
+          </p>
+
+          <div className="flex justify-start mt-8 max-w-[800px] mx-auto">
+            <button
+              className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+              style={{
+                background: 'linear-gradient(to right, #666666, #000000)',
+                border: '1px solid rgba(0,0,0,0.1)',
+                backgroundSize: '200% 100%',
+                backgroundPosition: '0 0',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundPosition = '100% 0';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundPosition = '0 0';
+              }}
+            >
+              Get Started
+              <ArrowRight className="h-4 w-4 transition-all duration-300" />
+            </button>
+          </div>
+
+
+
+            
+          <div className="flex flex-col items-center justify-center my-[130px] max-w-[800px] mx-auto text-center space-y-8">
+              <h1 className="text-5xl font-bold text-black">
+                Videos so good they'll think you've outsourced them.
+              </h1>
+
+              <button
+                className="text-base font-medium text-white transition-all duration-300 flex items-center gap-3 px-8 py-4 rounded-[10px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-4"
+                style={{
+                  background: 'linear-gradient(to right, #1800FF, #B8B1FF)',
+                  border: '1px solid rgba(0,0,0,0.1)',
+                  backgroundSize: '120% 100%',
+                  backgroundPosition: '0 0',
+                  transition: 'all 0.3s ease-out',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.opacity = '0.9';
+                  e.currentTarget.style.transform = 'scale(1.02)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.opacity = '1';
+                  e.currentTarget.style.transform = 'scale(1)';
+                }}
+              >
+                Save Your Lineage
+                <ArrowRight className="h-5 w-5 transition-all duration-300" />
+              </button>
+          </div>
+
+        </div>
+      </section>
+
+
+
+      <section id="articles" className="w-full py-24 px-4">
+        <div className="max-w-[1200px] mx-auto">
+          {/* Header - Now outside the cards */}
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-black mb-4">Stay up to date</h2>
+            <p className="text-gray-500">The Future depends on the past</p>
+          </div>
+
+          {/* Articles Grid - Images Only */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* Article 1 */}
+            <div className="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 transition-all hover:shadow-lg">
+              <div className="aspect-[4/3] overflow-hidden rounded-xl">
+                <img 
+                  src="/home/WomenSave.png" 
+                  alt="Memories That Last for Generations" 
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
+            </div>
+
+            {/* Article 2 */}
+            <div className="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 transition-all hover:shadow-lg">
+              <div className="aspect-[4/3] overflow-hidden rounded-xl">
+                <img 
+                  src="/home/WomenSimple.png" 
+                  alt="Preserve Your Legacy Forever" 
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Text Content Below Images */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
+            {/* Text for Article 1 */}
+            <div className="p-4">
+              <h3 className="text-xl font-semibold text-black mb-3">
+                Memories That Last for Generations
+              </h3>
+              <p className="text-gray-600">
+                Secure your cherished moments on the blockchain for future generations to cherish.
+              </p>
+              <button
+              className="text-sm mt-4 font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+              style={{
+                background: 'linear-gradient(to right, #666666, #000000)',
+                border: '1px solid rgba(0,0,0,0.1)',
+                backgroundSize: '200% 100%',
+                backgroundPosition: '0 0',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundPosition = '100% 0';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundPosition = '0 0';
+              }}
+            >
+              Read More
+              <ArrowRight className="h-4 w-4 transition-all duration-300" />
+            </button>
+            </div>
+
+            {/* Text for Article 2 */}
+            <div className="p-4">
+              <h3 className="text-xl font-semibold text-black mb-3">
+                Preserve Your Legacy Forever
+              </h3>
+              <p className="text-gray-600">
+                Invite your loved ones to collaborate and create a family tree that connects the past to the present.
+              </p>
+
+              <button
+              className="text-sm mt-4 font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+              style={{
+                background: 'linear-gradient(to right, #666666, #000000)',
+                border: '1px solid rgba(0,0,0,0.1)',
+                backgroundSize: '200% 100%',
+                backgroundPosition: '0 0',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundPosition = '100% 0';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundPosition = '0 0';
+              }}
+            >
+              Read More
+              <ArrowRight className="h-4 w-4 transition-all duration-300" />
+            </button>
+            </div>
+          </div>
+
+          {/* Explore More Button */}
+          {/* <div className="flex justify-center mt-12">
+            <button
+              className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-6 py-3 rounded-[8px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+              style={{
+                background: 'linear-gradient(to right, #1800FF, #B8B1FF)',
+                border: '1px solid rgba(0,0,0,0.1)',
+                backgroundSize: '120% 100%',
+                backgroundPosition: '0 0',
+                transition: 'all 0.3s ease-out',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.opacity = '0.9';
+                e.currentTarget.style.transform = 'scale(1.02)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.opacity = '1';
+                e.currentTarget.style.transform = 'scale(1)';
+              }}
+            >
+              Explore More
+              <ArrowRight className="h-4 w-4 transition-all duration-300" />
+            </button>
+          </div> */}
+        </div>
+      </section>
+      
+      {/* <section id="getstarted">
+        <GetStarted />
+      </section> */}
+      {/* <section id="getstarted">
+        <SalesVideo />
+      </section>
+      <section id="pricing">
+        <Pricing />
+      </section> */}
+
+
+
+      
+    </>
+  );
+}

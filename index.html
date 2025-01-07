@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            background: black;
+        }
+        canvas {
+            background: black;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // 3D Animation parameters
+        let rotationX = 0;
+        let rotationY = 0;
+        const radius = 150;
+        const numberOfRings = 20;
+        const dotsPerRing = 30;
+
+        function drawSphere() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // Create sphere points
+            for (let i = 0; i < numberOfRings; i++) {
+                const phi = Math.PI * i / numberOfRings;
+                
+                for (let j = 0; j < dotsPerRing; j++) {
+                    const theta = (2 * Math.PI * j) / dotsPerRing;
+
+                    // Calculate 3D coordinates
+                    let x = radius * Math.sin(phi) * Math.cos(theta);
+                    let y = radius * Math.sin(phi) * Math.sin(theta);
+                    let z = radius * Math.cos(phi);
+
+                    // Apply rotation
+                    const rotatedX = x * Math.cos(rotationY) - z * Math.sin(rotationY);
+                    const rotatedZ = x * Math.sin(rotationY) + z * Math.cos(rotationY);
+                    const rotatedY = y * Math.cos(rotationX) + rotatedZ * Math.sin(rotationX);
+
+                    // Project 3D to 2D
+                    const scale = 1000 / (1000 + rotatedZ);
+                    const projectedX = centerX + rotatedX * scale;
+                    const projectedY = centerY + rotatedY * scale;
+
+                    // Draw dot with size and opacity based on z-position
+                    const opacity = (rotatedZ + radius) / (2 * radius);
+                    const size = Math.max(1, 3 * scale);
+                    
+                    ctx.beginPath();
+                    ctx.arc(projectedX, projectedY, size, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 0, 255, ${opacity})`;
+                    ctx.fill();
+                }
+            }
+
+            // Update rotation
+            rotationX += 0.01;
+            rotationY += 0.01;
+            requestAnimationFrame(drawSphere);
+        }
+
+        drawSphere();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
