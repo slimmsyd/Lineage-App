@@ -11,8 +11,8 @@ import { GoogleTagManager } from "@next/third-parties/google";
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Invoice Magic ',
-  description: `Invoice Magi tackles a common problem that every small business owner and freelancer faces: administrative paperwork. As Henry David Thoreau said, "Our life is frittered away by detail. Simplify! Simplify!" That's exactly what Invoice Magi aims to do.`,
+  title: 'Linage Platform ',
+  description: `Linage is a platform that allows you to create a family tree and share it with your loved ones.`,
 };
 
 export default function RootLayout({
