@@ -117,7 +117,7 @@ export default function Home() {
       <section className="relative w-full py-12 md:py-24 lg:py-32 xl:py-20 h-full">
         <div className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px]">
           <Image
-            src="/home/Family.png"
+            src="/home/family.png"
             alt="Family background"
             fill
             className="object-cover"
@@ -133,7 +133,7 @@ export default function Home() {
         
         <div className="absolute top-0 right-0 z-0 w-[600px] h-[600px]">
           <Image
-            src="/home/Family2.png"
+            src="/home/family2.png"
             alt="Family background 2"
             fill
             className="object-cover"
