@@ -18,6 +18,7 @@ import { gsap } from "gsap";
 import Lenis from "@studio-freight/lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion } from "framer-motion";
+import Image from 'next/image';
 
 import SalesVideo from "@/components/salesVideo";
 
@@ -114,25 +115,35 @@ export default function Home() {
     <div className="flex flex-col items-center justify-center">
       {/* Hero Section */}
       <section className="relative w-full py-12 md:py-24 lg:py-32 xl:py-20 h-full">
-        <div 
-          className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px]"
-          style={{
-            backgroundImage: "url('../home/Family.png')",
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: 1, // Adjust this value to make the image more/less visible
-          }}
-        />
+        <div className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px]">
+          <Image
+            src="/home/Family.png"
+            alt="Family background"
+            fill
+            className="object-cover"
+            priority
+            sizes="(max-width: 600px) 100vw, 600px"
+            style={{
+              opacity: 1, // Adjust this value to make the image more/less visible
+            }}
+          />
+        </div>
+
         
-        <div 
-          className="absolute top-0 right-0 z-0 w-[600px] h-[600px]"
-          style={{
-            backgroundImage: "url('../home/Family2.png')",
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: 1,
-          }}
-        />
+        
+        <div className="absolute top-0 right-0 z-0 w-[600px] h-[600px]">
+          <Image
+            src="/home/Family2.png"
+            alt="Family background 2"
+            fill
+            className="object-cover"
+            priority
+            sizes="(max-width: 600px) 100vw, 600px"
+            style={{
+              opacity: 1,
+            }}
+          />
+        </div>
 
         <div className="relative z-10 flex flex-col items-center space-y-4 text-center max-w-[1200px] mx-auto px-4">
           <div className="flex flex-col items-center space-y-4 text-center max-w-[950px] mx-auto px-4">
