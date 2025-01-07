@@ -117,7 +117,7 @@ export default function Home() {
         <div 
           className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px]"
           style={{
-            backgroundImage: "url('/home/Family.png')",
+            backgroundImage: "url('../home/Family.png')",
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             opacity: 1, // Adjust this value to make the image more/less visible
@@ -127,7 +127,7 @@ export default function Home() {
         <div 
           className="absolute top-0 right-0 z-0 w-[600px] h-[600px]"
           style={{
-            backgroundImage: "url('/home/Family2.png')",
+            backgroundImage: "url('../home/Family2.png')",
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             opacity: 1,
@@ -416,7 +416,7 @@ export default function Home() {
         </motion.div>
 
         {/* Main Content Area */}
-        <div className="flex min-h-[600px] gap-4">
+        <div className="flex min-h-[400px] sm:min-h-[600px] gap-4">
           {/* Center Content - Family Network Graph */}
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
