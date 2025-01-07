@@ -27,7 +27,6 @@ export async function POST(request: Request) {
       },
     });
 
-    console.log("User", user)
 
     if (!user?.subscriptionId) {
       return NextResponse.json({ error: 'No active subscription found' }, { status: 400 });
