@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "@/components/ui/navigation-menu";
-import { BookOpenIcon, MailIcon, Menu } from "lucide-react";
+import { BookOpenIcon, MailIcon, Menu, ArrowRight } from "lucide-react";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import { useState, useEffect } from "react";
@@ -178,12 +178,24 @@ export default function Navbar() {
               className="text-black cursor-pointer transition-all duration-200 hover:text-gray-600"
               >Sign In</span>
             <Link
-
               href="/signin"
-              className="bg-[#222222] text-white hover:bg-[#222222]/80 py-[0.5rem] px-[1rem] rounded-[calc(0.5rem-2px)]"
+              className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+              style={{
+                background: 'linear-gradient(to right, #666666, #000000)',
+                border: '1px solid rgba(0,0,0,0.1)',
+                backgroundSize: '200% 100%',
+                backgroundPosition: '0 0',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundPosition = '100% 0';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundPosition = '0 0';
+              }}
             >
               Get Started
-                </Link>
+              <ArrowRight className="h-4 w-4 transition-all duration-300" />
+            </Link>
             </div>
           )}
         </div>
