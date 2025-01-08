@@ -40,7 +40,7 @@ export default function Dashboard() {
       <div className="w-64 border-r border-zinc-200 p-4 flex flex-col">
         <div className="flex items-center gap-3 mb-6">
           <Avatar className="h-12 w-12">
-            <AvatarImage src="" />
+            <AvatarImage src="/dashboard/avatar.jpeg" />
             <AvatarFallback className="bg-zinc-100 text-zinc-800">SS</AvatarFallback>
           </Avatar>
           <div>
@@ -208,7 +208,7 @@ export default function Dashboard() {
       <div className="w-64 border-l border-zinc-200 p-4">
         <div className="flex items-center gap-3 mb-6">
           <Avatar>
-            <AvatarImage src="" />
+            <AvatarImage src="/dashboard/avatar.jpeg" />
             <AvatarFallback className="bg-zinc-100 text-zinc-800">SS</AvatarFallback>
           </Avatar>
           <div>
