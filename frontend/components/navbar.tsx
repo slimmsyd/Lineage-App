@@ -178,7 +178,7 @@ export default function Navbar() {
               className="text-black cursor-pointer transition-all duration-200 hover:text-gray-600"
               >Sign In</span>
             <Link
-              href="/signin"
+              href="#"
               className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
               style={{
                 background: 'linear-gradient(to right, #666666, #000000)',

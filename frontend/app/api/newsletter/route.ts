@@ -6,34 +6,42 @@ export const dynamic = 'force-dynamic'
 
 const newsletterSchema = z.object({
   email: z.string().email('Invalid email address'),
+  name: z.string().optional(),
+  phoneNumber: z.string().optional(),
+  location: z.string().optional(),
+  gender: z.string().optional(),
+  age: z.string().optional(),
 })
 
 export async function POST(req: Request) {
   try {
     const body = await req.json()
-    const { email } = newsletterSchema.parse(body)
+    const { email, name, phoneNumber, location, gender, age } = newsletterSchema.parse(body)
 
-    const existingUser = await db.signup.findUnique({
+    const existingUser = await db.betaSignup.findUnique({
       where: { email },
     })
 
     if (existingUser) {
       return NextResponse.json(
-        { success: false, message: 'Email already subscribed' },
+        { success: false, message: 'Email already registered for beta' },
         { status: 409 }
       )
     }
 
-    await db.signup.create({
+    await db.betaSignup.create({
       data: {
         email,
-        isActive: true,
-        isVerified: false,
+        name,
+        phoneNumber,
+        location,
+        gender,
+        age,
       },
     })
 
     return NextResponse.json(
-      { success: true, message: 'Successfully subscribed to the newsletter!' },
+      { success: true, message: 'Successfully registered for beta!' },
       { status: 201 }
     )
   } catch (error) {
@@ -64,15 +72,14 @@ export async function GET(request: Request) {
   }
 
   try {
-    const subscription = await db.signup.findUnique({
+    const subscription = await db.betaSignup.findUnique({
       where: { email },
-      select: { isActive: true, isVerified: true }
     })
 
     return NextResponse.json({ success: true, data: subscription })
   } catch (error) {
     return NextResponse.json(
-      { success: false, message: 'Failed to fetch subscription status' },
+      { success: false, message: 'Failed to fetch beta registration status' },
       { status: 500 }
     )
   }
