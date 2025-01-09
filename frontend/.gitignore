@@ -55,3 +55,5 @@ backend/.env
 # Large media files
 *.mov
 *.mp4
+# Arweave Wallets
+wallets/
