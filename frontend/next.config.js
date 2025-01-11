@@ -1,17 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   images: {
-    domains: ['lh3.googleusercontent.com']
+    domains: [
+      'teal-artistic-bonobo-612.mypinata.cloud',
+      'gateway.pinata.cloud'
+    ],
   },
-  output: 'standalone',
- 
+  experimental: {
+    serverActions: true,
+  },
+}
 
-};
-
-module.exports = nextConfig;
+module.exports = nextConfig

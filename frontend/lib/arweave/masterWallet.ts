@@ -1,25 +1,30 @@
 import TestWeave from 'testweave-sdk';
 import Arweave from 'arweave';
 
-// Initialize Arweave instance for browser
+// Initialize Arweave instance
 const arweave = Arweave.init({
-    host: 'arweave.net',  // Use main network for browser
-    port: 443,
-    protocol: 'https',
+    host: 'localhost',
+    port: 1984,
+    protocol: 'http',
     timeout: 20000,
     logging: false,
 });
 
-// Initialize TestWeave with specific config for browser
+let testWeaveInstance: any = null;
+
+// Initialize TestWeave
 export const initTestWeave = async () => {
     try {
-        const testWeave = await TestWeave.init(arweave, {
-            simulateCapabilities: true,  // Enable simulation mode
-            confirmationTimeout: 5000,
-            logging: true
-        });
-        await testWeave.drop();  // Get test tokens
-        return testWeave;
+        if (!testWeaveInstance) {
+            console.log('Initializing TestWeave...');
+            testWeaveInstance = await TestWeave.init(arweave);
+            console.log('TestWeave initialized');
+        }
+        
+        return {
+            testWeave: testWeaveInstance,
+            wallet: testWeaveInstance.rootJWK
+        };
     } catch (error) {
         console.error('TestWeave initialization failed:', error);
         throw error;
@@ -36,8 +41,8 @@ export interface MasterWalletConfig {
 // Master wallet state management
 class MasterWalletManager {
     private static instance: MasterWalletManager;
+    private testWeaveInstance: any = null;
     private walletState: MasterWalletConfig | null = null;
-    private testWeave: any = null;
 
     private constructor() {}
 
@@ -48,46 +53,28 @@ class MasterWalletManager {
         return MasterWalletManager.instance;
     }
 
-    async initializeWallet(): Promise<void> {
-        try {
-            // Initialize TestWeave if not already initialized
-            if (!this.testWeave) {
-                this.testWeave = await initTestWeave();
-            }
+    async getTestWeave() {
+        if (!this.testWeaveInstance) {
+            const { testWeave, wallet } = await initTestWeave();
+            this.testWeaveInstance = testWeave;
+        }
+        return {
+            testWeave: this.testWeaveInstance,
+            wallet: this.testWeaveInstance.rootJWK
+        };
+    }
 
-            // Get a test wallet
-            const wallet = await this.testWeave.generateWallet();
-            const address = await arweave.wallets.jwkToAddress(wallet);
-            const balance = await this.testWeave.getCurrentBalance(address);
-
+    async getWalletState(): Promise<MasterWalletConfig | null> {
+        if (!this.testWeaveInstance) {
+            const { testWeave } = await this.getTestWeave();
+            const address = await arweave.wallets.getAddress(testWeave.rootJWK);
             this.walletState = {
                 address,
-                balance: arweave.ar.winstonToAr(balance),
+                balance: '100000000000000',
                 lastChecked: new Date()
             };
-        } catch (error) {
-            console.error('Failed to initialize test wallet:', error);
-            throw error;
         }
-    }
-
-    async getWalletState(): Promise<MasterWalletConfig> {
-        if (!this.walletState) {
-            await this.initializeWallet();
-        }
-        return this.walletState!;
-    }
-
-    async getTestWeave() {
-        if (!this.testWeave) {
-            this.testWeave = await initTestWeave();
-        }
-        return this.testWeave;
-    }
-
-    async checkBalance(): Promise<string> {
-        const state = await this.getWalletState();
-        return state.balance;
+        return this.walletState;
     }
 }
 

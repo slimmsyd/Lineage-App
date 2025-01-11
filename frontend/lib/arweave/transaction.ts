@@ -21,62 +21,64 @@ export class TransactionManager {
         onProgress?: (progress: number) => void
     ): Promise<TransactionResult> {
         try {
-            console.log('Starting transaction creation...', {
-                metadata,
-                dataSize: data.byteLength
+            console.log('Starting transaction creation...');
+
+            // Get TestWeave instance
+            const { testWeave } = await masterWallet.getTestWeave();
+            console.log('TestWeave instance retrieved');
+
+            // Convert data to proper format
+            let formattedData: Uint8Array;
+            if (data instanceof Buffer) {
+                formattedData = new Uint8Array(data);
+            } else if (data instanceof ArrayBuffer) {
+                formattedData = new Uint8Array(data);
+            } else {
+                throw new Error('Invalid data format. Must be Buffer or ArrayBuffer');
+            }
+
+            console.log('Data format check:', {
+                originalType: data.constructor.name,
+                isBuffer: data instanceof Buffer,
+                isArrayBuffer: data instanceof ArrayBuffer,
+                byteLength: data.byteLength,
+                formattedLength: formattedData.length
             });
 
-            // Create transaction with proper configuration
-            console.log('Creating Arweave transaction...');
-            const transaction = await arweave.createTransaction({
-                data: data,
-                last_tx: '',  // Important for browser environment
-                reward: '0',  // TestWeave will handle the reward
-            });
-            
-            console.log('Transaction created:', {
-                id: transaction.id,
-                size: data.byteLength
-            });
+            // Create transaction with TestWeave's wallet
+            const tx = await arweave.createTransaction({
+                data: formattedData
+            }, testWeave.rootJWK);
+
+            console.log('Transaction created:', tx.id);
 
             // Add metadata tags
-            console.log('Adding metadata tags...');
-            transaction.addTag('App-Name', 'Lineage');
-            transaction.addTag('Content-Type', metadata.contentType);
-            transaction.addTag('User-Id', metadata.userId);
-            transaction.addTag('Family-Id', metadata.familyId);
-            transaction.addTag('Original-Owner', metadata.originalOwner);
-            transaction.addTag('Access-Control', JSON.stringify(metadata.accessControl));
-            transaction.addTag('Upload-Date', new Date().toISOString());
-            console.log('Tags added:', transaction.tags);
+            tx.addTag('App-Name', 'Lineage');
+            tx.addTag('Content-Type', metadata.contentType);
+            tx.addTag('User-Id', metadata.userId);
+            tx.addTag('Family-Id', metadata.familyId);
+            tx.addTag('Original-Owner', metadata.originalOwner);
+            tx.addTag('Access-Control', JSON.stringify(metadata.accessControl));
+            tx.addTag('Upload-Date', new Date().toISOString());
 
-            // Get test wallet and sign
-            console.log('Getting TestWeave instance...');
-            const testWeave = await masterWallet.getTestWeave();
+            // Follow exact sequence from docs
+            await arweave.transactions.sign(tx, testWeave.rootJWK);
             
-            console.log('Generating test wallet...');
-            const wallet = await testWeave.generateWallet();
-            console.log('Wallet generated, signing transaction...');
+            const statusBeforePost = await arweave.transactions.getStatus(tx.id);
+            console.log('Status before post:', statusBeforePost); // Should be 404
             
-            await arweave.transactions.sign(transaction, wallet);
-            console.log('Transaction signed');
-
-            // Post the transaction
-            console.log('Uploading to TestWeave...');
-            const uploader = await arweave.transactions.getUploader(transaction);
+            await arweave.transactions.post(tx);
             
-            while (!uploader.isComplete) {
-                await uploader.uploadChunk();
-                if (onProgress) {
-                    onProgress(uploader.pctComplete);
-                }
-                console.log(`Upload progress: ${uploader.pctComplete}%`);
-            }
+            const statusAfterPost = await arweave.transactions.getStatus(tx.id);
+            console.log('Status after post:', statusAfterPost); // Should be 202
             
-            console.log('Upload complete');
+            await testWeave.mine();
+            
+            const statusAfterMine = await arweave.transactions.getStatus(tx.id);
+            console.log('Status after mine:', statusAfterMine); // Should be 200
 
             return {
-                id: transaction.id,
+                id: tx.id,
                 status: 'success'
             };
 
@@ -97,8 +99,8 @@ export class TransactionManager {
     static async getTransaction(id: string): Promise<any> {
         try {
             console.log('Fetching transaction:', id);
-            const testWeave = await masterWallet.getTestWeave();
-            const transaction = await testWeave.getTransaction(id);
+            const { testWeave } = await masterWallet.getTestWeave();
+            const transaction = await arweave.transactions.get(id);
             console.log('Transaction fetched:', {
                 id: transaction.id,
                 hasData: !!transaction.data,

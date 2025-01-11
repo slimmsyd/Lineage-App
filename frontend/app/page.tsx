@@ -33,7 +33,7 @@ import Lenis from "@studio-freight/lenis";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion } from "framer-motion";
 import Image from "next/image";
-
+import FooterWrapper from "@/components/footer-wrapper";
 import SalesVideo from "@/components/salesVideo";
 
 export default function Home() {
@@ -888,6 +888,8 @@ useEffect(() =>
           </div> */}
         </div>
       </section>
+
+      <FooterWrapper />
 
       {/* <section id="getstarted">
         <GetStarted />
