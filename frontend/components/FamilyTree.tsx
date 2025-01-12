@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { FamilyTreeProps } from '@/types/user';
+import { SimulationNodeDatum } from 'd3';
 
-interface Node {
+interface TreeNode extends SimulationNodeDatum {
   id: string;
   name: string;
-  birthDate?: string;
-  relationship?: string;
+  profileImage?: string;
+  familyRole?: string;
+  relationships: {
+    type: string;
+    userId: string;
+  }[];
 }
 
-interface Link {
-  source: string;
-  target: string;
+interface TreeLink extends d3.SimulationLinkDatum<TreeNode> {
+  type: string;
 }
 
 interface PopupState {
@@ -23,49 +27,129 @@ interface PopupState {
 export function FamilyTree({ currentPage, onNodeClick, className, userProfileImage }: FamilyTreeProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [activePopup, setActivePopup] = useState<PopupState | null>(null);
-  const [nodes, setNodes] = useState<Node[]>([
-    { id: 'mom', name: 'Mom' },
-    { id: 'dad1', name: 'Dad 1' },
-    { id: 'dad2', name: 'Dad 2' },
-    { id: 'me', name: 'Me' },
-    { id: 'sib1', name: 'Sibling 1' },
-    { id: 'sib2', name: 'Sibling 2' },
-    { id: 'sib3', name: 'Sibling 3' },
-    { id: 'sib4', name: 'Sibling 4' },
-  ]);
-  
+  const [nodes, setNodes] = useState<TreeNode[]>([]);
+  const [links, setLinks] = useState<TreeLink[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch workspace members and their relationships
   useEffect(() => {
-    if (!svgRef.current) return;
+    const fetchFamilyMembers = async () => {
+      try {
+        console.log('Fetching family members...');
+        // First get current user's data
+        const userResponse = await fetch(`/api/users/email/ssanderss444@gmail.com`);
+        const userData = await userResponse.json();
+        
+        console.log('User data received:', userData);
+        
+        if (!userData.success) {
+          console.error('Failed to fetch user data');
+          return;
+        }
 
-    // Complex family data
-    const nodes: Node[] = [
-      { id: 'mom', name: 'Mom' },
-      { id: 'dad1', name: 'Dad 1' },
-      { id: 'dad2', name: 'Dad 2' },
-      { id: 'me', name: 'Me' },
-      { id: 'sib1', name: 'Sibling 1' },
-      { id: 'sib2', name: 'Sibling 2' },
-      { id: 'sib3', name: 'Sibling 3' },
-      { id: 'sib4', name: 'Sibling 4' },
-    ];
+        const currentUser = userData.user;
+        console.log('Current user workspaces:', currentUser.workspaces);
+        
+        if (!currentUser.workspaces || currentUser.workspaces.length === 0) {
+          console.error('No workspaces found for user');
+          return;
+        }
 
-    const links: Link[] = [
-      // Mom's connections
-      { source: 'mom', target: 'me' },
-      { source: 'mom', target: 'sib1' },
-      { source: 'mom', target: 'sib2' },
-      { source: 'mom', target: 'sib3' },
-      { source: 'mom', target: 'sib4' },
-      
-      // Dad 1's connections (you and 2 siblings)
-      { source: 'dad1', target: 'me' },
-      { source: 'dad1', target: 'sib1' },
-      { source: 'dad1', target: 'sib2' },
-      
-      // Dad 2's connections (2 other siblings)
-      { source: 'dad2', target: 'sib3' },
-      { source: 'dad2', target: 'sib4' },
-    ];
+        const workspace = currentUser.workspaces[0]; // Using first workspace for now
+        console.log('Selected workspace:', workspace);
+
+        // Then get workspace members
+        const workspaceId = workspace.workspaceId._id || workspace.workspaceId;
+        console.log('Using workspace ID:', workspaceId);
+        
+        const membersResponse = await fetch(`/api/workspaces/${workspaceId}/members`);
+        const membersData = await membersResponse.json();
+        
+        console.log('Workspace members data:', membersData);
+
+        if (!membersData.success) {
+          console.error('Failed to fetch workspace members');
+          return;
+        }
+
+        // Create nodes array
+        const treeNodes: TreeNode[] = [
+          {
+            id: currentUser._id,
+            name: currentUser.name || 'Unknown',
+            profileImage: currentUser.profileImage,
+            familyRole: currentUser.familyRole,
+            relationships: workspace.familyRelations || []
+          }
+        ];
+
+        console.log('Created current user node:', treeNodes[0]);
+
+        // Add other members as nodes
+        if (membersData.workspace?.members) {
+          membersData.workspace.members.forEach((member: any) => {
+            if (member.userId !== currentUser._id) {
+              const memberWorkspace = member.workspaces?.find(
+                (w: any) => {
+                  const wId = w.workspaceId._id || w.workspaceId;
+                  return wId.toString() === workspaceId.toString();
+                }
+              );
+              
+              treeNodes.push({
+                id: member.userId,
+                name: member.name || 'Unknown Member',
+                profileImage: member.profileImage,
+                familyRole: member.familyRole,
+                relationships: memberWorkspace?.familyRelations || []
+              });
+            }
+          });
+        }
+
+        console.log('All tree nodes:', treeNodes);
+
+        // Create links based on relationships
+        const treeLinks: TreeLink[] = [];
+        treeNodes.forEach(node => {
+          node.relationships.forEach(rel => {
+            // Only add the link if both nodes exist
+            if (treeNodes.find(n => n.id === rel.userId)) {
+              treeLinks.push({
+                source: node.id,
+                target: rel.userId,
+                type: rel.type
+              });
+            }
+          });
+        });
+
+        console.log('Created tree links:', treeLinks);
+
+        setNodes(treeNodes);
+        setLinks(treeLinks);
+        setIsLoading(false);
+      } catch (error) {
+        console.error('Error fetching family members:', error);
+        setIsLoading(false);
+      }
+    };
+
+    fetchFamilyMembers();
+  }, []);
+
+  useEffect(() => {
+    if (!svgRef.current || isLoading) return;
+
+    console.log('Starting D3 visualization with:', {
+      nodes: nodes,
+      links: links
+    });
+
+    if (nodes.length === 0) {
+      console.log('No nodes to display');
+      return;
+    }
 
     // Clear any existing SVG content
     d3.select(svgRef.current).selectAll('*').remove();
@@ -78,6 +162,8 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .attr('height', '100%')
       .attr('viewBox', [-width / 2, -height / 2, width, height]);
 
+    console.log('SVG setup complete');
+
     // Create a container group for zoom/pan behavior
     const g = svg.append('g');
 
@@ -88,58 +174,30 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         g.attr('transform', event.transform);
       });
 
-    // Enable zoom and pan only on background
     svg.call(zoom as any)
       .on("dblclick.zoom", null);
 
-    // Add a background rect to catch zoom/pan events
-    g.append('rect')
-      .attr('class', 'background')
-      .attr('width', width * 2)
-      .attr('height', height * 2)
-      .attr('x', -width)
-      .attr('y', -height)
-      .attr('fill', 'transparent')
-      .style('cursor', 'grab');
-    
-    // Center the view initially
-    svg.call(zoom.transform as any, d3.zoomIdentity);
-
-    // Define the arrowhead marker
-    g.append("defs").append("marker")
-      .attr("id", "arrowhead")
-      .attr("viewBox", "-0 -5 10 10")
-      .attr("refX", 30)
-      .attr("refY", 0)
-      .attr("orient", "auto")
-      .attr("markerWidth", 6)
-      .attr("markerHeight", 6)
-      .attr("xoverflow", "visible")
-      .append("svg:path")
-      .attr("d", "M 0,-5 L 10 ,0 L 0,5")
-      .attr("fill", "#999")
-      .style("stroke", "none");
-
-    // Create a force simulation with stronger forces
-    const simulation = d3.forceSimulation(nodes as any)
+    // Create a force simulation
+    const simulation = d3.forceSimulation(nodes)
       .force('link', d3.forceLink(links).id((d: any) => d.id).distance(200))
       .force('charge', d3.forceManyBody().strength(-2000))
       .force('center', d3.forceCenter(0, 0))
-      .force('collision', d3.forceCollide().radius(80))
-      .force('x', d3.forceX().strength(0.1))
-      .force('y', d3.forceY().strength(0.1));
+      .force('collision', d3.forceCollide().radius(80));
 
-    // Draw links with arrows
+    console.log('Force simulation created');
+
+    // Draw links
     const link = g.append('g')
       .attr('class', 'links')
       .selectAll('line')
       .data(links)
       .join('line')
       .style('stroke', '#999')
-      .style('stroke-width', 2)
-      .attr("marker-end", "url(#arrowhead)");
+      .style('stroke-width', 2);
 
-    // Create node groups with modified drag behavior
+    console.log('Links drawn:', links.length);
+
+    // Create node groups
     const node = g.append('g')
       .attr('class', 'nodes')
       .selectAll('g')
@@ -170,29 +228,20 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           d3.select(event.sourceEvent.target.parentNode).style('cursor', 'pointer');
         }));
 
-    // Add circular backgrounds for nodes with hover effect
+    console.log('Nodes created:', nodes.length);
+
+    // Add circular backgrounds
     node.append('circle')
       .attr('r', 25)
       .style('fill', 'white')
-      .style('stroke', (d: any) => d.id === currentPage ? '#ff6b6b' : '#3B35C3')
-      .style('stroke-width', (d: any) => d.id === currentPage ? 3 : 2)
-      .on('mouseover', function() {
-        d3.select(this)
-          .transition()
-          .duration(200)
-          .style('stroke-width', (d: any) => d.id === currentPage ? 4 : 3);
-      })
-      .on('mouseout', function() {
-        d3.select(this)
-          .transition()
-          .duration(200)
-          .style('stroke-width', (d: any) => d.id === currentPage ? 3 : 2);
-      });
+      .style('stroke', '#3B35C3')
+      .style('stroke-width', 2);
 
     // Add image patterns
     const defs = svg.append('defs');
     
     nodes.forEach((n) => {
+      console.log('Creating pattern for node:', n.id, 'Profile image:', n.profileImage);
       const imgPattern = defs.append('pattern')
         .attr('id', `avatar-${n.id}`)
         .attr('height', 1)
@@ -203,18 +252,13 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         .attr('height', 50)
         .attr('width', 50)
         .attr('preserveAspectRatio', 'xMidYMid slice')
-        .attr('xlink:href', n.id === 'me' ? '/dashboard/avatar.jpeg' : '');
+        .attr('xlink:href', n.profileImage || '/dashboard/avatar.jpeg');
     });
 
-    // Update the node fill colors based on relationship
+    // Add profile images
     node.append('circle')
       .attr('r', 24)
-      .style('fill', function(d: any) {
-        if (d.id === 'me') return `url(#avatar-${d.id})`;
-        if (d.id === 'mom') return '#FFB6C1';
-        if (d.id.startsWith('dad')) return '#ADD8E6';
-        return '#F0EFFF';
-      });
+      .style('fill', (d: any) => `url(#avatar-${d.id})`);
 
     // Add labels
     node.append('text')
@@ -224,6 +268,19 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .style('font-size', '12px')
       .style('fill', '#3B35C3')
       .style('font-weight', 'bold');
+
+    // Add relationship labels on links
+    g.selectAll('.link-label')
+      .data(links)
+      .join('text')
+      .attr('class', 'link-label')
+      .attr('dy', -5)
+      .append('textPath')
+      .attr('href', (d, i) => `#link-${i}`)
+      .attr('startOffset', '50%')
+      .style('text-anchor', 'middle')
+      .style('font-size', '10px')
+      .text((d: any) => d.type);
 
     // Update positions on each tick
     simulation.on('tick', () => {
@@ -237,112 +294,16 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         .attr('transform', (d: any) => `translate(${d.x},${d.y})`);
     });
 
-    // Add three dots icon group
-    node.append('g')
-      .attr('class', 'more-options')
-      .style('opacity', 0)
-      .style('cursor', 'pointer')
-      .attr('transform', 'translate(35, -10)')
-      .on('click', (event, d: any) => {
-        event.stopPropagation();
-        setActivePopup({ 
-          nodeId: d.id, 
-          x: d.x,
-          y: d.y
-        });
-      })
-      .call(g => {
-        // Make dots bigger and more spaced
-        const dotsSpacing = 6;
-        [-dotsSpacing, 0, dotsSpacing].forEach(offset => {
-          g.append('circle')
-            .attr('cx', 0)
-            .attr('cy', offset)
-            .attr('r', 2.5)
-            .attr('fill', '#666');
-        });
-      });
-
-    // Add hover behavior for the node group
-    node.on('mouseover', function() {
-        d3.select(this).select('.more-options')
-          .transition()
-          .duration(200)
-          .style('opacity', 1);
-      })
-      .on('mouseout', function() {
-        d3.select(this).select('.more-options')
-          .transition()
-          .duration(200)
-          .style('opacity', 0);
-      });
+    console.log('D3 visualization complete');
 
     return () => {
       simulation.stop();
     };
-  }, [currentPage, onNodeClick, activePopup]);
+  }, [nodes, links, isLoading]);
 
-  // Add click outside handler
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (activePopup && !(event.target as HTMLElement)?.closest('.popup-menu')) {
-        setActivePopup(null);
-      }
-    };
-
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, [activePopup]);
-
-  // Replace the existing popup div with a D3 popup
-  useEffect(() => {
-    if (!svgRef.current || !activePopup) return;
-
-    // Remove any existing popups
-    d3.select(svgRef.current).selectAll('.popup-group').remove();
-
-    const popupGroup = d3.select(svgRef.current)
-      .select('g') // Select the main container group
-      .append('g')
-      .attr('class', 'popup-group')
-      .attr('transform', `translate(${activePopup.x + 40},${activePopup.y - 20})`);
-
-    // Add popup background with increased height
-    popupGroup.append('rect')
-      .attr('class', 'popup-background')
-      .attr('rx', 8)
-      .attr('ry', 8)
-      .attr('width', 200)
-      .attr('height', 120)  // Increased height to accommodate more content
-      .attr('fill', 'white')
-      .attr('stroke', '#ddd')
-      .attr('stroke-width', 1);
-
-    // Add popup content with proper spacing
-    popupGroup.append('text')
-      .attr('x', 10)
-      .attr('y', 20)
-      .attr('class', 'popup-title')
-      .style('font-weight', 'bold')
-      .style('font-size', '14px')
-      .text(nodes.find(n => n.id === activePopup.nodeId)?.name || '');
-
-    // Split relationship info into separate lines
-    const relationshipInfo = getRelationship(activePopup.nodeId).split('\n');
-    
-    relationshipInfo.forEach((info, index) => {
-      popupGroup.append('text')
-        .attr('x', 10)
-        .attr('y', 45 + (index * 20))  // Space each line 20px apart
-        .attr('class', 'popup-info')
-        .style('font-size', '12px')
-        .text(info);
-    });
-
-    return () => {
-      d3.select(svgRef.current).selectAll('.popup-group').remove();
-    };
-  }, [activePopup, nodes]);
+  if (isLoading) {
+    return <div>Loading family tree...</div>;
+  }
 
   return (
     <div className={className} style={{ position: 'relative' }}>
@@ -352,30 +313,4 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       />
     </div>
   );
-}
-
-// Helper function to determine relationship and additional details
-function getRelationship(nodeId: string): string {
-  // For now, we only have data for 'me'
-  if (nodeId === 'me') {
-    return [
-      'Self',
-      'Birthday: 2023-01-01',
-      'Location: Charleston, SC',
-      'Recent: Added 50+ family photos'
-    ].join('\n');
-  }
-
-  // Default relationships with placeholder data
-  const relationships: { [key: string]: string } = {
-    'mom': ['Mother', 'Birthday: --', 'Location: --', 'Recent: --'].join('\n'),
-    'dad1': ['Father', 'Birthday: --', 'Location: --', 'Recent: --'].join('\n'),
-    'dad2': ['Step-father', 'Birthday: --', 'Location: --', 'Recent: --'].join('\n'),
-    'sib1': ['Sibling', 'Birthday: --', 'Location: --', 'Recent: --'].join('\n'),
-    'sib2': ['Sibling', 'Birthday: --', 'Location: --', 'Recent: --'].join('\n'),
-    'sib3': ['Sibling', 'Birthday: --', 'Location: --', 'Recent: --'].join('\n'),
-    'sib4': ['Sibling', 'Birthday: --', 'Location: --', 'Recent: --'].join('\n'),
-  };
-
-  return relationships[nodeId] || ['Unknown', 'Birthday: --', 'Location: --', 'Recent: --'].join('\n');
 } 

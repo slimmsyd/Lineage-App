@@ -1,62 +1,64 @@
 import { NextResponse } from 'next/server';
-import mongoose from 'mongoose';
-import { User } from '../../../../../models/User';
+import { connectToDatabase } from '@/lib/mongoose';
+import User from '@/app/api/models/User';
 
 export async function GET(
   request: Request,
   { params }: { params: { email: string } }
 ) {
   try {
-    if (!process.env.MONGODB_URI) {
-      return NextResponse.json({
-        success: false,
-        error: 'MongoDB URI is not configured'
-      }, { status: 500 });
-    }
+    await connectToDatabase();
 
-    // Connect to MongoDB
-    if (!mongoose.connections[0].readyState) {
-      await mongoose.connect(process.env.MONGODB_URI);
-    }
+    const user = await User.findOne({ email: params.email })
+      .populate({
+        path: 'workspaces.workspaceId',
+        model: 'Workspace'
+      })
+      .populate({
+        path: 'workspaces.familyRelations.relatedUser',
+        model: 'User',
+        select: 'name email profileImage familyRole'
+      });
 
-    const user = await User.findOne({ email: params.email });
-
-    console.log("user:", user);
-    
     if (!user) {
       return NextResponse.json({
         success: false,
-        exists: false,
         error: 'User not found'
       });
     }
 
+    // Transform the user data to include family relations in a more accessible format
+    const userData = user.toObject();
+    
+    // Add a familyConnections array at the top level for easier access
+    userData.familyConnections = userData.workspaces.reduce((connections: any[], workspace: any) => {
+      if (workspace.familyRelations) {
+        const workspaceConnections = workspace.familyRelations.map((relation: any) => ({
+          workspaceId: workspace.workspaceId._id,
+          workspaceName: workspace.workspaceId.name,
+          relationshipType: relation.relationshipType,
+          member: {
+            id: relation.relatedUser._id,
+            name: relation.relatedUser.name,
+            email: relation.relatedUser.email,
+            profileImage: relation.relatedUser.profileImage,
+            familyRole: relation.relatedUser.familyRole
+          }
+        }));
+        return [...connections, ...workspaceConnections];
+      }
+      return connections;
+    }, []);
+
     return NextResponse.json({
       success: true,
-      exists: true,
-      user: {
-        id: user._id,
-        email: user.email,
-        name: user.name,
-        profileImage: user.profileImage,
-        occupation: user.occupation,
-        phoneNumber: user.phoneNumber,
-        birthDay: user.birthDay,
-        maritalStatus: user.maritalStatus,
-        location: user.location,
-        bio: user.bio,
-        interests: user.interests,
-        milestones: user.milestones,
-        familyRole: user.familyRole,
-        contributions: user.contributions,
-        settings: user.settings
-      }
+      user: userData
     });
   } catch (error) {
-    console.error('Error:', error);
+    console.error('Error fetching user:', error);
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Server Error'
-    }, { status: 500 });
+      error: 'Failed to fetch user'
+    });
   }
 } 

@@ -11,6 +11,20 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Plus } from "lucide-react";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { RightDashboardProps } from '@/types/user';
@@ -39,8 +53,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<any>(null);
-
-
+  const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(null);
+  const [isSettingRelation, setIsSettingRelation] = useState(false);
 
   const fetchCurrentUser = async () => {
     try {
@@ -63,13 +77,13 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   }, [session]);
 
   const fetchWorkspaces = async () => {
-    console.log("Fetching workspaces");
     try {
       const response = await fetch('/api/users/workspaces');
       const data = await response.json();
       
       if (data.success) {
         setWorkspaces(data.workspaces);
+        console.log("Workspaces:", data.workspaces);
         // If we have workspaces, fetch members of the first workspace
         if (data.workspaces.length > 0) {
           fetchWorkspaceMembers(data.workspaces[0].workspaceId._id);
@@ -96,7 +110,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         const filteredMembers = data.workspace.members.filter(
           (member: WorkspaceMember) => member.userId !== currentUser?.id
         );
-        
+
+        console.log("Filtered members:", filteredMembers);
+
+
         // console.log("Filtered members:", filteredMembers);
         setWorkspaceMembers(filteredMembers);
       } else {
@@ -128,6 +145,33 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const handleWorkspaceCreated = () => {
     fetchWorkspaces();
+  };
+
+  const handleSetRelation = async (memberId: string, relation: string) => {
+    try {
+      const response = await fetch(`/api/workspaces/${workspaces[0]?.workspaceId._id}/members/${memberId}/relation`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ relationshipType: relation }),
+      });
+
+
+
+      const data = await response.json();
+      console.log("Response from setting relation:", data);
+
+      if (data.success) {
+        // Refresh the workspace members
+        if (workspaces.length > 0) {
+          fetchWorkspaceMembers(workspaces[0].workspaceId._id);
+        }
+        setIsSettingRelation(false);
+      }
+    } catch (error) {
+      console.error('Error setting relation:', error);
+    }
   };
 
   if (isLoading) {
@@ -226,21 +270,78 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
             Family members ({workspaceMembers.length})
           </h3>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="space-y-2">
           {workspaceMembers.map((member) => {
-            const initials = getInitials(member.name);
-            // console.log(`Member: ${member.name}, Initials: ${initials}`);
+            // Find existing relationship if any
+            const relationship = currentUser?.workspaces?.[0]?.familyRelations?.find(
+              (relation: any) => relation.relatedUser.toString() === member.userId
+            );
+
             return (
-              <Avatar key={member.userId} className="border-2 border-white">
-                <AvatarFallback className="bg-zinc-100 text-zinc-800">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
+              <div key={member.userId} className="flex items-center justify-between p-2 rounded-lg hover:bg-zinc-50">
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={member.profileImage} />
+                    <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-medium text-zinc-800">{member.name}</p>
+                    <p className="text-xs text-zinc-500">
+                      {relationship ? (
+                        <span className="text-[#3B35C3]">{relationship.relationshipType}</span>
+                      ) : (
+                        member.role
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <Dialog open={isSettingRelation && selectedMember?.userId === member.userId} onOpenChange={(open) => {
+                  setIsSettingRelation(open);
+                  if (!open) setSelectedMember(null);
+                }}>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedMember(member);
+                        setIsSettingRelation(true);
+                      }}
+                    >
+                      {relationship ? 'Change Relation' : 'Set Relation'}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Set Relationship with {member.name}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <Select onValueChange={(value) => handleSetRelation(member.userId, value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder={relationship ? relationship.relationshipType : "Select relationship"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="sibling">Sibling</SelectItem>
+                          <SelectItem value="parent">Parent</SelectItem>
+                          <SelectItem value="child">Child</SelectItem>
+                          <SelectItem value="spouse">Spouse</SelectItem>
+                          <SelectItem value="cousin">Cousin</SelectItem>
+                          <SelectItem value="aunt">Aunt</SelectItem>
+                          <SelectItem value="uncle">Uncle</SelectItem>
+                          <SelectItem value="niece">Niece</SelectItem>
+                          <SelectItem value="nephew">Nephew</SelectItem>
+                          <SelectItem value="grandparent">Grandparent</SelectItem>
+                          <SelectItem value="grandchild">Grandchild</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
             );
           })}
         </div>
       </div>
-
 
       {/* Invite Family Members Section */}
           {workspaces.length > 0 && (

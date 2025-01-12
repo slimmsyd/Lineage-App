@@ -1,5 +1,10 @@
 import mongoose from 'mongoose';
 
+// Delete the existing model if it exists to allow schema modifications
+if (mongoose.models.User) {
+  delete mongoose.models.User;
+}
+
 const userWorkspaceSchema = new mongoose.Schema({
   workspaceId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -11,6 +16,47 @@ const userWorkspaceSchema = new mongoose.Schema({
     enum: ['admin', 'member'],
     default: 'member'
   },
+  invitedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User'
+  },
+  relationshipToInviter: {
+    type: String,
+    required: false,
+    default: null,
+    enum: [
+      'child', 'parent',
+      'spouse',
+      'sibling',
+      'cousin',
+      'aunt', 'uncle',
+      'niece', 'nephew',
+      'grandparent', 'grandchild',
+      'other',
+      null
+    ]
+  },
+  familyRelations: [{
+    relatedUser: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true
+    },
+    relationshipType: {
+      type: String,
+      required: true,
+      enum: [
+        'parent', 'child',
+        'sibling',
+        'spouse',
+        'cousin',
+        'aunt', 'uncle',
+        'niece', 'nephew',
+        'grandparent', 'grandchild',
+        'other'
+      ]
+    }
+  }],
   joinedAt: {
     type: Date,
     default: Date.now

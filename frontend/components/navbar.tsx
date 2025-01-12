@@ -85,7 +85,7 @@ export default function Navbar() {
         </button>
 
           <Link href="/" className="flex text-black items-center space-x-2">
-            <Image src="/assets/productlogo.svg" alt="Product" width={16} height={16} />
+            <Image src="/assets/HomeLogo.png" alt="Product" width={16} height={16} />
             <span className="font-bold">TheLineage</span>
           </Link>
        
@@ -162,9 +162,10 @@ export default function Navbar() {
           >Sign In With Wallet</Button> */}
           {session ? (
             <div className="flex items-center space-x-4">
-                  <span
+                  <Link 
+                  href="/signup"
               className="text-black cursor-pointer transition-all duration-200 hover:text-gray-600"
-              >Sign In</span>
+              >Sign In</Link>
             <Button
               onClick={() => signOut()}
               className="bg-[#222222] text-white hover:bg-[#222222]/80"
@@ -174,9 +175,10 @@ export default function Navbar() {
             </div>
           ) : (
             <div className="flex items-center space-x-4">
-                 <span
+                 <Link
+              href="/signup"
               className="text-black cursor-pointer transition-all duration-200 hover:text-gray-600"
-              >Sign In</span>
+              >Sign In</Link>
             <Link
               href="#"
               className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
