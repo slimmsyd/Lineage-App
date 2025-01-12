@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import User from '@/app/api/models/User';
+import { NextRequest } from 'next/server';
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
     await dbConnect();
     
     // TODO: Replace this with actual session-based authentication
     // For now, using hardcoded email for development
-    const email = 'ssanderss444@gmail.com';
+    const email = req.nextUrl.searchParams.get('email');
     
     const user = await User.findOne({ email });
 

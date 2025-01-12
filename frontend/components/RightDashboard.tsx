@@ -29,6 +29,7 @@ import { Plus } from "lucide-react";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { RightDashboardProps } from '@/types/user';
 
+
 interface Workspace {
   workspaceId: {
     _id: string;
@@ -78,7 +79,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const fetchWorkspaces = async () => {
     try {
-      const response = await fetch('/api/users/workspaces');
+      const response = await fetch(`/api/users/workspaces/${session?.user?.email}`);
       const data = await response.json();
       
       if (data.success) {
@@ -209,6 +210,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 </Button>
               }
             />
+            <Button 
+              variant="outline" 
+              className="w-full border-zinc-200 text-white hover:bg-zinc-100 hover:text-zinc-800 transition-colors"
+            >
+              Join Existing Workspace
+            </Button>
           </CardContent>
         </Card>
 

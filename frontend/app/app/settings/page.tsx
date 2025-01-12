@@ -89,6 +89,10 @@ import {
 } from "@/components/ui/popover";
 import { UserDetails, Milestone } from "@/types/user";
 
+import { useSession } from "next-auth/react";
+import { signOut } from "next-auth/react";
+import { cn } from "@/lib/utils";
+
 interface TransactionDetails {
   id: string;
   status: string;
@@ -97,20 +101,19 @@ interface TransactionDetails {
   type: string;
 }
 
-
 interface NewMilestone {
   date: Date | null;
   title: string;
   description: string;
 }
 
-
-
 const generateUniqueId = () => {
   return "id_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
 };
 
 export default function Dashboard() {
+  const { data: session, status } = useSession();
+
   const [dragActive, setDragActive] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadStatus, setUploadStatus] = useState<{ [key: string]: string }>(
@@ -133,6 +136,7 @@ export default function Dashboard() {
   const [imageLoadingStates, setImageLoadingStates] = useState<
     Record<string, boolean>
   >({});
+
   const [newMilestone, setNewMilestone] = useState<NewMilestone>({
     date: null,
     title: "",
@@ -247,13 +251,21 @@ export default function Dashboard() {
   };
 
   const fetchUserDetails = async () => {
+
     setIsLoading(true);
     try {
-      const email = "ssanderss444@gmail.com"; // Fixed email for now
+      const email = session?.user?.email;
+      console.log("Logging the email in the fetchUserDetails function:", email);
+      if (!email) {
+        console.log("No email found in session");
+        return;
+      }
       const response = await fetch(
         `/api/users/email/${encodeURIComponent(email)}`
       );
       const data = await response.json();
+
+      console.log("User details:", data);
 
       if (data.success) {
         console.log("User details:", data);
@@ -264,7 +276,7 @@ export default function Dashboard() {
           exists: false,
           user: {
             id: "",
-            email,
+            email: email as string,
             name: "User",
             milestones: [],
           },
@@ -279,8 +291,9 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    fetchUserDetails();
-  }, []); // Fetch on component mount
+    console.log("Fetching user details");
+      fetchUserDetails();
+  }, []); // Add status to dependency array
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev: Record<string, string>) => ({
@@ -563,12 +576,21 @@ export default function Dashboard() {
                 </p>
               </div>
               {!isEditMode ? (
-                <Button
-                  onClick={() => setIsEditMode(true)}
-                  className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90 transition-colors duration-200"
-                >
-                  Edit Profile
-                </Button>
+                <div className="flex gap-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => signOut({ callbackUrl: "/" })}
+                    className="text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
+                  >
+                    Log Out
+                  </Button>
+                  <Button
+                    onClick={() => setIsEditMode(true)}
+                    className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90 transition-colors duration-200"
+                  >
+                    Edit Profile
+                  </Button>
+                </div>
               ) : (
                 <div className="flex gap-4">
                   <Button
@@ -933,22 +955,88 @@ export default function Dashboard() {
                       <Label htmlFor="birthDay" className="text-zinc-600">
                         Birth Day
                       </Label>
-                      <Input
-                        id="birthDay"
-                        type="date"
-                        defaultValue={
-                          userDetails?.user?.birthDay
-                            ? new Date(userDetails.user.birthDay)
-                                .toISOString()
-                                .split("T")[0]
-                            : ""
-                        }
-                        disabled={!isEditMode}
-                        onChange={(e) =>
-                          handleInputChange("birthDay", e.target.value)
-                        }
-                        className="mt-1.5 border-[#DDDDDD] bg-white text-black border-[0.5px] focus:ring-[#3B35C3] focus:border-[#3B35C3] disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
-                      />
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            id="birthDay"
+                            variant="outline"
+                            disabled={!isEditMode}
+                            className={`w-full justify-start text-left font-normal mt-1.5 border-[#DDDDDD] ${
+                              !isEditMode 
+                                ? "text-gray-500 bg-gray-50 cursor-not-allowed" 
+                                : "bg-white text-zinc-800 hover:bg-zinc-50"
+                            }`}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4 text-zinc-500" />
+                            {formData.birthDay ? (
+                              <span className="text-zinc-800">
+                                {format(new Date(formData.birthDay), "MMMM d, yyyy")}
+                              </span>
+                            ) : userDetails?.user?.birthDay ? (
+                              <span className="text-zinc-800">
+                                {format(new Date(userDetails.user.birthDay), "MMMM d, yyyy")}
+                              </span>
+                            ) : (
+                              <span className="text-zinc-500">Select your birth date</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 border-[#DDDDDD]" align="start">
+                          <div className="p-3 border-b border-[#DDDDDD]">
+                            <h4 className="text-sm font-medium text-zinc-800">Birth Date</h4>
+                            <p className="text-xs text-zinc-500">Select your date of birth from the calendar</p>
+                          </div>
+                          <DatePicker
+                            mode="single"
+                            selected={formData.birthDay ? new Date(formData.birthDay) : userDetails?.user?.birthDay ? new Date(userDetails.user.birthDay) : undefined}
+                            onSelect={(date) => {
+                              if (date) {
+                                handleInputChange("birthDay", date.toISOString());
+                              }
+                            }}
+                            disabled={(date) => {
+                              const today = new Date();
+                              return date > today;
+                            }}
+                            initialFocus
+                            captionLayout="dropdown-buttons"
+                            fromYear={1900}
+                            toYear={new Date().getFullYear()}
+                            classNames={{
+                              months: "space-y-4",
+                              month: "space-y-4",
+                              caption: "flex justify-center pt-1 relative items-center",
+                              caption_label: "text-sm font-medium text-zinc-800",
+                              nav: "space-x-1 flex items-center",
+                              nav_button: cn(
+                                "h-7 w-7 bg-transparent p-0 hover:bg-zinc-100 rounded-md transition-colors",
+                                "disabled:opacity-50 disabled:hover:bg-transparent"
+                              ),
+                              nav_button_previous: "absolute left-1",
+                              nav_button_next: "absolute right-1",
+                              table: "w-full border-collapse space-y-1",
+                              head_row: "flex",
+                              head_cell: "text-zinc-500 rounded-md w-9 font-normal text-[0.8rem]",
+                              row: "flex w-full mt-2",
+                              cell: cn(
+                                "relative p-0 text-center text-sm focus-within:relative focus-within:z-20",
+                                "first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md"
+                              ),
+                              day: cn(
+                                "h-9 w-9 p-0 font-normal",
+                                "hover:bg-zinc-100 rounded-md transition-colors",
+                                "focus:outline-none focus:ring-2 focus:ring-[#3B35C3] focus:ring-offset-2"
+                              ),
+                              day_selected: "bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90",
+                              day_today: "bg-zinc-100 text-zinc-900",
+                              day_outside: "text-zinc-500 opacity-50",
+                              day_disabled: "text-zinc-500 opacity-50",
+                              day_range_middle: "aria-selected:bg-zinc-50 aria-selected:text-zinc-900",
+                              day_hidden: "invisible",
+                            }}
+                          />
+                        </PopoverContent>
+                      </Popover>
                     </div>
                     <div>
                       <Label htmlFor="maritalStatus" className="text-zinc-600">
@@ -1724,7 +1812,7 @@ export default function Dashboard() {
           className="bg-zinc-100 border-l border-r border-zinc-200"
         />
 
-        <ResizablePanel defaultSize={20} minSize={15} maxSize={30}>
+        <ResizablePanel defaultSize={20} minSize={25} maxSize={30}>
           <RightDashboard
             userName={userDetails?.user?.name?.split(" ")[0] || "User"}
             userAvatar={userDetails?.user?.profileImage || ""}

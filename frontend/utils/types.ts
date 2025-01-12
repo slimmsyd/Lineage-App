@@ -1,5 +1,7 @@
 
 
+
+
 export type ResolvedAttestation = {
     name: string
     uid: string
@@ -62,3 +64,23 @@ export type ResolvedAttestation = {
     created?: string
   }
   
+
+
+export type Session = {
+  user?: {
+    name?: string | null
+    email?: string | null
+    image?: string | null
+    id?: string | null
+  }
+  expires: string
+}
+
+
+export interface AuthOptions {
+  callbacks?: {
+    session?: (params: { session: Session; user: any }) => Promise<Session>
+    jwt?: (params: { token: any; user: any }) => Promise<any>
+  }
+  providers: Array<any>
+}

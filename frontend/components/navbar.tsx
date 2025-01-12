@@ -162,16 +162,29 @@ export default function Navbar() {
           >Sign In With Wallet</Button> */}
           {session ? (
             <div className="flex items-center space-x-4">
-                  <Link 
-                  href="/signup"
+                  <Button 
+                  onClick={() => signOut()}
               className="text-black cursor-pointer transition-all duration-200 hover:text-gray-600"
-              >Sign In</Link>
-            <Button
-              onClick={() => signOut()}
-              className="bg-[#222222] text-white hover:bg-[#222222]/80"
+              >Sign Out</Button>
+            <Link
+              href="/app/dashboard"
+              className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+              style={{
+                background: 'linear-gradient(to right, #666666, #000000)',
+                border: '1px solid rgba(0,0,0,0.1)',
+                backgroundSize: '200% 100%',
+                backgroundPosition: '0 0',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundPosition = '100% 0';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundPosition = '0 0';
+              }}
             >
-              Sign Out
-              </Button>
+              Go to Dashboard
+              <ArrowRight className="h-4 w-4 transition-all duration-300" />
+            </Link>
             </div>
           ) : (
             <div className="flex items-center space-x-4">

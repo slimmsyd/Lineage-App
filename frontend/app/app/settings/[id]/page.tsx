@@ -13,6 +13,7 @@ import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "@/components/ui/resizable";
 import { RightDashboard } from '@/components/RightDashboard';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useSession, signOut } from "next-auth/react";
 
 interface UserData {
   id: string;
@@ -180,35 +181,46 @@ export default function SettingsPage() {
                     : 'View family member information'}
                 </p>
               </div>
-              {canEdit && !isEditMode ? (
-                <Button 
-                  onClick={() => setIsEditMode(true)}
-                  className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90 transition-colors duration-200"
-                >
-                  Edit Profile
-                </Button>
-              ) : isEditMode ? (
-                <div className="flex gap-4">
-                  <Button 
-                    variant="outline" 
-                    onClick={handleCancel}
-                    className="border-none text-[#3B35C3] bg-transparent"
-                  >
-                    Cancel
-                  </Button>
-                  <Button 
-                    onClick={handleSave}
-                    disabled={!hasChanges || isLoading}
-                    className={`${
-                      hasChanges && !isLoading
-                        ? 'bg-[#3B35C3] hover:bg-[#3B35C3]/90' 
-                        : 'bg-gray-300 cursor-not-allowed'
-                    } text-white transition-colors duration-200`}
-                  >
-                    {isLoading ? 'Saving...' : 'Save Changes'}
-                  </Button>
-                </div>
-              ) : null}
+              <div className="flex gap-4">
+                {canEdit && !isEditMode ? (
+                   <div className="flex gap-4">
+                   <Button
+                     variant="outline"
+                     onClick={() => signOut({ callbackUrl: "/" })}
+                     className="text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
+                   >
+                     Log Out
+                   </Button>
+                   <Button
+                     onClick={() => setIsEditMode(true)}
+                     className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90 transition-colors duration-200"
+                   >
+                     Edit Profile
+                   </Button>
+                 </div>
+                ) : isEditMode ? (
+                  <div className="flex gap-4">
+                    <Button 
+                      variant="outline" 
+                      onClick={handleCancel}
+                      className="border-none text-[#3B35C3] bg-transparent"
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      onClick={handleSave}
+                      disabled={!hasChanges || isLoading}
+                      className={`${
+                        hasChanges && !isLoading
+                          ? 'bg-[#3B35C3] hover:bg-[#3B35C3]/90' 
+                          : 'bg-gray-300 cursor-not-allowed'
+                      } text-white transition-colors duration-200`}
+                    >
+                      {isLoading ? 'Saving...' : 'Save Changes'}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
             </div>
 
             <div 

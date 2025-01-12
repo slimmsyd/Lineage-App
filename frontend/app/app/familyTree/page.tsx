@@ -8,8 +8,12 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useSession, signOut } from "next-auth/react";
+import { Button } from "@/components/ui/button";
 
 export default function FamilyTreePage() {
+  const { data: session } = useSession();
+  
   const router = useRouter();
   const pathname = usePathname();
   const currentMember = pathname.split('/').pop() || 'me';
@@ -20,9 +24,9 @@ export default function FamilyTreePage() {
   const fetchUserDetails = async () => {
     setIsLoading(true);
     try {
-      const email = "ssanderss444@gmail.com"; // Fixed email for now
+      const email = session?.user?.email;
       const response = await fetch(
-        `/api/users/email/${encodeURIComponent(email)}`
+        `/api/users/email/${encodeURIComponent(email as string)}`
       );
       const data = await response.json();
 
@@ -75,7 +79,7 @@ export default function FamilyTreePage() {
     <div className="flex h-screen bg-white overflow-hidden">
   
   <DashboardSidebar
-        activePage="settings"
+        activePage="familyTree"
         onNavigate={handleNavigation}
         userName={userDetails?.user?.name?.split(" ")[0] || "User"}
         userAvatar={userDetails?.user?.profileImage || "/dashboard/avatar.jpeg"}
@@ -94,7 +98,10 @@ export default function FamilyTreePage() {
           </div>
               
           <div className="container mx-auto p-4">
-            <h1 className="text-2xl font-bold mb-4 text-[#3B35C3]">Family Tree</h1>
+            <div className="flex justify-between items-center mb-4">
+              <h1 className="text-2xl font-bold text-[#3B35C3]">Family Tree</h1>
+           
+            </div>
             <div className="border rounded-lg p-4 bg-white shadow-lg" style={{ height: 'calc(100vh - 150px)' }}>
               <FamilyTree 
                 currentPage={currentMember}
@@ -108,7 +115,7 @@ export default function FamilyTreePage() {
         
         <ResizableHandle withHandle className="bg-zinc-100 border-l border-r border-zinc-200" />
         
-        <ResizablePanel defaultSize={20} minSize={15} maxSize={30}>
+        <ResizablePanel defaultSize={20} minSize={25} maxSize={30}>
           <RightDashboard
             userName={userDetails?.user?.name?.split(' ')[0] || "User"}
             userAvatar={userDetails?.user?.profileImage || "/dashboard/avatar.jpeg"}

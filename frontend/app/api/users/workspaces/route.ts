@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import User from '@/app/api/models/User';
 import Workspace from '@/app/api/models/Workspace';
-
-export async function GET(req: Request) {
+import { NextRequest } from 'next/server';
+export async function GET(req: NextRequest) {
   try {
     await dbConnect();
     
     // For now, using hardcoded email. Later this should use session/auth
-    const user = await User.findOne({ email: 'ssanderss444@gmail.com' })
+    const email = req.nextUrl.searchParams.get('email');
+    const user = await User.findOne({ email: email })
       .populate({
         path: 'workspaces.workspaceId',
         model: Workspace,

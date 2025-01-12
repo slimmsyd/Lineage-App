@@ -21,6 +21,7 @@ import {
   Crown,
 } from "lucide-react";
 import { DashboardSidebarProps } from "@/types/user";
+import { useSession } from "next-auth/react";
 
 
 export function DashboardSidebar({ 
@@ -30,6 +31,7 @@ export function DashboardSidebar({
   userAvatar = '/dashboard/avatar.jpeg',
   rewardPoints = 10
 }: DashboardSidebarProps) {
+  const { data: session } = useSession();
   const handleNavigation = (page: string) => {
     console.log('Navigation clicked', page);
     if (onNavigate) {

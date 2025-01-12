@@ -3,25 +3,103 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, Mail } from "lucide-react";
+import { signIn } from "next-auth/react";
+import { useSession } from "next-auth/react";
 
 export default function SignUpPage() {
+  const router = useRouter();
+  const { data: session } = useSession();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [activeTab, setActiveTab] = useState<'signup' | 'login'>('signup');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Handle signup logic here
+  const handleGoogleSignIn = async () => {
+    try {
+      const result = await signIn('google', { 
+        callbackUrl: '/role-selection',
+        redirect: false 
+      });
+      
+      if (result?.error) {
+        throw new Error(result.error);
+      }
+
+      if (result?.url) {
+        // After successful Google sign-in, create/update user in MongoDB
+        const response = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: session?.user?.email,
+            name: session?.user?.name,
+          }),
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          if (data.message !== 'User already exists') {
+            throw new Error(data.message || 'Failed to create user');
+          }
+        }
+
+        router.push(result.url);
+      }
+    } catch (err: any) {
+      setError(err.message || 'An error occurred');
+    }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+
+    try {
+      if (activeTab === 'signup') {
+        // For now, redirect to Google sign-in
+        await handleGoogleSignIn();
+      } else {
+        // Handle login
+        const result = await signIn('google', {
+          redirect: false,
+          callbackUrl: '/app/dashboard'
+        });
+
+        if (result?.error) {
+          throw new Error(result.error);
+        }
+
+        if (result?.url) {
+          router.push(result.url);
+        }
+      }
+    } catch (err: any) {
+      setError(err.message || 'An error occurred');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Redirect if already logged in
+  if (session) {
+    router.push('/app/dashboard');
+    return null;
+  }
+
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4">
-      <div className="w-full max-w-[1200px] h-[700px] flex rounded-3xl overflow-hidden bg-white shadow-2xl">
+    <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
+      <div className="w-full max-w-[1200px] h-[700px] gap-[20px] flex rounded-3xl overflow-hidden bg-white">
         {/* Left side - Form */}
-        <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
+        <div className="w-full md:w-1/2 bg-[#f3f3f38e] p-8 md:p-12 flex flex-col justify-center rounded-3xl">
           <div className="mb-8">
             <div className="h-12 w-12 bg-white rounded-full flex items-center justify-center mb-6 border border-gray-200">
               <Image
@@ -32,9 +110,46 @@ export default function SignUpPage() {
                 className="object-contain"
               />
             </div>
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">Create an account</h1>
-            <p className="text-gray-500">Start preserving your family history today!</p>
+            
+            {/* Tab Switching */}
+            <div className="flex space-x-4 mb-8 border-b border-gray-200">
+              <button
+                onClick={() => setActiveTab('login')}
+                className={`pb-2 px-4 ${
+                  activeTab === 'login'
+                    ? 'border-b-2 border-gray-900 text-gray-900 font-medium'
+                    : 'text-gray-500'
+                }`}
+              >
+                Log in
+              </button>
+              <button
+                onClick={() => setActiveTab('signup')}
+                className={`pb-2 px-4 ${
+                  activeTab === 'signup'
+                    ? 'border-b-2 border-gray-900 text-gray-900 font-medium'
+                    : 'text-gray-500'
+                }`}
+              >
+                Sign up
+              </button>
+            </div>
+
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">
+              {activeTab === 'signup' ? 'Create an account' : 'Welcome back'}
+            </h1>
+            <p className="text-gray-500">
+              {activeTab === 'signup'
+                ? 'Start preserving your family history today!'
+                : 'Sign in to continue your journey'}
+            </p>
           </div>
+
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+              {error}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
@@ -73,24 +188,72 @@ export default function SignUpPage() {
               </div>
             </div>
 
+            {activeTab === 'login' && (
+              <div className="flex justify-end">
+                <Link href="/forgot-password" className="text-sm text-gray-900 hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
+            )}
+
             <Button
               type="submit"
+              disabled={isLoading}
               className="w-full bg-gray-900 hover:bg-gray-800 text-white h-12 rounded-xl font-medium transition-all duration-200 border border-gray-900 shadow-[0_2px_8px_rgba(0,0,0,0.08)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
             >
-              Sign Up
+              {isLoading ? (
+                <span className="flex items-center justify-center">
+                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  {activeTab === 'signup' ? 'Signing up...' : 'Logging in...'}
+                </span>
+              ) : (
+                activeTab === 'signup' ? 'Sign Up' : 'Log In'
+              )}
             </Button>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-gray-200" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="bg-[#f3f3f38e] px-2 text-gray-500">or</span>
+              </div>
+            </div>
+
+            <button
+              onClick={handleGoogleSignIn}
+              type="button"
+              className="w-full flex items-center justify-center gap-3 bg-white border border-gray-200 text-gray-900 h-12 rounded-xl font-medium hover:bg-gray-50 transition-all duration-200"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="41" fill="none" viewBox="0 0 40 41"><rect width="40" height="40" y="0.5" fill="#fff" rx="4"></rect><g clip-path="url(#googleLogo_svg__a)"><path fill="#4285F4" d="M31.766 20.776c0-.815-.066-1.635-.207-2.438H20.24v4.621h6.482a5.554 5.554 0 0 1-2.399 3.647v2.998h3.867c2.271-2.09 3.576-5.177 3.576-8.828Z"></path><path fill="#34A853" d="M20.24 32.5c3.237 0 5.966-1.062 7.955-2.896l-3.867-2.998c-1.076.731-2.465 1.146-4.084 1.146-3.13 0-5.784-2.112-6.737-4.952h-3.99v3.091a12.002 12.002 0 0 0 10.723 6.61Z"></path><path fill="#FBBC04" d="M13.503 22.8a7.187 7.187 0 0 1 0-4.594v-3.091H9.517a12.01 12.01 0 0 0 0 10.776l3.986-3.09Z"></path><path fill="#EA4335" d="M20.24 13.25a6.52 6.52 0 0 1 4.603 1.799l3.427-3.426A11.533 11.533 0 0 0 20.24 8.5a11.998 11.998 0 0 0-10.723 6.614l3.986 3.09c.948-2.843 3.607-4.955 6.737-4.955Z"></path></g><defs><clipPath id="googleLogo_svg__a"><path fill="#fff" d="M8 8.5h24v24H8z"></path></clipPath></defs></svg>
+              Continue with Google
+            </button>
           </form>
 
           <p className="mt-6 text-center text-gray-500">
-            Already have an account?{" "}
-            <Link href="/signin" className="text-gray-900 hover:underline font-medium">
-              Sign in
-            </Link>
+            {activeTab === 'signup' ? (
+              <>
+                Already have an account?{" "}
+                <button onClick={() => setActiveTab('login')} className="text-gray-900 hover:underline font-medium">
+                  Sign in
+                </button>
+              </>
+            ) : (
+              <>
+                Don't have an account?{" "}
+                <button onClick={() => setActiveTab('signup')} className="text-gray-900 hover:underline font-medium">
+                  Sign up
+                </button>
+              </>
+            )}
           </p>
         </div>
 
         {/* Right side - Illustration */}
-        <div className="hidden md:block w-1/2 relative bg-gradient-to-b from-gray-50 to-white rounded-r-3xl">
+        <div className="hidden md:block w-1/2 relative bg-[#F0EFFF] rounded-3xl">
           <div className="absolute inset-0">
             {/* Clouds */}
             <div className="absolute top-[10%] left-[20%] w-16 h-8 bg-white/10 rounded-full blur-lg"></div>
@@ -99,7 +262,7 @@ export default function SignUpPage() {
           </div>
           <div className="absolute inset-0 flex items-center justify-center p-12">
             <Image
-              src="/assets/AIRobot.png"
+              src="/assets/AiRobotNo.png"
               alt="Decorative illustration"
               width={400}
               height={400}

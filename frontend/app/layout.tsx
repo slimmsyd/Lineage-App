@@ -7,7 +7,7 @@ import AuthProvider from '@/components/providers/session-provider';
 import NavWrapper from '@/components/nav-wrapper';
 import FooterWrapper from '@/components/footer-wrapper';
 import { GoogleTagManager } from "@next/third-parties/google";
-
+import SessionWrapper from '@/app/ProvidersWrapper';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
@@ -24,7 +24,8 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
         <GoogleTagManager gtmId="G-F3F86GSCB4" />
-        <AuthProvider>
+        <SessionWrapper>
+          <AuthProvider>
           <ThemeProvider
             attribute="class"
             defaultTheme="dark"
@@ -38,7 +39,8 @@ export default function RootLayout({
            
             </div>
           </ThemeProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </SessionWrapper>
       </body>
     </html>
   );

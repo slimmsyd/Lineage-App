@@ -67,6 +67,7 @@ import { UserDetails } from "@/types/user";
 import { useUserDetails } from "@/hooks/useUserDetails";
 import { useUserImages } from "@/hooks/useUserImages";
 import { RightDashboard } from "@/components/RightDashboard";
+import { useSession } from "next-auth/react";
 interface TransactionDetails {
   id: string;
   status: string;
@@ -76,6 +77,7 @@ interface TransactionDetails {
 }
 
 export default function Dashboard() {
+  const { data: session } = useSession();
   const [dragActive, setDragActive] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadStatus, setUploadStatus] = useState<{ [key: string]: string }>(
@@ -106,9 +108,9 @@ export default function Dashboard() {
   const fetchUserDetails = async () => {
     setIsLoading(true);
     try {
-      const email = "ssanderss444@gmail.com"; // Fixed email for now
+      const email = session?.user?.email;
       const response = await fetch(
-        `/api/users/email/${encodeURIComponent(email)}`
+        `/api/users/email/${encodeURIComponent(email as string)}`
       );
       const data = await response.json();
 
@@ -121,7 +123,7 @@ export default function Dashboard() {
           exists: false,
           user: {
             id: "",
-            email,
+            email: email as string,
             name: "User",
             milestones: [],
           },
@@ -521,8 +523,8 @@ export default function Dashboard() {
           className="bg-zinc-100 border-l border-r border-zinc-200"
         />
 
-        <ResizablePanel defaultSize={20} minSize={15} maxSize={30}>
-        <RightDashboard
+<ResizablePanel defaultSize={20} minSize={25} maxSize={30}>
+<RightDashboard
             userName={userDetails?.user?.name?.split(" ")[0] || "User"}
             userAvatar={userDetails?.user?.profileImage || ""}
             userRole={userDetails?.user?.familyRole || "Member"}

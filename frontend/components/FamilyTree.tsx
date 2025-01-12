@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { FamilyTreeProps } from '@/types/user';
 import { SimulationNodeDatum } from 'd3';
+import { useSession } from 'next-auth/react';
 
 interface TreeNode extends SimulationNodeDatum {
   id: string;
@@ -25,6 +26,8 @@ interface PopupState {
 }
 
 export function FamilyTree({ currentPage, onNodeClick, className, userProfileImage }: FamilyTreeProps) {
+  const { data: session, status } = useSession();
+ 
   const svgRef = useRef<SVGSVGElement>(null);
   const [activePopup, setActivePopup] = useState<PopupState | null>(null);
   const [nodes, setNodes] = useState<TreeNode[]>([]);
@@ -37,7 +40,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       try {
         console.log('Fetching family members...');
         // First get current user's data
-        const userResponse = await fetch(`/api/users/email/ssanderss444@gmail.com`);
+        const userResponse = await fetch(`/api/users/email/${session?.user?.email}`);
         const userData = await userResponse.json();
         
         console.log('User data received:', userData);
@@ -48,63 +51,58 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         }
 
         const currentUser = userData.user;
-        console.log('Current user workspaces:', currentUser.workspaces);
-        
-        if (!currentUser.workspaces || currentUser.workspaces.length === 0) {
-          console.error('No workspaces found for user');
-          return;
-        }
+        console.log('Current user:', currentUser);
 
-        const workspace = currentUser.workspaces[0]; // Using first workspace for now
-        console.log('Selected workspace:', workspace);
-
-        // Then get workspace members
-        const workspaceId = workspace.workspaceId._id || workspace.workspaceId;
-        console.log('Using workspace ID:', workspaceId);
-        
-        const membersResponse = await fetch(`/api/workspaces/${workspaceId}/members`);
-        const membersData = await membersResponse.json();
-        
-        console.log('Workspace members data:', membersData);
-
-        if (!membersData.success) {
-          console.error('Failed to fetch workspace members');
-          return;
-        }
-
-        // Create nodes array
+        // Create nodes array with current user, regardless of workspace
         const treeNodes: TreeNode[] = [
           {
             id: currentUser._id,
             name: currentUser.name || 'Unknown',
             profileImage: currentUser.profileImage,
             familyRole: currentUser.familyRole,
-            relationships: workspace.familyRelations || []
+            relationships: [],
+            x: 0,
+            y: 0
           }
         ];
 
-        console.log('Created current user node:', treeNodes[0]);
+        // Only proceed with workspace members if user has workspaces
+        if (currentUser.workspaces && currentUser.workspaces.length > 0) {
+          const workspace = currentUser.workspaces[0];
+          console.log('Selected workspace:', workspace);
 
-        // Add other members as nodes
-        if (membersData.workspace?.members) {
-          membersData.workspace.members.forEach((member: any) => {
-            if (member.userId !== currentUser._id) {
-              const memberWorkspace = member.workspaces?.find(
-                (w: any) => {
-                  const wId = w.workspaceId._id || w.workspaceId;
-                  return wId.toString() === workspaceId.toString();
-                }
-              );
-              
-              treeNodes.push({
-                id: member.userId,
-                name: member.name || 'Unknown Member',
-                profileImage: member.profileImage,
-                familyRole: member.familyRole,
-                relationships: memberWorkspace?.familyRelations || []
-              });
-            }
-          });
+          // Update current user's relationships if they exist
+          treeNodes[0].relationships = workspace.familyRelations || [];
+
+          // Then get workspace members
+          const workspaceId = workspace.workspaceId._id || workspace.workspaceId;
+          console.log('Using workspace ID:', workspaceId);
+          
+          const membersResponse = await fetch(`/api/workspaces/${workspaceId}/members`);
+          const membersData = await membersResponse.json();
+          
+          console.log('Workspace members data:', membersData);
+
+          if (membersData.success && membersData.workspace?.members) {
+            membersData.workspace.members.forEach((member: any) => {
+              if (member.userId !== currentUser._id) {
+                const memberWorkspace = member.workspaces?.find(
+                  (w: any) => {
+                    const wId = w.workspaceId._id || w.workspaceId;
+                    return wId.toString() === workspaceId.toString();
+                  }
+                );
+                
+                treeNodes.push({
+                  id: member.userId,
+                  name: member.name || 'Unknown Member',
+                  profileImage: member.profileImage,
+                  familyRole: member.familyRole,
+                  relationships: memberWorkspace?.familyRelations || []
+                });
+              }
+            });
+          }
         }
 
         console.log('All tree nodes:', treeNodes);
@@ -180,9 +178,15 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     // Create a force simulation
     const simulation = d3.forceSimulation(nodes)
       .force('link', d3.forceLink(links).id((d: any) => d.id).distance(200))
-      .force('charge', d3.forceManyBody().strength(-2000))
+      .force('charge', d3.forceManyBody().strength(-1000))
       .force('center', d3.forceCenter(0, 0))
       .force('collision', d3.forceCollide().radius(80));
+
+    // If there are no links, add a centering force
+    if (links.length === 0) {
+      simulation.force('x', d3.forceX(0).strength(0.1))
+                .force('y', d3.forceY(0).strength(0.1));
+    }
 
     console.log('Force simulation created');
 

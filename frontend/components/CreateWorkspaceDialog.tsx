@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,6 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Plus } from 'lucide-react';
+import { useSession } from "next-auth/react";
+
+
+
+
 
 interface CreateWorkspaceDialogProps {
   onWorkspaceCreated?: () => void;
@@ -22,14 +27,16 @@ export function CreateWorkspaceDialog({
   onWorkspaceCreated,
   triggerButton 
 }: CreateWorkspaceDialogProps) {
+  const { data: session, status } = useSession();
   const [isOpen, setIsOpen] = useState(false);
   const [workspaceName, setWorkspaceName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchUserDetails = async () => {
+    const fetchUserDetails = async () => {
+    
     try {
-      const response = await fetch('/api/users/current');
+      const response = await fetch(`/api/users/email/${encodeURIComponent(session?.user?.email as string)}`);
       const data = await response.json();
       
       if (data.success) {
@@ -86,7 +93,12 @@ export function CreateWorkspaceDialog({
     } finally {
       setIsLoading(false);
     }
-  };
+  };  
+
+  useEffect(() => {
+
+      fetchUserDetails();
+  }, []);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
