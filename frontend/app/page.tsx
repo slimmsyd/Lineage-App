@@ -206,7 +206,7 @@ export default function Home() {
             />
           </div>
 
-          <div className="relative z-10 flex flex-col items-center space-y-4 text-center max-w-[1200px] mx-auto px-4">
+          <div className="relative z-10 flex flex-col items-center space-y-4 text-center max-w-[1400px] mx-auto px-4">
             <div className="flex flex-col items-center space-y-4 text-center max-w-[950px] mx-auto px-4">
               {/* <span className="text-sm text-muted-foreground">
             Invoicemagi is a platform that automates your Stripe payments.
@@ -431,14 +431,14 @@ export default function Home() {
                 <span className="bg-[#8B5CF6] bg-opacity-20 text-[#8B5CF6] px-4 py-1 rounded-full text-sm font-medium inline-block w-fit">
                   USE CASES
                 </span>
-                <div className="flex flex-col  ">
+                <div className="flex flex-col mt-8  ">
                 <h2 className="text-5xl font-bold mt-4 text-black">Precious family </h2>
                 <h2 className="text-5xl font-bold text-black">moments</h2>
                 </div>  
               </div>
 
               {/* Mobile Slider (visible only on mobile) */}
-              <div className="md:hidden col-span-2 relative">
+              <div className="md:hidden col-span-2 relative mt-8">
                 <div className={`${slides[activeSlide].bgColor} p-8 rounded-3xl`}>
                   <div className="flex flex-col items-center">
                     <div className="max-w-md mb-8 text-center">
@@ -446,7 +446,7 @@ export default function Home() {
                       <p className="text-gray-600 !text-[16px] mb-6">
                         {slides[activeSlide].description}
                       </p>
-                      <button className="bg-white px-6 py-3 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors inline-flex items-center gap-2">
+                      <button className="bg-white px-6 py-3 rounded-xl text-sm font-medium text-black hover:bg-gray-50 transition-colors inline-flex items-center gap-2">
                         Learn more
                         <span className="text-[16px]">→</span>
                       </button>
@@ -468,13 +468,13 @@ export default function Home() {
                 {/* Navigation Arrows */}
                 <button 
                   onClick={prevSlide}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-lg"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-lg text-black"
                 >
                   <ChevronLeft className="w-6 h-6" />
                 </button>
                 <button 
                   onClick={nextSlide}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-lg"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-lg text-black"
                 >
                   <ChevronRight className="w-6 h-6" />
                 </button>
@@ -591,7 +591,7 @@ export default function Home() {
 
       {/* Features Section */}
       <section id="product" className="py-16 my-8 px-4">
-        <div className="max-w-[1200px] mx-auto">
+        <div className="max-w-[1400px] mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -606,109 +606,130 @@ export default function Home() {
             <div className="h-[2px] w-[200px] bg-gradient-to-l from-transparent to-gray-300" />
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
-            {/* Track Family Members Card */}
+          <div className="flex flex-col md:flex-row gap-8 mt-12">
+            {/* Left Side - Image Container */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow"
+              transition={{ duration: 0.6 }}
+              className="w-full md:w-1/2 relative min-h-[300px] md:min-h-[600px] rounded-2xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100"
             >
-              <h3 className="text-xl font-semibold mb-4 text-black">
-                Track every family member ever
-              </h3>
-              <p className="text-gray-600 mb-4">
-                Effortlessly monitor and celebrate each family member's journey
-                with our intuitive platform, ensuring every moment is cherished
-                and preserved.
-              </p>
-              <ul className="space-y-3 text-sm text-gray-600">
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">📊</span>
-                  Profile creation portal for each family member
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">🏛️</span>
-                  Maintain a chronological timeline of each family member's
-                  documents
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">📝</span>
-                  Incorporate historical documents and records to enrich family
-                  member profile
-                </li>
-              </ul>
+              {/* Placeholder for your image - replace src with your actual image path */}
+              <div className="absolute inset-0 flex items-center justify-center">
+                <img
+                  src="/home/Illustration.png"
+                  alt="Irrefutable Technology"
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </motion.div>
 
-            {/* Organize Categories Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow"
-            >
-              <h3 className="text-xl font-semibold mb-4 text-black">
-                Organize Family Members into Categories with AI
-              </h3>
-              <p className="text-gray-600 mb-4">
-                Leverage advanced AI to categorize and organize family members,
-                enhancing the accessibility and management of your shared
-                memories.
-              </p>
-              <ul className="space-y-3 text-sm text-gray-600">
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">🤖</span>
-                  Automatically group family members based on relationships,
-                  generations, or custom criteria using artificial intelligence
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">🌳</span>
-                  Generate interactive family trees and charts that reflect
-                  AI-driven categorization
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">👥</span>
-                  Family tree creation feature (relationship mapping)
-                </li>
-              </ul>
-            </motion.div>
+            {/* Right Side - Feature Cards */}
+            <div className="w-full md:w-1/2 grid grid-cols-1 gap-8">
+              {/* Track Family Members Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: 0.2 }}
+                className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow bg-white"
+              >
+                <h3 className="text-xl font-semibold mb-4 text-black">
+                  Track every family member ever
+                </h3>
+                <p className="text-gray-600 mb-4">
+                  Effortlessly monitor and celebrate each family member's journey
+                  with our intuitive platform, ensuring every moment is cherished
+                  and preserved.
+                </p>
+                <ul className="space-y-3 text-sm text-gray-600">
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">📊</span>
+                    Profile creation portal for each family member
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">🏛️</span>
+                    Maintain a chronological timeline of each family member's
+                    documents
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">📝</span>
+                    Incorporate historical documents and records to enrich family
+                    member profile
+                  </li>
+                </ul>
+              </motion.div>
 
-            {/* Retain Legacy Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.6 }}
-              className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow"
-            >
-              <h3 className="text-xl font-semibold mb-4 text-black">
-                Most Importantly, Retain the Legacy
-              </h3>
-              <p className="text-gray-600 mb-4">
-                Securely store and protect your family's history, ensuring that
-                future generations can understand and appreciate your cherished
-                moments.
-              </p>
-              <ul className="space-y-3 text-sm text-gray-600">
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">🔒</span>
-                  Secure the immutability of family memories through blockchain
-                  technology
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">📱</span>
-                  Link photos, documents, and stories to a secure digital
-                  archive accessible to authorized family members
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-lg">📚</span>
-                  Digitally store documentation of family histories and legacies
-                  for future generations
-                </li>
-              </ul>
-            </motion.div>
+              {/* Organize Categories Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: 0.4 }}
+                className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow bg-white"
+              >
+                <h3 className="text-xl font-semibold mb-4 text-black">
+                  Organize Family Members into Categories with AI
+                </h3>
+                <p className="text-gray-600 mb-4">
+                  Leverage advanced AI to categorize and organize family members,
+                  enhancing the accessibility and management of your shared
+                  memories.
+                </p>
+                <ul className="space-y-3 text-sm text-gray-600">
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">🤖</span>
+                    Automatically group family members based on relationships,
+                    generations, or custom criteria using artificial intelligence
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">🌳</span>
+                    Generate interactive family trees and charts that reflect
+                    AI-driven categorization
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">👥</span>
+                    Family tree creation feature (relationship mapping)
+                  </li>
+                </ul>
+              </motion.div>
+
+              {/* Retain Legacy Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: 0.6 }}
+                className="p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow bg-white"
+              >
+                <h3 className="text-xl font-semibold mb-4 text-black">
+                  Most Importantly, Retain the Legacy
+                </h3>
+                <p className="text-gray-600 mb-4">
+                  Securely store and protect your family's history, ensuring that
+                  future generations can understand and appreciate your cherished
+                  moments.
+                </p>
+                <ul className="space-y-3 text-sm text-gray-600">
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">🔒</span>
+                    Secure the immutability of family memories through blockchain
+                    technology
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">📱</span>
+                    Link photos, documents, and stories to a secure digital
+                    archive accessible to authorized family members
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="text-lg">📚</span>
+                    Digitally store documentation of family histories and legacies
+                    for future generations
+                  </li>
+                </ul>
+              </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -943,7 +964,7 @@ export default function Home() {
       </section>
 
       <section id="articles" className="w-full py-24 px-4">
-        <div className="max-w-[1200px] mx-auto">
+        <div className="max-w-[1400px] mx-auto">
           {/* Header - Now outside the cards */}
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-black mb-4">
