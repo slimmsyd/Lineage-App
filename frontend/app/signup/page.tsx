@@ -81,40 +81,17 @@ useEffect(() => {
     setIsRedirecting(true);
 
     try {
-      // Use the same Google sign-in flow for both login and signup
       const result = await signIn('google', {
         redirect: false,
-        callbackUrl: activeTab === 'login' ? '/app/dashboard' : '/role-selection'
+        callbackUrl: '/app/dashboard'
       });
 
       if (result?.error) {
         throw new Error(result.error);
       }
 
-      // Only attempt user creation if in signup mode
-      if (activeTab === 'signup' && session?.user?.email) {
-        try {
-          await fetch('/api/auth/signup', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              email: session.user.email || '',
-              name: session.user.name || '',
-            }),
-          });
-        } catch (error) {
-          // Ignore "User already exists" errors
-          console.log('User creation attempted:', error);
-        }
-      }
-
-      // Redirect based on the result URL or active tab
       if (result?.url) {
         router.push(result.url);
-      } else {
-        router.push(activeTab === 'login' ? '/app/dashboard' : '/role-selection');
       }
     } catch (err: any) {
       setError(err.message || 'An error occurred');

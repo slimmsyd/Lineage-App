@@ -28,7 +28,7 @@ declare module 'next-auth' {
 const handler = NextAuth({
   ...authOptions,
   callbacks: {
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider === 'google') {
         try {
           await dbConnect();
@@ -46,12 +46,12 @@ const handler = NextAuth({
             });
             console.log('Created new user:', user.email);
             (user as any).id = newUser._id;
+            return true; // Allow sign in
           } else {
-            console.log('User already exists:', user.email);
+            console.log('User exists:', user.email);
             (user as any).id = existingUser._id;
+            return true; // Allow sign in
           }
-          
-          return true;
         } catch (error) {
           console.error('Error in signIn callback:', error);
           return true; // Still allow sign in even if DB operation fails
