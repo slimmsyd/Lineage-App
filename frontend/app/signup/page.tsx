@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,8 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useSession } from "next-auth/react";
+import { UserDetails } from "@/types/user";
+
 
 export default function SignUpPage() {
+  
   const router = useRouter();
   const { data: session } = useSession();
   const [showPassword, setShowPassword] = useState(false);
@@ -19,42 +22,55 @@ export default function SignUpPage() {
   const [activeTab, setActiveTab] = useState<'signup' | 'login'>('signup');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
-  const handleGoogleSignIn = async () => {
+
+//If user session is ture, then we fetch the useDetials form database
+useEffect(() => {
+  if (session) {
+    console.log("Fetching user details allalalal");
+    fetchUserDetails();
+  }
+}, [session]);
+
+  const fetchUserDetails = async () => {
+
+    setIsLoading(true);
     try {
-      const result = await signIn('google', { 
-        callbackUrl: '/role-selection',
-        redirect: false 
-      });
-      
-      if (result?.error) {
-        throw new Error(result.error);
+      const email = session?.user?.email;
+      console.log("Logging the email in the fetchUserDetails function:", email);
+      if (!email) {
+        console.log("No email found in session");
+        return;
       }
+      const response = await fetch(
+        `/api/users/email/${encodeURIComponent(email)}`
+      );
+      const data = await response.json();
 
-      if (result?.url) {
-        // After successful Google sign-in, create/update user in MongoDB
-        const response = await fetch('/api/auth/signup', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
+      console.log("User details:", data);
+
+      if (data.success) {
+        console.log("User details:", data);
+        setUserDetails(data);
+      } else {
+        console.error("Failed to fetch user:", data.error);
+        setUserDetails({
+          exists: false,
+          user: {
+            id: "",
+            email: email as string,
+            name: "User",
+            milestones: [],
           },
-          body: JSON.stringify({
-            email: session?.user?.email,
-            name: session?.user?.name,
-          }),
         });
-
-        if (!response.ok) {
-          const data = await response.json();
-          if (data.message !== 'User already exists') {
-            throw new Error(data.message || 'Failed to create user');
-          }
-        }
-
-        router.push(result.url);
       }
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      setUserDetails(null);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -62,37 +78,92 @@ export default function SignUpPage() {
     e.preventDefault();
     setError("");
     setIsLoading(true);
+    setIsRedirecting(true);
 
     try {
-      if (activeTab === 'signup') {
-        // For now, redirect to Google sign-in
-        await handleGoogleSignIn();
+      // Use the same Google sign-in flow for both login and signup
+      const result = await signIn('google', {
+        redirect: false,
+        callbackUrl: activeTab === 'login' ? '/app/dashboard' : '/role-selection'
+      });
+
+      if (result?.error) {
+        throw new Error(result.error);
+      }
+
+      // Only attempt user creation if in signup mode
+      if (activeTab === 'signup' && session?.user?.email) {
+        try {
+          await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: session.user.email || '',
+              name: session.user.name || '',
+            }),
+          });
+        } catch (error) {
+          // Ignore "User already exists" errors
+          console.log('User creation attempted:', error);
+        }
+      }
+
+      // Redirect based on the result URL or active tab
+      if (result?.url) {
+        router.push(result.url);
       } else {
-        // Handle login
-        const result = await signIn('google', {
-          redirect: false,
-          callbackUrl: '/app/dashboard'
-        });
-
-        if (result?.error) {
-          throw new Error(result.error);
-        }
-
-        if (result?.url) {
-          router.push(result.url);
-        }
+        router.push(activeTab === 'login' ? '/app/dashboard' : '/role-selection');
       }
     } catch (err: any) {
       setError(err.message || 'An error occurred');
+      setIsRedirecting(false);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Redirect if already logged in
-  if (session) {
-    router.push('/app/dashboard');
-    return null;
+  useEffect(() => {
+    // Only run role check if we're not already redirecting
+    if (session?.user?.email && !isRedirecting) {
+      console.log("Session detected, checking user role...");
+      const checkUserRole = async () => {
+        try {
+          const response = await fetch(
+            `/api/users/email/${encodeURIComponent(session?.user?.email || '')}`
+          );
+          const data = await response.json();
+
+          const hasValidRole = data.success && 
+            data.user?.familyRole && 
+            data.user.familyRole.trim() !== '' && 
+            data.user.familyRole !== 'pending' &&
+            data.user.familyRole !== 'undefined';
+
+          if (hasValidRole) {
+            router.push('/app/dashboard');
+          } else {
+            router.push('/role-selection');
+          }
+        } catch (error) {
+          console.error('Error checking user role:', error);
+        }
+      };
+
+      checkUserRole();
+    }
+  }, [session, router, isRedirecting]);
+
+  if (isRedirecting) {
+    return (
+      <div className="fixed inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-lg font-medium text-gray-900">Setting up your account...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -224,7 +295,7 @@ export default function SignUpPage() {
             </div>
 
             <button
-              onClick={handleGoogleSignIn}
+              onClick={(e) => handleSubmit(e as React.FormEvent)}
               type="button"
               className="w-full flex items-center justify-center gap-3 bg-white border border-gray-200 text-gray-900 h-12 rounded-xl font-medium hover:bg-gray-50 transition-all duration-200"
             >

@@ -33,33 +33,52 @@ export function CreateWorkspaceDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-    const fetchUserDetails = async () => {
+  const fetchUserDetails = async () => {
+    if (!session?.user?.email) {
+      throw new Error('No user session found');
+    }
     
     try {
-      const response = await fetch(`/api/users/email/${encodeURIComponent(session?.user?.email as string)}`);
+      const response = await fetch(`/api/users/email/${encodeURIComponent(session.user.email)}`);
       const data = await response.json();
       
+      console.log('API Response:', data);
+      
       if (data.success) {
+        if (!data.user?._id && data.user?.id) {
+          data.user._id = data.user.id;
+        }
         return data;
       } else {
         throw new Error(data.error || 'Failed to fetch user details');
       }
     } catch (error) {
+      console.error('Error in fetchUserDetails:', error);
       throw new Error('Error fetching user details');
     }
   };
 
   const handleCreate = async () => {
     if (!workspaceName.trim()) return;
+    if (!session?.user?.email) {
+      setError('Please sign in to create a workspace');
+      return;
+    }
 
+    console.log("Creating workspace...");
     setIsLoading(true);
     setError(null);
+
     try {
       // Get current user's details
       const userData = await fetchUserDetails();
+      console.log('User Data for workspace creation:', userData);
       
-      if (!userData.user?._id) {
-        throw new Error('Failed to get user data');
+      // Check both _id and id fields
+      const userId = userData?.user?._id || userData?.user?.id;
+      if (!userId) {
+        console.error('User data structure:', userData);
+        throw new Error('Failed to get user data - No user ID found');
       }
 
       // Create workspace with the user's ID
@@ -70,9 +89,9 @@ export function CreateWorkspaceDialog({
         },
         body: JSON.stringify({
           name: workspaceName,
-          ownerId: userData.user._id,
+          ownerId: userId,
           members: [{
-            userId: userData.user._id,
+            userId: userId,
             role: 'admin'
           }]
         }),
@@ -85,7 +104,6 @@ export function CreateWorkspaceDialog({
         onWorkspaceCreated?.();
       } else {
         setError(data.error || 'Failed to create workspace');
-        console.error('Failed to create workspace:', data.error);
       }
     } catch (error: any) {
       setError(error.message || 'Error creating workspace');
@@ -95,16 +113,18 @@ export function CreateWorkspaceDialog({
     }
   };  
 
-  useEffect(() => {
-
-      fetchUserDetails();
-  }, []);
+  // Disable the dialog trigger if no session
+  const isDisabled = status === 'loading' || !session;
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
+      <DialogTrigger asChild disabled={isDisabled}>
         {triggerButton || (
-          <Button variant="ghost" size="icon" className="text-zinc-800 rounded-full bg-white border border-[#D6D6D6] border-[0.5px]">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className={`text-zinc-800 rounded-full bg-white border border-[#D6D6D6] border-[0.5px] ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
             <Plus size={16} />
           </Button>
         )}

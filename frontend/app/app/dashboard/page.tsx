@@ -109,25 +109,40 @@ export default function Dashboard() {
     setIsLoading(true);
     try {
       const email = session?.user?.email;
-      const response = await fetch(
-        `/api/users/email/${encodeURIComponent(email as string)}`
-      );
+      if (!email) {
+        console.error('No email found in session');
+        return;
+      }
+
+      // First try to get the current user
+      const response = await fetch('/api/users/current?email=' + encodeURIComponent(email));
       const data = await response.json();
 
       if (data.success) {
         console.log("User details:", data);
         setUserDetails(data);
       } else {
-        console.error("Failed to fetch user:", data.error);
-        setUserDetails({
-          exists: false,
-          user: {
-            id: "",
-            email: email as string,
-            name: "User",
-            milestones: [],
-          },
-        });
+        // If current user endpoint fails, fallback to email endpoint
+        const fallbackResponse = await fetch(
+          `/api/users/email/${encodeURIComponent(email)}`
+        );
+        const fallbackData = await fallbackResponse.json();
+
+        if (fallbackData.success) {
+          console.log("User details (fallback):", fallbackData);
+          setUserDetails(fallbackData);
+        } else {
+          console.error("Failed to fetch user:", fallbackData.error);
+          setUserDetails({
+            exists: false,
+            user: {
+              id: "",
+              email: email as string,
+              name: "User",
+              milestones: [],
+            },
+          });
+        }
       }
     } catch (error) {
       console.error("Error fetching user:", error);
@@ -138,8 +153,10 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    fetchUserDetails();
-  }, []); // Fetch on component mount
+    if (session?.user?.email) {
+      fetchUserDetails();
+    }
+  }, [session]); // Only depend on session changes
 
 
   const handleUploadToArweave = async () => {

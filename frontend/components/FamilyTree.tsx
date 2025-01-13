@@ -56,7 +56,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         // Create nodes array with current user, regardless of workspace
         const treeNodes: TreeNode[] = [
           {
-            id: currentUser._id,
+            id: currentUser?._id || currentUser?.id,
             name: currentUser.name || 'Unknown',
             profileImage: currentUser.profileImage,
             familyRole: currentUser.familyRole,
@@ -65,6 +65,8 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
             y: 0
           }
         ];
+
+        console.log('Initial current user node:', treeNodes[0]);
 
         // Only proceed with workspace members if user has workspaces
         if (currentUser.workspaces && currentUser.workspaces.length > 0) {
@@ -85,7 +87,13 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
           if (membersData.success && membersData.workspace?.members) {
             membersData.workspace.members.forEach((member: any) => {
-              if (member.userId !== currentUser._id) {
+              console.log('Processing member:', {
+                memberId: member.userId,
+                currentUserId: treeNodes[0].id,
+                isCurrentUser: member.userId === treeNodes[0].id
+              });
+              
+              if (member.userId !== treeNodes[0].id) {
                 const memberWorkspace = member.workspaces?.find(
                   (w: any) => {
                     const wId = w.workspaceId._id || w.workspaceId;

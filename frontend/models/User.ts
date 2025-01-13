@@ -61,7 +61,7 @@ const userSchema = new mongoose.Schema({
   }],
   familyRole: {
     type: String,
-    default: 'member',
+    default: '',
   },
   contributions: [{
     type: String,
@@ -87,6 +87,10 @@ const userSchema = new mongoose.Schema({
       enum: ['public', 'private', 'family-only'],
       default: 'family-only',
     },
+  },
+  ethnicity: {
+    type: String,
+    required: false,
   },
 }, {
   timestamps: true

@@ -9,6 +9,9 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { name, ownerId } = body;
 
+
+    console.log("Creating workspace with name:", name, "and ownerId:", ownerId);
+
     // Create the workspace
     const workspace = await Workspace.create({
       name,
@@ -20,12 +23,14 @@ export async function POST(req: Request) {
       }]
     });
 
+    console.log("Workspace created:", workspace);
+
     // Update the owner's user document
     await User.findByIdAndUpdate(ownerId, {
       $push: {
         workspaces: {
           workspaceId: workspace._id,
-          role: 'admin',
+          role: 'admin', //TODO: change to familyRole
           joinedAt: new Date()
         }
       },

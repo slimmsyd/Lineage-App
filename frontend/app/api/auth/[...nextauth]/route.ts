@@ -19,7 +19,7 @@ const handler = NextAuth({
             await User.create({
               email: user.email,
               name: user.name,
-              familyRole: 'pending',
+              familyRole: '',
               profileImage: user.image,
             });
             console.log('Created new user:', user.email);
