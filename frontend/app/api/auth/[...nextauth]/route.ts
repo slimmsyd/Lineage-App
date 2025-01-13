@@ -2,6 +2,28 @@ import NextAuth from "next-auth"
 import { authOptions } from "@/app/api/lib/authOptions"
 import dbConnect from '@/lib/dbConnect';
 import User from '@/app/api/models/User';
+import { Session } from 'next-auth';
+
+interface DbUser {
+  _id: string;
+  email: string;
+  name: string;
+  familyRole: string;
+  workspaces: any[];
+}
+
+declare module 'next-auth' {
+  interface Session {
+    user: {
+      id?: string;
+      name?: string | null;
+      email?: string | null;
+      image?: string | null;
+      familyRole?: string;
+      workspaces?: any[];
+    }
+  }
+}
 
 const handler = NextAuth({
   ...authOptions,
@@ -16,15 +38,17 @@ const handler = NextAuth({
           
           if (!existingUser) {
             // Create new user
-            await User.create({
+            const newUser = await User.create({
               email: user.email,
               name: user.name,
               familyRole: '',
               profileImage: user.image,
             });
             console.log('Created new user:', user.email);
+            (user as any).id = newUser._id;
           } else {
             console.log('User already exists:', user.email);
+            (user as any).id = existingUser._id;
           }
           
           return true;
@@ -35,10 +59,31 @@ const handler = NextAuth({
       }
       return true;
     },
-    async session({ session, token }) {
+    async session({ session, token }): Promise<Session> {
+      if (session?.user) {
+        // Add the user ID to the session
+        (session.user as any).id = token.sub;
+        
+        try {
+          await dbConnect();
+          // Fetch fresh user data from database
+          const dbUser = await User.findOne({ email: session.user.email }) as DbUser;
+          if (dbUser) {
+            session.user.id = dbUser._id;
+            session.user.familyRole = dbUser.familyRole;
+            session.user.workspaces = dbUser.workspaces;
+          }
+        } catch (error) {
+          console.error('Error fetching user data in session callback:', error);
+        }
+      }
       return session;
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, user }) {
+      if (user) {
+        // Add user ID to the token when it's first created
+        token.sub = (user as any).id;
+      }
       return token;
     },
   },
