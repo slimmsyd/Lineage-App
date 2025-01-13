@@ -425,14 +425,16 @@ export default function Home() {
         <section className="w-full bg-white py-24">
           <div className="max-w-[1400px] mx-auto px-4">
             {/* Header and Features Section */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-[10px] mb-8">
               {/* Header Section - Takes 1 column */}
               <div className="flex flex-col justify-center">
                 <span className="bg-[#8B5CF6] bg-opacity-20 text-[#8B5CF6] px-4 py-1 rounded-full text-sm font-medium inline-block w-fit">
                   USE CASES
                 </span>
-                <h2 className="text-6xl font-bold mt-4 text-black">Precious family </h2>
-                <h2 className="text-6xl font-bold text-black">moments</h2>
+                <div className="flex flex-col  ">
+                <h2 className="text-5xl font-bold mt-4 text-black">Precious family </h2>
+                <h2 className="text-5xl font-bold text-black">moments</h2>
+                </div>  
               </div>
 
               {/* Mobile Slider (visible only on mobile) */}
@@ -524,7 +526,7 @@ export default function Home() {
             </div>
 
             {/* Second row of feature cards (desktop only) */}
-            <div className="hidden md:grid md:grid-cols-2 gap-8 mb-8">
+            <div className="hidden md:grid md:grid-cols-2 gap-4 mb-8">
               {/* Financial System Card */}
               <div className="bg-[#F0FFF4] p-8 rounded-3xl">
                 <div className="flex flex-col md:flex-row items-center justify-between">
