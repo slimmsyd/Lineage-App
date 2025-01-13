@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowRight, Link as LucideLink, Rocket, Shield, Zap } from "lucide-react";
+import { ArrowRight, Link as LucideLink, Rocket, Shield, Zap, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 // Add these new imports
 import {
@@ -55,8 +55,38 @@ export default function Home() {
     age: "",
     name: ""
   });
+  const [activeSlide, setActiveSlide] = useState(0);
 
-useEffect(() => 
+  const slides = [
+    {
+      title: "Family Legacy",
+      description: "Preserve your family's legacy with our secure digital platform. Create lasting memories that can be shared across generations.",
+      image: "/home/FamilyLed.png",
+      bgColor: "bg-[#F8F7FF]"
+    },
+    {
+      title: "Organized Memories",
+      description: "Keep your family memories organized and accessible. Create a structured archive that makes it easy to find and relive precious moments.",
+      image: "/home/Arc.png",
+      bgColor: "bg-[#F0FFF4]"
+    },
+    {
+      title: "Immutable Archives",
+      description: "Preserve your family history with blockchain technology, ensuring your memories are securely stored and accessible for generations to come.",
+      image: "/home/DigitalLed.png",
+      bgColor: "bg-[#FFF5F5]"
+    }
+  ];
+
+  const nextSlide = () => {
+    setActiveSlide((prev) => (prev + 1) % slides.length);
+  };
+
+  const prevSlide = () => {
+    setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length);
+  };
+
+  useEffect(() => 
 
 {
 
@@ -392,29 +422,173 @@ useEffect(() =>
 
         <hr className="w-[850px] mx-auto border-t border-gray-200 my-8" />
 
-        <section id="divider">
-          <div className="flex justify-center items-center gap-8 py-16 text-black px-4 max-w-[1400px] mx-auto">
-            <div className="flex items-center gap-2">
-              <span className="text-[28px] font-bold">🏛️ FAMILY LEGACY</span>
+        <section className="w-full bg-white py-24">
+          <div className="max-w-[1400px] mx-auto px-4">
+            {/* Header and Features Section */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-8">
+              {/* Header Section - Takes 1 column */}
+              <div className="flex flex-col justify-center">
+                <span className="bg-[#8B5CF6] bg-opacity-20 text-[#8B5CF6] px-4 py-1 rounded-full text-sm font-medium inline-block w-fit">
+                  USE CASES
+                </span>
+                <h2 className="text-6xl font-bold mt-4 text-black">Precious family </h2>
+                <h2 className="text-6xl font-bold text-black">moments</h2>
+              </div>
+
+              {/* Mobile Slider (visible only on mobile) */}
+              <div className="md:hidden col-span-2 relative">
+                <div className={`${slides[activeSlide].bgColor} p-8 rounded-3xl`}>
+                  <div className="flex flex-col items-center">
+                    <div className="max-w-md mb-8 text-center">
+                      <h3 className="text-3xl font-bold text-black mb-4">{slides[activeSlide].title}</h3>
+                      <p className="text-gray-600 !text-[16px] mb-6">
+                        {slides[activeSlide].description}
+                      </p>
+                      <button className="bg-white px-6 py-3 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors inline-flex items-center gap-2">
+                        Learn more
+                        <span className="text-[16px]">→</span>
+                      </button>
+                    </div>
+                    <div className="flex justify-center">
+                      <img
+                        src={slides[activeSlide].image}
+                        alt={slides[activeSlide].title}
+                        className="w-auto h-[250px] object-contain"
+                        style={{
+                          maxWidth: '100%',
+                          pointerEvents: 'none'
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Navigation Arrows */}
+                <button 
+                  onClick={prevSlide}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-lg"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                <button 
+                  onClick={nextSlide}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-lg"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+
+                {/* Navigation Dots */}
+                <div className="flex justify-center gap-2 mt-4">
+                  {slides.map((_, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setActiveSlide(index)}
+                      className={`w-2 h-2 rounded-full transition-all ${
+                        index === activeSlide ? 'bg-[#8B5CF6] w-4' : 'bg-gray-300'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Desktop Layout (hidden on mobile) */}
+              <div className="hidden md:block md:col-span-2">
+                {/* Original desktop layout */}
+                <div className="bg-[#F8F7FF] p-8 rounded-3xl">
+                  <div className="flex flex-col md:flex-row items-center justify-between">
+                  <div className="flex justify-center">
+                      <img
+                        src="/home/FamilyLed.png"
+                        alt="Digital Legacy"
+                        className="w-auto h-[400px] object-contain"
+                        style={{
+                          maxWidth: '100%',
+                          pointerEvents: 'none'
+                        }}
+                      />
+                    </div>
+                    <div className="max-w-md mb-8 md:mb-0">
+                      <h3 className="text-3xl font-bold text-black mb-4">Family Legacy</h3>
+                      <p className="text-gray-600 !text-[16px] mb-6">
+                        Preserve your family's legacy with our secure digital platform. Create lasting memories that can be shared across generations.
+                      </p>
+                      <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
+                        Learn more
+                        <span className="text-[16px]">→</span>
+                      </button>
+                    </div>
+               
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="h-[1px] w-8 bg-gray-300" />
-            <div className="flex items-center gap-2">
-              <span className="text-[28px] font-bold">
-                📁 ORGANIZED MEMORIES
-              </span>
-            </div>
-            <div className="h-[1px] w-8 bg-gray-300" />
-            <div className="flex items-center gap-2">
-              <span className="text-[28px] font-bold">
-                🔒 IMMUTABLE ARCHIVES
-              </span>
+
+            {/* Second row of feature cards (desktop only) */}
+            <div className="hidden md:grid md:grid-cols-2 gap-8 mb-8">
+              {/* Financial System Card */}
+              <div className="bg-[#F0FFF4] p-8 rounded-3xl">
+                <div className="flex flex-col md:flex-row items-center justify-between">
+                  <div className="max-w-md mb-8 md:mb-0">
+                    <h3 className="text-3xl font-bold text-black mb-4">
+                      Organized Memories
+                    </h3>
+                    <p className="text-gray-600 !text-[16px] mb-6">
+                      Keep your family memories organized and accessible. Create a structured archive that makes it easy to find and relive precious moments.
+                    </p>
+                    <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
+                      Learn more
+                      <span className="text-[16px]">→</span>
+                    </button>
+                  </div>
+                  <div className="flex justify-center">
+                    <img
+                      src="/home/Arc.png"
+                      alt="Financial System"
+                      className="w-auto h-48 md:h-[300px] object-contain"
+                      style={{
+                        maxWidth: '400px',
+                        pointerEvents: 'none'
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Network Card */}
+              <div className="bg-[#FFF5F5] p-8 rounded-3xl">
+                <div className="flex flex-col md:flex-row items-center justify-between">
+                  <div className="max-w-md mb-8 md:mb-0">
+                    <h3 className="text-3xl font-bold text-black mb-4">
+                      Immutable Archives
+                    </h3>
+                    <p className="text-gray-600 !text-[16px] mb-6">
+                      Preserve your family history with blockchain technology, ensuring your memories are securely stored and accessible for generations to come.
+                    </p>
+                    <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
+                      Learn more
+                      <span className="text-[16px]">→</span>
+                    </button>
+                  </div>
+                  <div className="flex justify-center">
+                    <img
+                      src="/home/DigitalLed.png"
+                      alt="Network System"
+                      className="w-auto h-48 md:h-[300px] object-contain"
+                      style={{
+                        maxWidth: '400px',
+                        pointerEvents: 'none'
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
       </div>
 
       {/* Features Section */}
-      <section id="product" className="py-16 my-[116px] px-4">
+      <section id="product" className="py-16 my-8 px-4">
         <div className="max-w-[1200px] mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
