@@ -29,7 +29,7 @@ export function DashboardSidebar({
   onNavigate,
   userName = 'SS',
   userAvatar = '/dashboard/avatar.jpeg',
-  rewardPoints = 10
+  rewardPoints = 0,
 }: DashboardSidebarProps) {
   const { data: session } = useSession();
   const handleNavigation = (page: string) => {
@@ -61,7 +61,7 @@ export function DashboardSidebar({
         </Avatar>
         <div>
           <h3 className="!font-[14px] text-zinc-800">Contribution Score</h3>
-          <p className="text-sm text-[#3B35C3]">Reward Points | {rewardPoints}</p>
+          <p className="text-sm text-[#3B35C3]">Reward Points | {}</p>
         </div>
       </div>
 

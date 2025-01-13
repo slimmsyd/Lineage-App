@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
@@ -31,7 +31,7 @@ interface WorkspaceMember {
 
 export default function RoleSelectionPage() {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [familyRole, setFamilyRole] = useState("");
   const [primaryRelation, setPrimaryRelation] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -40,6 +40,56 @@ export default function RoleSelectionPage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [workspaceMembers, setWorkspaceMembers] = useState<WorkspaceMember[]>([]);
   const [isRedirecting, setIsRedirecting] = useState(false);
+
+  // Add session check effect
+  useEffect(() => {
+    if (status === 'loading') return;
+
+    if (!session) {
+      console.log('No session found, redirecting to signup');
+      router.push('/signup');
+      return;
+    }
+
+    console.log('Session found:', session);
+    // Fetch user details when session is available
+    const fetchUserDetails = async () => {
+      try {
+        const response = await fetch(
+          `/api/users/email/${encodeURIComponent(session.user?.email || '')}`
+        );
+        const data = await response.json();
+        console.log('User details:', data);
+
+        if (data.success) {
+          setCurrentUser(data.user);
+          // If user already has a valid role, redirect to dashboard
+          if (data.user.familyRole && 
+              data.user.familyRole !== 'pending' && 
+              data.user.familyRole !== 'undefined') {
+            router.push('/app/dashboard');
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+        setError('Failed to fetch user details');
+      }
+    };
+
+    fetchUserDetails();
+  }, [session, status, router]);
+
+  // Show loading state while checking session
+  if (status === 'loading' || !session) {
+    return (
+      <div className="fixed inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-lg font-medium text-gray-900">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   const fetchWorkspaces = async () => {
 
@@ -90,6 +140,7 @@ console.log("Fetching workspaces...");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log("Submitting form...");
     if (!session?.user?.email) return;
 
     setIsLoading(true);

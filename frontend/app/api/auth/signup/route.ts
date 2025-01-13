@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import User from '@/app/api/models/User';
+import bcrypt from 'bcrypt';
 
 export async function POST(request: Request) {
   try {
     await dbConnect();
     const body = await request.json();
-    const { email, name } = body;
-
+    const { email, name, password } = body;
 
     console.log("Logging the email in the signup route:", email);
     console.log("Logging the name in the signup route:", name);
@@ -21,17 +21,29 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
+    // Hash password if provided
+    let hashedPassword = undefined;
+    if (password) {
+      hashedPassword = await bcrypt.hash(password, 12);
+    }
+
     // Create new user
     const user = await User.create({
       email,
       name,
+      password: hashedPassword,
       familyRole: 'pending', // This will be updated in the role selection step
     });
 
     return NextResponse.json({ 
       success: true, 
       message: 'User created successfully',
-      user 
+      user: {
+        id: user._id,
+        email: user.email,
+        name: user.name,
+        familyRole: user.familyRole
+      }
     });
   } catch (error: any) {
     console.error('Error creating user:', error);

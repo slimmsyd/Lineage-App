@@ -76,6 +76,86 @@ useEffect(() => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('Form submitted', { email, password, activeTab });
+    setError("");
+    setIsLoading(true);
+
+    try {
+      if (activeTab === 'signup') {
+        // Manual signup
+        console.log('Attempting signup...');
+        const response = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email,
+            name: email.split('@')[0], // Use email prefix as initial name
+            password,
+          }),
+        });
+
+        const data = await response.json();
+        console.log('Signup response:', data);
+
+        if (!data.success) {
+          throw new Error(data.message || 'Failed to create account');
+        }
+
+        // After successful signup, sign in with credentials
+        console.log('Signing in after signup...');
+        const signInResult = await signIn('credentials', {
+          redirect: false,
+          email,
+          password,
+        });
+
+        console.log('Sign in result:', signInResult);
+
+        if (signInResult?.error) {
+          throw new Error(signInResult.error);
+        }
+
+        setIsRedirecting(true);
+        
+        // Store the destination in localStorage before refresh
+        localStorage.setItem('postSignupRedirect', '/role-selection');
+        
+        // Force a page refresh to establish the session
+        window.location.href = '/signup';
+      } else {
+        // Login with credentials
+        console.log('Attempting login...');
+        const signInResult = await signIn('credentials', {
+          redirect: false,
+          email,
+          password,
+        });
+
+        console.log('Login result:', signInResult);
+
+        if (signInResult?.error) {
+          throw new Error(signInResult.error);
+        }
+
+        setIsRedirecting(true);
+        // Store the destination in localStorage before refresh
+        localStorage.setItem('postSignupRedirect', '/role-selection');
+        
+        // Force a page refresh to establish the session
+        window.location.href = '/signup';
+      }
+    } catch (err: any) {
+      console.error('Error in form submission:', err);
+      setError(err.message || 'An error occurred');
+      setIsRedirecting(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
     setError("");
     setIsLoading(true);
     setIsRedirecting(true);
@@ -131,6 +211,17 @@ useEffect(() => {
       checkUserRole();
     }
   }, [session, router, isRedirecting]);
+
+  // Add effect to handle post-refresh redirect
+  useEffect(() => {
+    if (session?.user) {
+      const redirectTo = localStorage.getItem('postSignupRedirect');
+      if (redirectTo) {
+        localStorage.removeItem('postSignupRedirect');
+        router.push(redirectTo);
+      }
+    }
+  }, [session, router]);
 
   if (isRedirecting) {
     return (
@@ -207,6 +298,7 @@ useEffect(() => {
                   placeholder="Email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  required
                   className="bg-white border-gray-200 h-12 pl-4 pr-10 text-gray-900 placeholder:text-gray-400 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent"
                 />
                 <Mail className="absolute right-3 top-3 h-6 w-6 text-gray-400" />
@@ -220,6 +312,7 @@ useEffect(() => {
                   placeholder="Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  required
                   className="bg-white border-gray-200 h-12 pl-4 pr-10 text-gray-900 placeholder:text-gray-400 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent"
                 />
                 <button
@@ -246,7 +339,7 @@ useEffect(() => {
 
             <Button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || !email || !password}
               className="w-full bg-gray-900 hover:bg-gray-800 text-white h-12 rounded-xl font-medium transition-all duration-200 border border-gray-900 shadow-[0_2px_8px_rgba(0,0,0,0.08)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
             >
               {isLoading ? (
@@ -272,11 +365,24 @@ useEffect(() => {
             </div>
 
             <button
-              onClick={(e) => handleSubmit(e as React.FormEvent)}
+              onClick={handleGoogleSignIn}
               type="button"
               className="w-full flex items-center justify-center gap-3 bg-white border border-gray-200 text-gray-900 h-12 rounded-xl font-medium hover:bg-gray-50 transition-all duration-200"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="41" fill="none" viewBox="0 0 40 41"><rect width="40" height="40" y="0.5" fill="#fff" rx="4"></rect><g clip-path="url(#googleLogo_svg__a)"><path fill="#4285F4" d="M31.766 20.776c0-.815-.066-1.635-.207-2.438H20.24v4.621h6.482a5.554 5.554 0 0 1-2.399 3.647v2.998h3.867c2.271-2.09 3.576-5.177 3.576-8.828Z"></path><path fill="#34A853" d="M20.24 32.5c3.237 0 5.966-1.062 7.955-2.896l-3.867-2.998c-1.076.731-2.465 1.146-4.084 1.146-3.13 0-5.784-2.112-6.737-4.952h-3.99v3.091a12.002 12.002 0 0 0 10.723 6.61Z"></path><path fill="#FBBC04" d="M13.503 22.8a7.187 7.187 0 0 1 0-4.594v-3.091H9.517a12.01 12.01 0 0 0 0 10.776l3.986-3.09Z"></path><path fill="#EA4335" d="M20.24 13.25a6.52 6.52 0 0 1 4.603 1.799l3.427-3.426A11.533 11.533 0 0 0 20.24 8.5a11.998 11.998 0 0 0-10.723 6.614l3.986 3.09c.948-2.843 3.607-4.955 6.737-4.955Z"></path></g><defs><clipPath id="googleLogo_svg__a"><path fill="#fff" d="M8 8.5h24v24H8z"></path></clipPath></defs></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="40" height="41" fill="none" viewBox="0 0 40 41">
+                <rect width="40" height="40" y="0.5" fill="#fff" rx="4"></rect>
+                <g clipPath="url(#googleLogo_svg__a)">
+                  <path fill="#4285F4" d="M31.766 20.776c0-.815-.066-1.635-.207-2.438H20.24v4.621h6.482a5.554 5.554 0 0 1-2.399 3.647v2.998h3.867c2.271-2.09 3.576-5.177 3.576-8.828Z"></path>
+                  <path fill="#34A853" d="M20.24 32.5c3.237 0 5.966-1.062 7.955-2.896l-3.867-2.998c-1.076.731-2.465 1.146-4.084 1.146-3.13 0-5.784-2.112-6.737-4.952h-3.99v3.091a12.002 12.002 0 0 0 10.723 6.61Z"></path>
+                  <path fill="#FBBC04" d="M13.503 22.8a7.187 7.187 0 0 1 0-4.594v-3.091H9.517a12.01 12.01 0 0 0 0 10.776l3.986-3.09Z"></path>
+                  <path fill="#EA4335" d="M20.24 13.25a6.52 6.52 0 0 1 4.603 1.799l3.427-3.426A11.533 11.533 0 0 0 20.24 8.5a11.998 11.998 0 0 0-10.723 6.614l3.986 3.09c.948-2.843 3.607-4.955 6.737-4.955Z"></path>
+                </g>
+                <defs>
+                  <clipPath id="googleLogo_svg__a">
+                    <path fill="#fff" d="M8 8.5h24v24H8z"></path>
+                  </clipPath>
+                </defs>
+              </svg>
               Continue with Google
             </button>
           </form>

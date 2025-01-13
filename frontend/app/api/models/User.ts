@@ -69,6 +69,10 @@ const userSchema = new mongoose.Schema({
     required: true,
     unique: true
   },
+  password: {
+    type: String,
+    required: false // Optional because of Google sign in
+  },
   name: {
     type: String,
     required: true
