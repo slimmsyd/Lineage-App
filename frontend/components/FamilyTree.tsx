@@ -38,12 +38,11 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
   useEffect(() => {
     const fetchFamilyMembers = async () => {
       try {
-        console.log('Fetching family members...');
+        // console.log('Fetching family members...');
         // First get current user's data
         const userResponse = await fetch(`/api/users/email/${session?.user?.email}`);
         const userData = await userResponse.json();
         
-        console.log('User data received:', userData);
         
         if (!userData.success) {
           console.error('Failed to fetch user data');
@@ -51,7 +50,6 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         }
 
         const currentUser = userData.user;
-        console.log('Current user:', currentUser);
 
         // Create nodes array with current user, regardless of workspace
         const treeNodes: TreeNode[] = [
@@ -66,32 +64,32 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           }
         ];
 
-        console.log('Initial current user node:', treeNodes[0]);
+        // console.log('Initial current user node:', treeNodes[0]);
 
         // Only proceed with workspace members if user has workspaces
         if (currentUser.workspaces && currentUser.workspaces.length > 0) {
           const workspace = currentUser.workspaces[0];
-          console.log('Selected workspace:', workspace);
+          // console.log('Selected workspace:', workspace);
 
           // Update current user's relationships if they exist
           treeNodes[0].relationships = workspace.familyRelations || [];
 
           // Then get workspace members
           const workspaceId = workspace.workspaceId._id || workspace.workspaceId;
-          console.log('Using workspace ID:', workspaceId);
+          // console.log('Using workspace ID:', workspaceId);
           
           const membersResponse = await fetch(`/api/workspaces/${workspaceId}/members`);
           const membersData = await membersResponse.json();
           
-          console.log('Workspace members data:', membersData);
+          // console.log('Workspace members data:', membersData);
 
           if (membersData.success && membersData.workspace?.members) {
             membersData.workspace.members.forEach((member: any) => {
-              console.log('Processing member:', {
-                memberId: member.userId,
-                currentUserId: treeNodes[0].id,
-                isCurrentUser: member.userId === treeNodes[0].id
-              });
+              // console.log('Processing member:', {
+              //   memberId: member.userId,
+              //   currentUserId: treeNodes[0].id,
+              //   isCurrentUser: member.userId === treeNodes[0].id
+              // });
               
               if (member.userId !== treeNodes[0].id) {
                 const memberWorkspace = member.workspaces?.find(
@@ -113,7 +111,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           }
         }
 
-        console.log('All tree nodes:', treeNodes);
+        // console.log('All tree nodes:', treeNodes);
 
         // Create links based on relationships
         const treeLinks: TreeLink[] = [];
@@ -130,7 +128,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           });
         });
 
-        console.log('Created tree links:', treeLinks);
+        // console.log('Created tree links:', treeLinks);
 
         setNodes(treeNodes);
         setLinks(treeLinks);
@@ -147,13 +145,13 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
   useEffect(() => {
     if (!svgRef.current || isLoading) return;
 
-    console.log('Starting D3 visualization with:', {
-      nodes: nodes,
-      links: links
-    });
+    // console.log('Starting D3 visualization with:', {
+    //   nodes: nodes,
+    //   links: links
+    // });
 
     if (nodes.length === 0) {
-      console.log('No nodes to display');
+      // console.log('No nodes to display');
       return;
     }
 
@@ -168,7 +166,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .attr('height', '100%')
       .attr('viewBox', [-width / 2, -height / 2, width, height]);
 
-    console.log('SVG setup complete');
+    // console.log('SVG setup complete');
 
     // Create a container group for zoom/pan behavior
     const g = svg.append('g');
@@ -196,7 +194,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
                 .force('y', d3.forceY(0).strength(0.1));
     }
 
-    console.log('Force simulation created');
+    // console.log('Force simulation created');
 
     // Draw links
     const link = g.append('g')
@@ -207,7 +205,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .style('stroke', '#999')
       .style('stroke-width', 2);
 
-    console.log('Links drawn:', links.length);
+    // console.log('Links drawn:', links.length);
 
     // Create node groups
     const node = g.append('g')
@@ -240,7 +238,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           d3.select(event.sourceEvent.target.parentNode).style('cursor', 'pointer');
         }));
 
-    console.log('Nodes created:', nodes.length);
+    // console.log('Nodes created:', nodes.length);
 
     // Add circular backgrounds
     node.append('circle')
@@ -253,7 +251,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     const defs = svg.append('defs');
     
     nodes.forEach((n) => {
-      console.log('Creating pattern for node:', n.id, 'Profile image:', n.profileImage);
+      // console.log('Creating pattern for node:', n.id, 'Profile image:', n.profileImage);
       const imgPattern = defs.append('pattern')
         .attr('id', `avatar-${n.id}`)
         .attr('height', 1)
@@ -306,7 +304,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         .attr('transform', (d: any) => `translate(${d.x},${d.y})`);
     });
 
-    console.log('D3 visualization complete');
+    // console.log('D3 visualization complete');
 
     return () => {
       simulation.stop();

@@ -56,6 +56,15 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(null);
   const [isSettingRelation, setIsSettingRelation] = useState(false);
+  const [messages, setMessages] = useState<Array<{id: string; sender: string; text: string; isAI?: boolean}>>([
+    {
+      id: '1',
+      sender: 'Lineage AI',
+      text: 'Welcome to your family chat! Connect and share memories here.',
+      isAI: true
+    }
+  ]);
+  const [newMessage, setNewMessage] = useState('');
 
   const fetchCurrentUser = async () => {
     try {
@@ -65,7 +74,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         setCurrentUser(data.user);
       }
 
-      console.log("Current user:", data);
+      
+
     } catch (error) {
       console.error('Error fetching current user:', error);
     }
@@ -79,9 +89,11 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const fetchWorkspaces = async () => {
     try {
-      const response = await fetch(`/api/users/workspaces/${session?.user?.email}`);
+      const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(session?.user?.email || '')}`);
       const data = await response.json();
       
+
+      console.log("Fetching workspaces hereeee", data);
       if (data.success) {
         setWorkspaces(data.workspaces);
         console.log("Workspaces:", data.workspaces);
@@ -89,6 +101,11 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         if (data.workspaces.length > 0) {
           fetchWorkspaceMembers(data.workspaces[0].workspaceId._id);
         }
+
+
+        console.log("Loggin the workspaces", data.workspaces);
+
+
       } else {
         setError(data.error);
       }
@@ -126,11 +143,13 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   useEffect(() => {
+    console.log("Fetching workspaces");
     fetchWorkspaces();
   }, []);
 
   // Refetch workspace members when currentUser changes
   useEffect(() => {
+    // console.log("Current user:", currentUser);
     if (workspaces.length > 0 && currentUser) {
       fetchWorkspaceMembers(workspaces[0].workspaceId._id);
     }
@@ -176,6 +195,31 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   };
 
+  const handleSendMessage = () => {
+    if (!newMessage.trim()) return;
+
+    // Add user message
+    const userMessage = {
+      id: Date.now().toString(),
+      sender: userName || 'You',
+      text: newMessage
+    };
+    setMessages(prev => [...prev, userMessage]);
+
+    // Add AI response
+    setTimeout(() => {
+      const aiMessage = {
+        id: (Date.now() + 1).toString(),
+        sender: 'Lineage AI',
+        text: "Thank you for your message! I'm here to help connect your family. (This is a placeholder response)",
+        isAI: true
+      };
+      setMessages(prev => [...prev, aiMessage]);
+    }, 1000);
+
+    setNewMessage('');
+  };
+
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
   }
@@ -189,8 +233,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 <AvatarFallback className="bg-zinc-100 text-zinc-800">SS</AvatarFallback>
           </Avatar>
           <div>
-            <div className="font-medium text-zinc-800">Hello, Syd</div>
-            <div className="text-sm text-zinc-600">Welcome to Lineage</div>
+            <div className="font-medium !text-black">Hello, {currentUser?.name?.split(' ')[0]}</div>
+            <div className="text-sm !text-black">Welcome to Lineage</div>
           </div>
         </div>
 
@@ -232,102 +276,121 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   }
 
   return (
-    <div className="h-full border-l border-zinc-200 p-4">
+    <div className="h-full border-l border-zinc-200 p-4 flex flex-col">
       <div className="flex items-center gap-3 mb-6">
         <Avatar>
           <AvatarImage src={userAvatar || "/dashboard/avatar.jpeg"} />
-          <AvatarFallback className="bg-zinc-100 text-zinc-800">
+          <AvatarFallback className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
             {userName ? getInitials(userName) : 'U'}
           </AvatarFallback>
         </Avatar>
         <div>
-          <div className="font-medium text-zinc-800">Hello, {userName?.split(' ')[0]}</div>
-          <div className="text-sm text-zinc-600">{userRole || 'Family Member'}</div>
+          <div className="font-medium !text-black">Hello, {userName?.split(' ')[0]}</div>
+          <div className="text-sm !text-black">{userRole || 'Family Member'}</div>
         </div>
       </div>
 
       {/* Current Workspace */}
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle className="text-sm text-zinc-800">Current Workspace</CardTitle>
+      <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
+        <CardHeader className="py-2 px-3">
+          <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
+            <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
+            Current Workspace
+          </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="font-medium">{workspaces[0]?.workspaceId.name}</h4>
-                <p className="text-sm text-zinc-600">Role: {workspaces[0]?.role}</p>
-              </div>
-              <CreateWorkspaceDialog 
-                onWorkspaceCreated={handleWorkspaceCreated}
-                triggerButton={
-                  <Button size="sm" variant="outline">
-                    <Plus size={16} className="mr-1" />
-                    New
-                  </Button>
-                }
-              />
+        <CardContent className="px-3 pb-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-sm text-white">{workspaces[0]?.workspaceId.name}</span>
+              <span className="px-1.5 py-0.5 text-[10px] bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/20">
+                {workspaces[0]?.role}
+              </span>
             </div>
+            <CreateWorkspaceDialog 
+              onWorkspaceCreated={handleWorkspaceCreated}
+              triggerButton={
+                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white">
+                  <Plus size={14} className="mr-1" />
+                  New
+                </Button>
+              }
+            />
           </div>
         </CardContent>
       </Card>
 
       {/* Family Members */}
-      <Card>
-        <CardHeader>
+      <Card className="mb-4 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 border border-purple-400/10 backdrop-blur-sm">
+        <CardHeader className="py-2 px-3">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-sm text-zinc-800">Family Members</CardTitle>
-            <Button size="sm" variant="outline" onClick={onInvite}>
-              <Plus size={16} className="mr-1" />
+            <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+              Family Members
+            </CardTitle>
+            <Button 
+              size="sm" 
+              variant="ghost"
+              onClick={onInvite}
+              className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
+            >
+              <Plus size={14} className="mr-1" />
               Invite
             </Button>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
+        <CardContent className="px-3 pb-3">
+          <div className="space-y-2">
             {workspaceMembers.map((member) => (
-              <div key={member.userId} className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Avatar>
+              <div 
+                key={member.userId} 
+                className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10 hover:bg-white/10 transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-7 w-7 border border-purple-400/20">
                     <AvatarImage src={member.profileImage || "/dashboard/avatar.jpeg"} />
-                    <AvatarFallback className="bg-zinc-100 text-zinc-800">
+                    <AvatarFallback className="text-xs bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
                       {getInitials(member.name)}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <div className="font-medium">{member.name}</div>
-                    <div className="text-sm text-zinc-600">{member.role}</div>
+                    <div className="font-medium text-sm text-white">{member.name}</div>
+                    <div className="text-[10px] text-zinc-400 flex items-center gap-1">
+                      <span className="w-1 h-1 rounded-full bg-purple-400/50" />
+                      {member.role}
+                    </div>
                   </div>
                 </div>
                 <Dialog>
                   <DialogTrigger asChild>
                     <Button 
                       size="sm" 
-                      variant="outline"
+                      variant="ghost"
                       onClick={() => setSelectedMember(member)}
+                      className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
                     >
-                      Set Relation
+                      Connect
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Set Family Relation with {member.name}</DialogTitle>
+                  <DialogContent className="max-w-xs p-4 bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10 backdrop-blur-sm">
+                    <DialogHeader className="space-y-1">
+                      <DialogTitle className="text-sm text-white">Connect with {member.name}</DialogTitle>
+                      <p className="text-xs text-zinc-400">Set your family relationship</p>
                     </DialogHeader>
-                    <div className="space-y-4 py-4">
+                    <div className="py-3">
                       <Select onValueChange={(value) => handleSetRelation(member.userId, value)}>
-                        <SelectTrigger>
+                        <SelectTrigger className="text-sm h-8 bg-black/50 border-purple-400/20 text-zinc-300 focus:ring-purple-500">
                           <SelectValue placeholder="Choose relation" />
                         </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="parent">Parent</SelectItem>
-                          <SelectItem value="child">Child</SelectItem>
-                          <SelectItem value="sibling">Sibling</SelectItem>
-                          <SelectItem value="spouse">Spouse</SelectItem>
-                          <SelectItem value="grandparent">Grandparent</SelectItem>
-                          <SelectItem value="grandchild">Grandchild</SelectItem>
-                          <SelectItem value="aunt-uncle">Aunt/Uncle</SelectItem>
-                          <SelectItem value="niece-nephew">Niece/Nephew</SelectItem>
-                          <SelectItem value="cousin">Cousin</SelectItem>
+                        <SelectContent className="bg-black/90 border border-purple-400/20">
+                          <SelectItem value="parent" className="text-zinc-300">Parent</SelectItem>
+                          <SelectItem value="child" className="text-zinc-300">Child</SelectItem>
+                          <SelectItem value="sibling" className="text-zinc-300">Sibling</SelectItem>
+                          <SelectItem value="spouse" className="text-zinc-300">Spouse</SelectItem>
+                          <SelectItem value="grandparent" className="text-zinc-300">Grandparent</SelectItem>
+                          <SelectItem value="grandchild" className="text-zinc-300">Grandchild</SelectItem>
+                          <SelectItem value="aunt-uncle" className="text-zinc-300">Aunt/Uncle</SelectItem>
+                          <SelectItem value="niece-nephew" className="text-zinc-300">Niece/Nephew</SelectItem>
+                          <SelectItem value="cousin" className="text-zinc-300">Cousin</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -335,6 +398,54 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 </Dialog>
               </div>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Chat Box */}
+      <Card className="flex-1 min-h-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm flex flex-col">
+        <CardHeader className="py-2 px-3 flex-shrink-0">
+          <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            Family Chat
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-3 flex-1 min-h-0 flex flex-col">
+          <div className="flex-1 min-h-0 rounded-md bg-black/20 border border-purple-400/10 backdrop-blur-sm p-2 overflow-y-auto">
+            <div className="space-y-2">
+              {messages.map((message) => (
+                <div key={message.id} className={`flex items-start gap-2 ${message.isAI ? 'opacity-40' : ''}`}>
+                  <Avatar className="h-6 w-6 border border-purple-400/20">
+                    <AvatarFallback className="text-[10px] bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
+                      {message.isAI ? 'AI' : getInitials(message.sender)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1">
+                    <p className="text-[10px] text-zinc-400 mb-0.5">{message.sender}</p>
+                    <div className="inline-block rounded-lg bg-white/5 px-2 py-1 text-xs text-zinc-300">
+                      {message.text}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          <div className="flex gap-2 flex-shrink-0 mt-3">
+            <Input 
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+              className="flex-1 h-8 bg-black/20 border-purple-400/20 text-zinc-300 text-sm placeholder:text-zinc-600"
+              placeholder="Type your message..."
+            />
+            <Button 
+              size="sm" 
+              onClick={handleSendMessage}
+              className="h-8 px-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 shadow-none focus:shadow-none active:shadow-none"
+            >
+              Send
+            </Button>
           </div>
         </CardContent>
       </Card>
