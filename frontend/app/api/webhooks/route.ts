@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const signature = headers().get('stripe-signature') as string
 
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-    apiVersion: '2023-10-16', // Use your preferred API version
+    apiVersion: "2024-11-20.acacia",
   })
 
   try {
