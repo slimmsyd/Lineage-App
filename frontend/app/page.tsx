@@ -769,11 +769,23 @@ export default function Home() {
                 muted
                 loop
                 playsInline
+                preload="auto"
                 className="w-full h-full object-cover rounded-lg"
                 style={{
                   boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)",
                   maxHeight: "500px",
                 }}
+                onError={(e) => {
+                  console.error("Video failed to load:", e);
+                  // You can set a state here to show a fallback image if needed
+                }}
+              >
+                <source src="/home/ShowCaseTree.mp4" type="video/mp4" />
+                Your browser does not support the video tag.
+              </video>
+              {/* Optional loading state */}
+              <div className="absolute inset-0 bg-gray-100 animate-pulse rounded-lg" 
+                   style={{ display: "none" }} // Show this when video is loading
               />
             </div>
           </motion.div>
