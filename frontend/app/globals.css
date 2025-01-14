@@ -17,7 +17,13 @@
 }
 body{
   background-color: #ffff;
-  overflow-x: hidden;
+  overflow-x: hidden !important;
+}
+
+@media (max-width: 768px) {
+  body {
+    overflow-x: hidden !important;
+  }
 }
 
 @keyframes fade-in {
