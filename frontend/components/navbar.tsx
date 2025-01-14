@@ -16,25 +16,29 @@ import { Input } from "@/components/ui/input";
 import axios from "axios";
 
 import { signIn, signOut } from "next-auth/react";
-const routes = [
+
+interface Route {
+  href: string;
+  label: string;
+  icon?: () => JSX.Element;  // Make icon optional
+}
+
+const routes: Route[] = [
   {
     href: "#product",
     label: "Resources",
-    // icon: () => <Image src="/assets/productlogo.svg" alt="Product" width={16} height={16} />,
   },
   {
     href: "#reason", 
     label: "X(Twitter)",
-    icon: BookOpenIcon,
   },
   {
     href: "#pricing",
-    label: "Dashboard", 
-    icon: MailIcon,
+    label: "Dashboard",
   },
-].map(route => ({
+].map((route: Route) => ({
   ...route,
-  icon: route.icon || undefined // Make icon optional
+  icon: route.icon || undefined
 }));
 
 
@@ -150,7 +154,6 @@ export default function Navbar() {
                         pathname === route.href && "bg-white/50 text-black"
                       )}
                     >
-                      {Icon && <Icon className="mr-2 h-4 w-4 text-black" />}
                       {route.label}
                     </NavigationMenuLink>
                   </a>
@@ -185,7 +188,6 @@ export default function Navbar() {
                         pathname === route.href && "bg-gray-100"
                       )}
                     >
-                      {Icon && <Icon className="h-4 w-4 text-black" />}
                       <span className="text-black">{route.label}</span>
                     </a>
                   );
