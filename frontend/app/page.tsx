@@ -178,7 +178,22 @@ export default function Home() {
       <div className="flex flex-col items-center justify-center">
         {/* Hero Section */}
         <section className="relative w-full py-12 md:py-24 lg:py-32 xl:py-20 h-full">
-          <div className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px]">
+          {/* Mobile Hero Image - Only visible on mobile */}
+          <div className="md:hidden w-full h-[200px] relative mb-8 overflow-hidden">
+            <Image
+              src="/home/SearchRecords.png"
+              alt="Family Legacy Mobile Banner"
+              fill
+              className="object-cover"
+              priority
+              sizes="100vw"
+              style={{
+                borderBottom: '0.5px solid #E5E5E5',
+              }}
+            />
+          </div>
+
+          <div className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px] hidden md:block">
             <Image
               src="/home/family.png"
               alt="Family background"
@@ -192,7 +207,7 @@ export default function Home() {
             />
           </div>
 
-          <div className="absolute top-0 right-0 z-0 w-[600px] h-[600px]">
+          <div className="absolute top-0 right-0 z-0 w-[600px] h-[600px] hidden md:block">
             <Image
               src="/home/family2.png"
               alt="Family background 2"

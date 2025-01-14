@@ -81,7 +81,7 @@ export default function Navbar() {
         <div className="mr-8 inline-flex items-center gap-2">
           <Link href="/" className="flex text-black items-center space-x-2">
             <Image src="/assets/HomeLogo.png" alt="Product" width={16} height={16} />
-            <span className="font-bold">TheLineage</span>
+            <span className="font-bold hidden md:inline">TheLineage</span>
           </Link>
         </div>
 
