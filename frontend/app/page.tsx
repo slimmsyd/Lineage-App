@@ -178,11 +178,11 @@ export default function Home() {
       <div className="flex flex-col items-center justify-center">
         {/* Hero Section */}
         <section className="relative w-full py-12 md:py-24 lg:py-32 xl:py-20 h-full">
-          {/* Mobile Hero Image - Only visible on mobile */}
-          <div className="md:hidden w-full h-[200px] relative mb-8 overflow-hidden">
+          {/* Hero Banner Image - Visible on all devices */}
+          <div className="w-full h-[200px] md:h-[300px] relative mb-8 overflow-hidden">
             <Image
               src="/home/SearchRecords.png"
-              alt="Family Legacy Mobile Banner"
+              alt="Family Legacy Banner"
               fill
               className="object-cover"
               priority
@@ -193,7 +193,7 @@ export default function Home() {
             />
           </div>
 
-          <div className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px] hidden md:block">
+          <div className="absolute bottom-0 left-0 z-0 w-[600px] h-[600px] hidden md:block opacity-30">
             <Image
               src="/home/family.png"
               alt="Family background"
@@ -207,7 +207,7 @@ export default function Home() {
             />
           </div>
 
-          <div className="absolute top-0 right-0 z-0 w-[600px] h-[600px] hidden md:block">
+          {/* <div className="absolute top-0 right-0 z-0 w-[600px] h-[600px] hidden md:block">
             <Image
               src="/home/family2.png"
               alt="Family background 2"
@@ -219,7 +219,7 @@ export default function Home() {
                 opacity: 1,
               }}
             />
-          </div>
+          </div> */}
 
           <div className="relative z-10 flex flex-col items-center space-y-4 text-center max-w-[1400px] mx-auto px-4">
             <div className="flex flex-col items-center space-y-4 text-center max-w-[950px] mx-auto px-4">

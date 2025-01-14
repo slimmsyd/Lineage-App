@@ -56,6 +56,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(null);
   const [isSettingRelation, setIsSettingRelation] = useState(false);
+  const [visibleMemberCount, setVisibleMemberCount] = useState(5); // Show initial 5 members
   const [messages, setMessages] = useState<Array<{id: string; sender: string; text: string; isAI?: boolean}>>([
     {
       id: '1',
@@ -122,17 +123,18 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       const data = await response.json();
       
       if (data.success) {
-        // console.log("All members before filtering:", data.workspace.members);
-        // console.log("Current user ID:", currentUser?.id);
+        // Create a Set to track unique member IDs
+        const uniqueMembers = new Map<string, WorkspaceMember>();
         
-        const filteredMembers = data.workspace.members.filter(
-          (member: WorkspaceMember) => member.userId !== currentUser?.id
-        );
+        // Filter out duplicates and current user
+        data.workspace.members.forEach((member: WorkspaceMember) => {
+          if (member.userId !== currentUser?.id) {
+            uniqueMembers.set(member.userId, member);
+          }
+        });
 
-        console.log("Filtered members:", filteredMembers);
-
-
-        // console.log("Filtered members:", filteredMembers);
+        // Convert Map back to array
+        const filteredMembers = Array.from(uniqueMembers.values());
         setWorkspaceMembers(filteredMembers);
       } else {
         console.error('Failed to fetch workspace members:', data.error);
@@ -140,6 +142,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     } catch (error) {
       console.error('Error fetching workspace members:', error);
     }
+  };
+
+  const handleViewMore = () => {
+    setVisibleMemberCount(prev => prev + 5); // Show 5 more members
   };
 
   useEffect(() => {
@@ -340,7 +346,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div className="space-y-2">
-            {workspaceMembers.map((member) => (
+            {workspaceMembers.slice(0, visibleMemberCount).map((member) => (
               <div 
                 key={member.userId} 
                 className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10 hover:bg-white/10 transition-colors"
@@ -398,6 +404,16 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 </Dialog>
               </div>
             ))}
+            
+            {workspaceMembers.length > visibleMemberCount && (
+              <Button
+                onClick={handleViewMore}
+                variant="ghost"
+                className="w-full h-8 text-xs text-zinc-400 hover:text-white hover:bg-purple-500/20"
+              >
+                View More ({workspaceMembers.length - visibleMemberCount} remaining)
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
