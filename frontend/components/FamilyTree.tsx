@@ -54,64 +54,85 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         // Create nodes array with current user, regardless of workspace
         const treeNodes: TreeNode[] = [
           {
-            id: currentUser?._id || currentUser?.id,
-            name: currentUser.name || 'Unknown',
+            id: 'current-user',
+            name: currentUser.name || 'Sydney Sanders',
             profileImage: currentUser.profileImage,
-            familyRole: currentUser.familyRole,
-            relationships: [],
+            familyRole: 'Daughter',
+            relationships: [
+              { type: 'mother', userId: 'mother' },
+              { type: 'father', userId: 'father' }
+            ],
             x: 0,
             y: 0
           }
         ];
 
-        // console.log('Initial current user node:', treeNodes[0]);
+        // Add simulated family members
+        const mockFamilyMembers = [
+          { id: 'grandmother', name: 'Betty Moultrie', familyRole: 'Grandmother', relationships: [
+            { type: 'daughter', userId: 'mother' }
+          ]},
+          { id: 'mother', name: 'Shawn Small Sanders', familyRole: 'Mother', relationships: [
+            { type: 'mother', userId: 'grandmother' },
+            { type: 'daughter', userId: 'current-user' },
+            { type: 'son', userId: 'rene' },
+            { type: 'son', userId: 'tre' },
+            { type: 'daughter', userId: 'tieraa' }
+          ]},
+          { id: 'father', name: 'Bryant Sanders', familyRole: 'Father', relationships: [
+            { type: 'daughter', userId: 'current-user' },
+            { type: 'son', userId: 'rene' },
+            { type: 'son', userId: 'bj' },
+            { type: 'son', userId: 'brie' }
+          ]},
+          { id: 'rene', name: 'Rene Sanders', familyRole: 'Brother', relationships: [
+            { type: 'mother', userId: 'mother' },
+            { type: 'father', userId: 'father' },
+            { type: 'spouse', userId: 'anise' },
+            { type: 'son', userId: 'apollo' }
+          ]},
+          { id: 'bj', name: 'BJ Sanders', familyRole: 'Brother', relationships: [
+            { type: 'father', userId: 'father' }
+          ]},
+          { id: 'brie', name: 'Brie Sanders', familyRole: 'Brother', relationships: [
+            { type: 'father', userId: 'father' }
+          ]},
+          { id: 'anise', name: 'Anise Sanders', familyRole: 'Sister-in-law', relationships: [
+            { type: 'spouse', userId: 'rene' },
+            { type: 'son', userId: 'apollo' }
+          ]},
+          { id: 'apollo', name: 'Apollo Sanders', familyRole: 'Nephew', relationships: [
+            { type: 'father', userId: 'rene' },
+            { type: 'mother', userId: 'anise' }
+          ]},
+          { id: 'tre', name: 'Tre Smalls', familyRole: 'Brother', relationships: [
+            { type: 'mother', userId: 'mother' },
+            { type: 'son', userId: 'august' }
+          ]},
+          { id: 'august', name: 'August Small', familyRole: 'Nephew', relationships: [
+            { type: 'father', userId: 'tre' }
+          ]},
+          { id: 'tieraa', name: 'Tieraa Sanders', familyRole: 'Sister', relationships: [
+            { type: 'mother', userId: 'mother' },
+            { type: 'spouse', userId: 'jay' }
+          ]},
+          { id: 'jay', name: 'Jay Harper', familyRole: 'Brother-in-law', relationships: [
+            { type: 'spouse', userId: 'tieraa' },
+            { type: 'daughter', userId: 'skyy' },
+            { type: 'daughter', userId: 'ayya' }
+          ]},
+          { id: 'skyy', name: 'Skyy Smalls', familyRole: 'Niece', relationships: [
+            { type: 'mother', userId: 'tieraa' },
+            { type: 'father', userId: 'jay' }
+          ]},
+          { id: 'ayya', name: 'Ayya Harper', familyRole: 'Niece', relationships: [
+            { type: 'mother', userId: 'tieraa' },
+            { type: 'father', userId: 'jay' }
+          ]}
+        ];
 
-        // Only proceed with workspace members if user has workspaces
-        if (currentUser.workspaces && currentUser.workspaces.length > 0) {
-          const workspace = currentUser.workspaces[0];
-          // console.log('Selected workspace:', workspace);
-
-          // Update current user's relationships if they exist
-          treeNodes[0].relationships = workspace.familyRelations || [];
-
-          // Then get workspace members
-          const workspaceId = workspace.workspaceId._id || workspace.workspaceId;
-          // console.log('Using workspace ID:', workspaceId);
-          
-          const membersResponse = await fetch(`/api/workspaces/${workspaceId}/members`);
-          const membersData = await membersResponse.json();
-          
-          // console.log('Workspace members data:', membersData);
-
-          if (membersData.success && membersData.workspace?.members) {
-            membersData.workspace.members.forEach((member: any) => {
-              // console.log('Processing member:', {
-              //   memberId: member.userId,
-              //   currentUserId: treeNodes[0].id,
-              //   isCurrentUser: member.userId === treeNodes[0].id
-              // });
-              
-              if (member.userId !== treeNodes[0].id) {
-                const memberWorkspace = member.workspaces?.find(
-                  (w: any) => {
-                    const wId = w.workspaceId._id || w.workspaceId;
-                    return wId.toString() === workspaceId.toString();
-                  }
-                );
-                
-                treeNodes.push({
-                  id: member.userId,
-                  name: member.name || 'Unknown Member',
-                  profileImage: member.profileImage,
-                  familyRole: member.familyRole,
-                  relationships: memberWorkspace?.familyRelations || []
-                });
-              }
-            });
-          }
-        }
-
-        // console.log('All tree nodes:', treeNodes);
+        // Add mock family members to the tree nodes
+        treeNodes.push(...mockFamilyMembers);
 
         // Create links based on relationships
         const treeLinks: TreeLink[] = [];
@@ -127,8 +148,6 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
             }
           });
         });
-
-        // console.log('Created tree links:', treeLinks);
 
         setNodes(treeNodes);
         setLinks(treeLinks);

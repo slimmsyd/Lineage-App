@@ -17,6 +17,7 @@
 }
 body{
   background-color: #ffff;
+  overflow-x: hidden;
 }
 
 @keyframes fade-in {

@@ -177,9 +177,9 @@ export default function Home() {
     <>
       <div className="flex flex-col items-center justify-center">
         {/* Hero Section */}
-        <section className="relative w-full py-12 md:py-24 lg:py-32 xl:py-20 h-full">
+        <section className="relative w-full py-8 md:py-24 lg:py-32 xl:py-20 h-full">
           {/* Hero Banner Image - Visible on all devices */}
-          <div className="w-full h-[200px] md:h-[300px] relative mb-8 overflow-hidden">
+          <div className="w-full h-[150px] sm:h-[200px] md:h-[300px] relative mb-6 md:mb-8 overflow-hidden">
             <Image
               src="/home/SearchRecords.png"
               alt="Family Legacy Banner"
@@ -221,136 +221,42 @@ export default function Home() {
             />
           </div> */}
 
-          <div className="relative z-10 flex flex-col items-center space-y-4 text-center max-w-[1400px] mx-auto px-4">
-            <div className="flex flex-col items-center space-y-4 text-center max-w-[950px] mx-auto px-4">
-              {/* <span className="text-sm text-muted-foreground">
-            Invoicemagi is a platform that automates your Stripe payments.
-          </span> */}
+          <div className="relative z-10 flex flex-col items-start space-y-4 max-w-[1400px] mx-auto px-4">
+            <div className="flex flex-col items-start space-y-4 max-w-[950px] mx-auto px-2 sm:px-4">
               <span
                 style={{
                   background: "linear-gradient(to left, #FFFFFF, #F8F7FF)",
                   color: "black",
-                  padding: "8px 16px",
+                  padding: "6px 12px",
                   borderRadius: "6px",
                   display: "flex",
                   flexDirection: "row",
                   alignItems: "center",
-                  gap: "8px",
+                  gap: "6px",
                   border: "0.5px solid #D2D1D1",
+                  fontSize: "0.875rem",
                 }}
               >
                 Because every memory deserves a safe place
-                <span className="bg-white  rounded-md p-1 text-black flex items-center">
-                  <ArrowRight className=" h-4 w-4" />
+                <span className="bg-white rounded-md p-1 text-black flex items-center">
+                  <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4" />
                 </span>
               </span>
-              <div className="space-y-2">
-                <h1 className="text-3xl text-black font-bold tracking-tighter sm:text-4xl md:text-5xl lg:text-6xl/none">
-                  Preserve Your Family Legacy Forever
+              <div className="space-y-2 text-left w-full">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold tracking-tighter text-black max-w-[800px]">
+                  Preserve Your Family <br className="hidden sm:block" />
+                  Legacy Forever
                 </h1>
-                <p className="mx-auto max-w-[700px] text-gray-500 md:text-sm dark:text-gray-400">
-                  Preserve, organize, and share your family’s cherished
-                  memories, ensuring your legacy lasts for generations.
+                <p className="max-w-[600px] text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-4">
+                  Preserve, organize, and share your family's cherished memories, ensuring your legacy lasts for generations.
                 </p>
               </div>
-            </div>
 
-            <div className="flex flex-col sm:flex-row gap-4 sm:space-x-4">
-              {/* <Button size="lg">
-              Start automating now 
-            </Button> */}
-
-              <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                <DialogTrigger asChild>
-                  <button
-                    className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
-                    style={{
-                      background: "linear-gradient(to right, #666666, #000000)",
-                      border: "1px solid rgba(0,0,0,0.1)",
-                      backgroundSize: "200% 100%",
-                      backgroundPosition: "0 0",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundPosition = "100% 0";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundPosition = "0 0";
-                    }}
-                  >
-                    Join The Beta Waitlist
-                    <ArrowRight className="h-4 w-4 transition-all duration-300" />
-                  </button>
-                  {/* <Button variant="outline" size="lg">
-                  Join The Beta Waitlist
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button> */}
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px]">
-                  <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold">
-                      Join the Beta Waitlist
-                    </DialogTitle>
-                    <DialogDescription className="text-gray-500 mt-2">
-                      Be among the first to experience the future of family legacy
-                      preservation. Get early access and help shape how future
-                      generations connect with their roots.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-                    <Input
-                      type="email"
-                      placeholder="Enter your email *"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      required
-                      className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                    />
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <Input
-                        type="text"
-                        placeholder="Location (Optional)"
-                        value={formData.location}
-                        onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                        className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                      />
-                      
-                      <Input
-                        type="tel"
-                        placeholder="Phone (Optional)"
-                        value={formData.phoneNumber}
-                        onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                        className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <select
-                        value={formData.gender}
-                        onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                        className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all bg-transparent"
-                      >
-                        <option value="">Gender (Optional)</option>
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
-                        <option value="other">Other</option>
-                        <option value="prefer-not-to-say">Prefer not to say</option>
-                      </select>
-
-                      <Input
-                        type="number"
-                        placeholder="Age (Optional)"
-                        min="0"
-                        max="120"
-                        value={formData.age}
-                        onChange={(e) => setFormData({ ...formData, age: e.target.value })}
-                        className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                      />
-                    </div>
-
+              <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 mt-6 w-full">
+                <Dialog open={isOpen} onOpenChange={setIsOpen}>
+                  <DialogTrigger asChild>
                     <button
-                      type="submit"
-                      className="w-full text-sm font-medium text-white transition-all duration-300 flex items-center justify-center gap-2 px-4 py-3 rounded-lg hover:shadow-lg transform hover:scale-[1.02]"
+                      className="text-sm font-medium text-white transition-all duration-300 flex items-center justify-center gap-2 px-6 py-3 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3 w-full sm:w-auto"
                       style={{
                         background: "linear-gradient(to right, #666666, #000000)",
                         border: "1px solid rgba(0,0,0,0.1)",
@@ -364,12 +270,96 @@ export default function Home() {
                         e.currentTarget.style.backgroundPosition = "0 0";
                       }}
                     >
-                      Join Waitlist
+                      Join The Beta Waitlist
                       <ArrowRight className="h-4 w-4 transition-all duration-300" />
                     </button>
-                  </form>
-                </DialogContent>
-              </Dialog>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle className="text-2xl font-bold">
+                        Join the Beta Waitlist
+                      </DialogTitle>
+                      <DialogDescription className="text-gray-500 mt-2">
+                        Be among the first to experience the future of family legacy
+                        preservation. Get early access and help shape how future
+                        generations connect with their roots.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+                      <Input
+                        type="email"
+                        placeholder="Enter your email *"
+                        value={formData.email}
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        required
+                        className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
+                      />
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <Input
+                          type="text"
+                          placeholder="Location (Optional)"
+                          value={formData.location}
+                          onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                          className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
+                        />
+                        
+                        <Input
+                          type="tel"
+                          placeholder="Phone (Optional)"
+                          value={formData.phoneNumber}
+                          onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                          className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <select
+                          value={formData.gender}
+                          onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                          className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all bg-transparent"
+                        >
+                          <option value="">Gender (Optional)</option>
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                          <option value="other">Other</option>
+                          <option value="prefer-not-to-say">Prefer not to say</option>
+                        </select>
+
+                        <Input
+                          type="number"
+                          placeholder="Age (Optional)"
+                          min="0"
+                          max="120"
+                          value={formData.age}
+                          onChange={(e) => setFormData({ ...formData, age: e.target.value })}
+                          className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full text-sm font-medium text-white transition-all duration-300 flex items-center justify-center gap-2 px-4 py-3 rounded-lg hover:shadow-lg transform hover:scale-[1.02]"
+                        style={{
+                          background: "linear-gradient(to right, #666666, #000000)",
+                          border: "1px solid rgba(0,0,0,0.1)",
+                          backgroundSize: "200% 100%",
+                          backgroundPosition: "0 0",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundPosition = "100% 0";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundPosition = "0 0";
+                        }}
+                      >
+                        Join Waitlist
+                        <ArrowRight className="h-4 w-4 transition-all duration-300" />
+                      </button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              </div>
 
               <Dialog
                 open={showNotification}
@@ -453,24 +443,24 @@ export default function Home() {
               </div>
 
               {/* Mobile Slider (visible only on mobile) */}
-              <div className="md:hidden col-span-2 relative mt-8">
-                <div className={`${slides[activeSlide].bgColor} p-8 rounded-3xl`}>
+              <div className="md:hidden col-span-2 relative mt-6">
+                <div className={`${slides[activeSlide].bgColor} p-6 rounded-2xl`}>
                   <div className="flex flex-col items-center">
-                    <div className="max-w-md mb-8 text-center">
-                      <h3 className="text-3xl font-bold text-black mb-4">{slides[activeSlide].title}</h3>
-                      <p className="text-gray-600 !text-[16px] mb-6">
+                    <div className="max-w-md mb-6 text-center px-2">
+                      <h3 className="text-2xl font-bold text-black mb-3">{slides[activeSlide].title}</h3>
+                      <p className="text-gray-600 text-sm mb-4">
                         {slides[activeSlide].description}
                       </p>
-                      <button className="bg-white px-6 py-3 rounded-xl text-sm font-medium text-black hover:bg-gray-50 transition-colors inline-flex items-center gap-2">
+                      <button className="bg-white px-4 py-2 rounded-xl text-sm font-medium text-black hover:bg-gray-50 transition-colors inline-flex items-center gap-2">
                         Learn more
-                        <span className="text-[16px]">→</span>
+                        <span className="text-[14px]">→</span>
                       </button>
                     </div>
                     <div className="flex justify-center">
                       <img
                         src={slides[activeSlide].image}
                         alt={slides[activeSlide].title}
-                        className="w-auto h-[250px] object-contain"
+                        className="w-auto h-[200px] object-contain"
                         style={{
                           maxWidth: '100%',
                           pointerEvents: 'none'
@@ -480,18 +470,18 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Navigation Arrows */}
+                {/* Navigation Arrows - Made more touch-friendly */}
                 <button 
                   onClick={prevSlide}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-lg text-black"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-white rounded-full p-3 shadow-lg text-black"
                 >
-                  <ChevronLeft className="w-6 h-6" />
+                  <ChevronLeft className="w-5 h-5" />
                 </button>
                 <button 
                   onClick={nextSlide}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-white rounded-full p-2 shadow-lg text-black"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-white rounded-full p-3 shadow-lg text-black"
                 >
-                  <ChevronRight className="w-6 h-6" />
+                  <ChevronRight className="w-5 h-5" />
                 </button>
 
                 {/* Navigation Dots */}
@@ -605,20 +595,19 @@ export default function Home() {
       </div>
 
       {/* Features Section */}
-      <section id="product" className="py-16 my-8 px-4">
+      <section id="product" className="py-12 md:py-16 my-4 md:my-8 px-3 md:px-4">
         <div className="max-w-[1400px] mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="flex items-center justify-center gap-8"
+            className="flex items-start justify-start gap-4 md:gap-8 mb-8"
           >
-            <div className="h-[2px] w-[200px] bg-gradient-to-r from-transparent to-gray-300" />
-            <h2 className="text-2xl font-bold text-black whitespace-nowrap">
+            <h2 className="text-xl md:text-2xl font-bold text-black">
               Irrefutable Technology
             </h2>
-            <div className="h-[2px] w-[200px] bg-gradient-to-l from-transparent to-gray-300" />
+            <div className="h-[2px] w-[100px] md:w-[200px] bg-gradient-to-l from-transparent to-gray-300 mt-4" />
           </motion.div>
 
           <div className="flex flex-col md:flex-row gap-8 mt-12">
@@ -768,7 +757,6 @@ export default function Home() {
 
         {/* Main Content Area */}
         <div className="flex min-h-[400px] sm:min-h-[600px] gap-4">
-          {/* Center Content - Family Network Graph */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -780,13 +768,17 @@ export default function Home() {
             }}
             className="flex-1 w-full max-w-[1400px] mx-auto p-2 sm:p-4"
           >
-            <div className="relative w-full">
-              <img
-                src="/home/TreeBanner.png"
-                alt="Family network visualization"
-                className="w-full h-auto object-contain rounded-lg"
+            <div className="relative w-full h-[300px] sm:h-[500px] flex items-center justify-center">
+              <video
+                src="/home/ShowCaseTree.mp4"
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full h-full object-cover rounded-lg"
                 style={{
                   boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)",
+                  maxHeight: "500px",
                 }}
               />
             </div>
@@ -794,8 +786,8 @@ export default function Home() {
         </div>
 
         {/* Footer Categories */}
-        <div className="mt-8">
-          <div className="flex justify-between items-center max-w-[800px] mx-auto text-black relative">
+        <div className="mt-6 md:mt-8">
+          <div className="flex flex-wrap justify-between items-center max-w-[800px] mx-auto text-black relative px-3">
             {[
               "Valut",
               "Data Privacy & Control",
@@ -804,19 +796,19 @@ export default function Home() {
             ].map((tab) => (
               <div
                 key={tab}
-                className="text-center cursor-pointer relative"
+                className="text-center cursor-pointer relative w-[48%] sm:w-auto mb-4 sm:mb-0"
                 onClick={() => setActiveTab(tab)}
               >
-                <h3 className="font-semibold">{tab}</h3>
+                <h3 className="font-semibold text-sm sm:text-base">{tab}</h3>
                 {activeTab === tab && (
-                  <div className="absolute bottom-[-8px] left-0 w-full h-[2px] bg-black " />
+                  <div className="absolute bottom-[-4px] left-0 w-full h-[2px] bg-black" />
                 )}
               </div>
             ))}
-            <div className="absolute bottom-[-8px] left-0 w-full h-[2px] bg-gray-300 opacity-30" />
+            <div className="absolute bottom-[-4px] left-0 w-full h-[2px] bg-gray-300 opacity-30" />
           </div>
 
-          <p className="text-gray-500 text-sm text-left mt-8 max-w-[800px] mx-auto">
+          <p className="text-gray-500 text-sm text-left mt-6 md:mt-8 max-w-[800px] mx-auto px-3">
             {tabContent[activeTab as keyof typeof tabContent]?.text}
           </p>
 
@@ -978,21 +970,22 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="articles" className="w-full py-24 px-4">
+      {/* Articles Section - Mobile Optimization */}
+      <section id="articles" className="w-full py-16 md:py-24 px-3 md:px-4">
         <div className="max-w-[1400px] mx-auto">
-          {/* Header - Now outside the cards */}
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-black mb-4">
+          {/* Header */}
+          <div className="text-left mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-black mb-3">
               Stay up to date
             </h2>
-            <p className="text-gray-500">The Future depends on the past</p>
+            <p className="text-gray-500 text-sm md:text-base">The Future depends on the past</p>
           </div>
 
           {/* Articles Grid - Images Only */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
             {/* Article 1 */}
-            <div className="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 transition-all hover:shadow-lg">
-              <div className="aspect-[4/3] overflow-hidden rounded-xl">
+            <div className="group relative overflow-hidden rounded-xl md:rounded-2xl border border-gray-200 bg-white p-1 transition-all hover:shadow-lg">
+              <div className="aspect-[4/3] overflow-hidden rounded-lg md:rounded-xl">
                 <img
                   src="/home/WomenSave.png"
                   alt="Memories That Last for Generations"
@@ -1000,31 +993,21 @@ export default function Home() {
                 />
               </div>
             </div>
-
-            {/* Article 2 */}
-            {/* <div className="group relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-1 transition-all hover:shadow-lg">
-              <div className="aspect-[4/3] overflow-hidden rounded-xl">
-                <img 
-                  src="/home/WomenSimple.png" 
-                  alt="Preserve Your Legacy Forever" 
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
-            </div> */}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-6">
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mt-4 md:mt-6">
             {/* Text for Article 1 */}
-            <div className="p-4">
-              <h3 className="text-xl font-semibold text-black mb-3">
+            <div className="p-3 md:p-4">
+              <h3 className="text-lg md:text-xl font-semibold text-black mb-2 md:mb-3">
                 Memories That Last for Generations
               </h3>
-              <p className="text-gray-600">
+              <p className="text-gray-600 text-sm md:text-base mb-4">
                 Secure your cherished moments on the blockchain for future
                 generations to cherish.
               </p>
               <Link
                 href="/memoriesThatLastForGenerations"
-                className="text-sm max-w-[145px] mt-4 font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+                className="text-sm max-w-[145px] font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
                 style={{
                   background: "linear-gradient(to right, #666666, #000000)",
                   border: "1px solid rgba(0,0,0,0.1)", 
@@ -1039,69 +1022,35 @@ export default function Home() {
                 }}
               >
                 <span>Read More</span>
-                <ArrowRight className="h-4 w-4 transition-all duration-300" />
+                <ArrowRight className="h-3 w-3 md:h-4 md:w-4 transition-all duration-300" />
               </Link>
             </div>
-
-            {/* <div className="p-4">
-              <h3 className="text-xl font-semibold text-black mb-3">
-                Preserve Your Legacy Forever
-              </h3>
-              <p className="text-gray-600">
-                Invite your loved ones to collaborate and create a family tree that connects the past to the present.
-              </p>
-
-              <button
-              className="text-sm mt-4 font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
-              style={{
-                background: 'linear-gradient(to right, #666666, #000000)',
-                border: '1px solid rgba(0,0,0,0.1)',
-                backgroundSize: '200% 100%',
-                backgroundPosition: '0 0',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundPosition = '100% 0';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundPosition = '0 0';
-              }}
-            >
-              Read More
-              <ArrowRight className="h-4 w-4 transition-all duration-300" />
-            </button>
-
-            
-            </div> */}
           </div>
-
-          {/* Explore More Button */}
-          {/* <div className="flex justify-center mt-12">
-            <button
-              className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-6 py-3 rounded-[8px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
-              style={{
-                background: 'linear-gradient(to right, #1800FF, #B8B1FF)',
-                border: '1px solid rgba(0,0,0,0.1)',
-                backgroundSize: '120% 100%',
-                backgroundPosition: '0 0',
-                transition: 'all 0.3s ease-out',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.opacity = '0.9';
-                e.currentTarget.style.transform = 'scale(1.02)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.opacity = '1';
-                e.currentTarget.style.transform = 'scale(1)';
-              }}
-            >
-              Explore More
-              <ArrowRight className="h-4 w-4 transition-all duration-300" />
-            </button>
-          </div> */}
         </div>
       </section>
 
-      <FooterWrapper />
+      {/* Footer - Mobile Optimization */}
+      <footer className="max-w-[900px] mx-auto px-3 md:px-4 py-8 md:py-12 mt-8 md:mt-12">
+        <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl md:rounded-2xl p-6 md:p-8 text-white">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4 md:gap-6">
+            <div className="text-center md:text-left">
+              <h3 className="text-xl md:text-2xl font-bold mb-2">
+                Radically Simplify Your Family History
+              </h3>
+              <p className="text-blue-100 text-sm md:text-base">
+                Preserve your family's memories for generations to come.
+              </p>
+            </div>
+            <Dialog open={isOpen} onOpenChange={setIsOpen}>
+              <DialogTrigger asChild>
+                <button className="w-full md:w-auto bg-white text-blue-600 px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-semibold hover:bg-blue-50 transition-colors text-sm md:text-base">
+                  Get Started
+                </button>
+              </DialogTrigger>
+            </Dialog>
+          </div>
+        </div>
+      </footer>
 
       {/* <section id="getstarted">
         <GetStarted />
