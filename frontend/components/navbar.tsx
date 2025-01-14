@@ -29,14 +29,14 @@ const routes: Route[] = [
     href: "#product",
     label: "Resources",
   },
-  {
-    href: "#reason", 
-    label: "X(Twitter)",
-  },
-  {
-    href: "#pricing",
-    label: "Dashboard",
-  },
+  // {
+  //   href: "#reason", 
+  //   label: "X(Twitter)",
+  // },
+  // {
+  //   href: "#pricing",
+  //   label: "Dashboard",
+  // },
 ].map((route: Route) => ({
   ...route,
   icon: route.icon || undefined
