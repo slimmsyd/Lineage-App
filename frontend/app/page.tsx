@@ -764,7 +764,7 @@ export default function Home() {
           >
             <div className="relative w-full h-[300px] sm:h-[500px] flex items-center justify-center">
               <video
-                src="/home/ShowCaseTree.mp4"
+                src="../home/ShowCaseTree.mp4"
                 autoPlay
                 muted
                 loop
