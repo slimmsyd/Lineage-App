@@ -175,9 +175,9 @@ export default function Home() {
 
   return (
     <>
-      <div className="flex flex-col items-center justify-center">
+      <div className="flex flex-col items-center justify-center overflow-x-hidden">
         {/* Hero Section */}
-        <section className="relative w-full py-8 md:py-24 lg:py-32 xl:py-20 h-full">
+        <section className="relative w-full py-8 md:py-24 lg:py-32 xl:py-20 h-full overflow-x-hidden">
           {/* Hero Banner Image - Visible on all devices */}
           <div className="w-full h-[150px] sm:h-[200px] md:h-[300px] relative mb-6 md:mb-8 overflow-hidden">
             <Image
@@ -221,8 +221,8 @@ export default function Home() {
             />
           </div> */}
 
-          <div className="relative z-10 flex flex-col items-start space-y-4 max-w-[1400px] mx-auto px-4">
-            <div className="flex flex-col items-start space-y-4 max-w-[950px] mx-auto px-2 sm:px-4">
+          <div className="relative z-10 flex flex-col items-start space-y-4 w-full max-w-[1400px] mx-auto px-4">
+            <div className="flex flex-col items-start space-y-4 w-full max-w-[950px] mx-auto px-2 sm:px-4">
               <span
                 style={{
                   background: "linear-gradient(to left, #FFFFFF, #F8F7FF)",
@@ -425,12 +425,12 @@ export default function Home() {
           </div>
         </section>
 
-        <hr className="w-[850px] mx-auto border-t border-gray-200 my-8" />
+        <hr className="w-full max-w-[850px] mx-auto border-t border-gray-200 my-8" />
 
-        <section className="w-full bg-white py-24">
+        <section className="w-full bg-white py-24 overflow-x-hidden">
           <div className="max-w-[1400px] mx-auto px-4">
             {/* Header and Features Section */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-[10px] mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-[10px] mb-8 w-full">
               {/* Header Section - Takes 1 column */}
               <div className="flex flex-col justify-center">
                 <span className="bg-[#8B5CF6] bg-opacity-20 text-[#8B5CF6] px-4 py-1 rounded-full text-sm font-medium inline-block w-fit">
@@ -443,8 +443,8 @@ export default function Home() {
               </div>
 
               {/* Mobile Slider (visible only on mobile) */}
-              <div className="md:hidden col-span-2 relative mt-6">
-                <div className={`${slides[activeSlide].bgColor} p-6 rounded-2xl`}>
+              <div className="md:hidden col-span-2 relative mt-6 w-full">
+                <div className={`${slides[activeSlide].bgColor} p-6 rounded-2xl w-full`}>
                   <div className="flex flex-col items-center">
                     <div className="max-w-md mb-6 text-center px-2">
                       <h3 className="text-2xl font-bold text-black mb-3">{slides[activeSlide].title}</h3>
@@ -595,7 +595,7 @@ export default function Home() {
       </div>
 
       {/* Features Section */}
-      <section id="product" className="py-12 md:py-16 my-4 md:my-8 px-3 md:px-4">
+      <section id="product" className="w-full py-12 md:py-16 my-4 md:my-8 px-3 md:px-4 overflow-x-hidden">
         <div className="max-w-[1400px] mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -610,7 +610,7 @@ export default function Home() {
             <div className="h-[2px] w-[100px] md:w-[200px] bg-gradient-to-l from-transparent to-gray-300 mt-4" />
           </motion.div>
 
-          <div className="flex flex-col md:flex-row gap-8 mt-12">
+          <div className="flex flex-col md:flex-row gap-8 mt-12 w-full">
             {/* Left Side - Image Container */}
             <motion.div
               initial={{ opacity: 0, x: -30 }}
@@ -756,7 +756,7 @@ export default function Home() {
         </motion.div>
 
         {/* Main Content Area */}
-        <div className="flex min-h-[400px] sm:min-h-[600px] gap-4">
+        <div className="flex min-h-[400px] sm:min-h-[600px] gap-4 w-full">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -786,8 +786,8 @@ export default function Home() {
         </div>
 
         {/* Footer Categories */}
-        <div className="mt-6 md:mt-8">
-          <div className="flex flex-wrap justify-between items-center max-w-[800px] mx-auto text-black relative px-3">
+        <div className="mt-6 md:mt-8 w-full overflow-x-hidden">
+          <div className="flex flex-wrap justify-between items-center w-full max-w-[800px] mx-auto text-black relative px-3">
             {[
               "Valut",
               "Data Privacy & Control",
@@ -796,10 +796,10 @@ export default function Home() {
             ].map((tab) => (
               <div
                 key={tab}
-                className="text-center cursor-pointer relative w-[48%] sm:w-auto mb-4 sm:mb-0"
+                className="text-center cursor-pointer relative w-[48%] sm:w-auto mb-4 sm:mb-0 px-2"
                 onClick={() => setActiveTab(tab)}
               >
-                <h3 className="font-semibold text-sm sm:text-base">{tab}</h3>
+                <h3 className="font-semibold text-sm sm:text-base truncate">{tab}</h3>
                 {activeTab === tab && (
                   <div className="absolute bottom-[-4px] left-0 w-full h-[2px] bg-black" />
                 )}
@@ -971,7 +971,7 @@ export default function Home() {
       </section>
 
       {/* Articles Section - Mobile Optimization */}
-      <section id="articles" className="w-full py-16 md:py-24 px-3 md:px-4">
+      <section id="articles" className="w-full py-16 md:py-24 px-3 md:px-4 overflow-x-hidden">
         <div className="max-w-[1400px] mx-auto">
           {/* Header */}
           <div className="text-left mb-12">
