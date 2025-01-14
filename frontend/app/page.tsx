@@ -1030,7 +1030,7 @@ export default function Home() {
       </section>
 
       {/* Footer - Mobile Optimization */}
-      <footer className="max-w-[900px] mx-auto px-3 md:px-4 py-8 md:py-12 mt-8 md:mt-12">
+      {/* <footer className="max-w-[900px] mx-auto px-3 md:px-4 py-8 md:py-12 mt-8 md:mt-12">
         <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl md:rounded-2xl p-6 md:p-8 text-white">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 md:gap-6">
             <div className="text-center md:text-left">
@@ -1050,7 +1050,9 @@ export default function Home() {
             </Dialog>
           </div>
         </div>
-      </footer>
+      </footer> */}
+
+      <FooterWrapper />
 
       {/* <section id="getstarted">
         <GetStarted />
