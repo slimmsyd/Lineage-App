@@ -764,7 +764,7 @@ export default function Home() {
           >
             <div className="relative w-full h-[300px] sm:h-[500px] flex items-center justify-center">
               <video
-                src="../home/ShowCaseTree.mp4"
+                src="/home/ShowCaseTree.mp4"
                 autoPlay
                 muted
                 loop
@@ -777,12 +777,8 @@ export default function Home() {
                 }}
                 onError={(e) => {
                   console.error("Video failed to load:", e);
-                  // You can set a state here to show a fallback image if needed
                 }}
-              >
-                <source src="/home/ShowCaseTree.mp4" type="video/mp4" />
-                Your browser does not support the video tag.
-              </video>
+              />
               {/* Optional loading state */}
               <div className="absolute inset-0 bg-gray-100 animate-pulse rounded-lg" 
                    style={{ display: "none" }} // Show this when video is loading
