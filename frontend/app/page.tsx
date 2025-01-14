@@ -764,7 +764,6 @@ export default function Home() {
           >
             <div className="relative w-full h-[300px] sm:h-[500px] flex items-center justify-center">
               <video
-                src="/home/ShowCaseTree.mp4"
                 autoPlay
                 muted
                 loop
@@ -777,12 +776,24 @@ export default function Home() {
                 }}
                 onError={(e) => {
                   console.error("Video failed to load:", e);
+                  const target = e.target as HTMLVideoElement;
+                  target.style.display = 'none';
+                  const fallback = document.getElementById('video-fallback');
+                  if (fallback) fallback.style.display = 'flex';
                 }}
-              />
-              {/* Optional loading state */}
-              <div className="absolute inset-0 bg-gray-100 animate-pulse rounded-lg" 
-                   style={{ display: "none" }} // Show this when video is loading
-              />
+              >
+                <source src="/home/ShowCaseTree.mp4" type="video/mp4" />
+                Your browser does not support the video tag.
+              </video>
+              {/* Fallback content */}
+              <div 
+                id="video-fallback"
+                className="absolute inset-0 bg-gray-100 rounded-lg flex flex-col items-center justify-center"
+                style={{ display: "none" }}
+              >
+                <p className="text-gray-600 mb-2">Video preview unavailable</p>
+                <p className="text-sm text-gray-500">Please check your internet connection</p>
+              </div>
             </div>
           </motion.div>
         </div>

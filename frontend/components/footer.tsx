@@ -44,21 +44,21 @@ export default function Footer() {
             <h3 className="text-white font-semibold mb-4 sm:mb-6">Resources</h3>
             <ul className="space-y-4">
               <li>
-                <a
+                {/* <a
                   href="/examples"
                   className="hover:text-white transition-colors"
                 >
                   Examples
-                </a>
+                </a> */}
               </li>
               <li>
-                <a
+                {/* <a
                   href="#pricing"
                   onClick={(e) => handleScroll(e, "#pricing")}
                   className="hover:text-white transition-colors"
                 >
                   Pricing
-                </a>
+                </a> */}
               </li>
               <li>
                 <a
