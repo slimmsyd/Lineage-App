@@ -242,10 +242,10 @@ useEffect(() => {
           <div className="mb-8">
             <div className="h-12 w-12 bg-white rounded-full flex items-center justify-center mb-6 border border-gray-200">
               <Image
-                src="/assets/HomeLogo.png"
+                src="/assets/KinnectLogo.png"
                 alt="Logo"
-                width={32}
-                height={32}
+                width={68}
+                height={68}
                 className="object-contain"
               />
             </div>

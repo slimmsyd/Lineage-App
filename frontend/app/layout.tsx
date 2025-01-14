@@ -11,8 +11,8 @@ import SessionWrapper from '@/app/ProvidersWrapper';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Linage Platform ',
-  description: `Linage is a platform that allows you to create a family tree and share it with your loved ones.`,
+  title: 'Kinnected',
+  description: `Kinnected is a platform that allows you to create a family tree and share it with your loved ones.`,
 };
 
 export default function RootLayout({

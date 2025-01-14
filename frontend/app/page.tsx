@@ -256,22 +256,19 @@ export default function Home() {
                 <Dialog open={isOpen} onOpenChange={setIsOpen}>
                   <DialogTrigger asChild>
                     <button
-                      className="text-sm font-medium text-white transition-all duration-300 flex items-center justify-center gap-2 px-6 py-3 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3 w-full sm:w-auto"
+                      className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
                       style={{
-                        background: "linear-gradient(to right, #666666, #000000)",
-                        border: "1px solid rgba(0,0,0,0.1)",
-                        backgroundSize: "200% 100%",
-                        backgroundPosition: "0 0",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundPosition = "100% 0";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundPosition = "0 0";
+                        background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                        boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
                       }}
                     >
-                      Join The Beta Waitlist
-                      <ArrowRight className="h-4 w-4 transition-all duration-300" />
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                      <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                        Join The Beta Waitlist
+                      </span>
+                      <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
                     </button>
                   </DialogTrigger>
                   <DialogContent className="sm:max-w-[425px]">
@@ -339,22 +336,19 @@ export default function Home() {
 
                       <button
                         type="submit"
-                        className="w-full text-sm font-medium text-white transition-all duration-300 flex items-center justify-center gap-2 px-4 py-3 rounded-lg hover:shadow-lg transform hover:scale-[1.02]"
+                        className="w-full text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
                         style={{
-                          background: "linear-gradient(to right, #666666, #000000)",
-                          border: "1px solid rgba(0,0,0,0.1)",
-                          backgroundSize: "200% 100%",
-                          backgroundPosition: "0 0",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundPosition = "100% 0";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundPosition = "0 0";
+                          background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                          boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                          border: '1px solid rgba(255, 255, 255, 0.08)',
                         }}
                       >
-                        Join Waitlist
-                        <ArrowRight className="h-4 w-4 transition-all duration-300" />
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                        <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                          Join Waitlist
+                        </span>
+                        <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
                       </button>
                     </form>
                   </DialogContent>
@@ -814,22 +808,20 @@ export default function Home() {
 
           <div className="flex justify-start mt-8 max-w-[800px] mx-auto">
             <button
-              className="text-sm font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+              onClick={() => setIsOpen(true)}
+              className="text-sm font-medium text-white transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
               style={{
-                background: "linear-gradient(to right, #666666, #000000)",
-                border: "1px solid rgba(0,0,0,0.1)",
-                backgroundSize: "200% 100%",
-                backgroundPosition: "0 0",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundPosition = "100% 0";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundPosition = "0 0";
+                background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
               }}
             >
-              Get Started
-              <ArrowRight className="h-4 w-4 transition-all duration-300" />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+              <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+              <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                Get Started
+              </span>
+              <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
             </button>
           </div>
 
@@ -916,22 +908,19 @@ export default function Home() {
 
                       <button
                         type="submit"
-                        className="w-full text-sm font-medium text-white transition-all duration-300 flex items-center justify-center gap-2 px-4 py-3 rounded-lg hover:shadow-lg transform hover:scale-[1.02]"
+                        className="w-full text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
                         style={{
-                          background: "linear-gradient(to right, #666666, #000000)",
-                          border: "1px solid rgba(0,0,0,0.1)",
-                          backgroundSize: "200% 100%",
-                          backgroundPosition: "0 0",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundPosition = "100% 0";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundPosition = "0 0";
+                          background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                          boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                          border: '1px solid rgba(255, 255, 255, 0.08)',
                         }}
                       >
-                        Join Waitlist
-                        <ArrowRight className="h-4 w-4 transition-all duration-300" />
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                        <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                          Join Waitlist
+                        </span>
+                        <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
                       </button>
                     </form>
                   </DialogContent>
@@ -1007,22 +996,19 @@ export default function Home() {
               </p>
               <Link
                 href="/memoriesThatLastForGenerations"
-                className="text-sm max-w-[145px] font-medium text-white transition-all duration-300 flex items-center gap-2 px-4 py-2 rounded-[7px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-3"
+                className="text-sm max-w-[145px] font-medium text-white transition-all duration-500 flex items-center gap-2 px-4 py-2 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
                 style={{
-                  background: "linear-gradient(to right, #666666, #000000)",
-                  border: "1px solid rgba(0,0,0,0.1)", 
-                  backgroundSize: "200% 100%",
-                  backgroundPosition: "0 0",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundPosition = "100% 0";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundPosition = "0 0";
+                  background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                  boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
                 }}
               >
-                <span>Read More</span>
-                <ArrowRight className="h-3 w-3 md:h-4 md:w-4 transition-all duration-300" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                  Read More
+                </span>
+                <ArrowRight className="h-3 w-3 md:h-4 md:w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
               </Link>
             </div>
           </div>
