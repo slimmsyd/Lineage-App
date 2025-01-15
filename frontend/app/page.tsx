@@ -773,7 +773,7 @@ export default function Home() {
                   if (fallback) fallback.style.display = 'flex';
                 }}
               >
-                <source src="/home/ShowCaseTree.mp4" type="video/mp4" />
+                <source src="https://teal-artistic-bonobo-612.mypinata.cloud/files/bafybeida4so6z2ubgittevewjq7jo4wtfzfhcmhcumnp5ryxcgqrbraj4y?X-Algorithm=PINATA1&X-Date=1736976729&X-Expires=30&X-Method=GET&X-Signature=014ca16c55f1a446f5839394aabc3179861935f2068ace4009727a0c450c013f" type="video/mp4" />
                 Your browser does not support the video tag.
               </video>
               {/* Fallback content */}
