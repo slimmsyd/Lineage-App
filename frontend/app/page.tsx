@@ -86,15 +86,6 @@ export default function Home() {
     setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length);
   };
 
-  useEffect(() => 
-
-{
-
-  console.log("Logging the FormData", formData)
-
-}
-
-,[formData])
 
   useEffect(() => {
     const lenis = new Lenis({

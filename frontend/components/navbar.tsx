@@ -123,13 +123,13 @@ export default function Navbar() {
   return (
     <header className={cn(
       "sticky top-0 z-50 w-full transition-all duration-300 ease-in-out",
-      isScrolled && "bg-white shadow-[0px_4px_20px_rgba(0,0,0,0.1)]"
+      isScrolled && "bg-white shadow-[0px_4px_20px_rgba(0,0,0,0.1)] "
     )}>
       <div className="flex h-16 items-center w-full md:px-[52px] px-8">
         <div className="mr-8 inline-flex items-center gap-2">
           <Link href="/" className="flex text-black items-center space-x-2">
             <Image src="/assets/KinnectLogo.png" alt="Product" width={68} height={68} />
-            <span className="font-bold hidden md:inline">Kinnected</span>
+            <span className="font-bold hidden md:inline !text-[12px]">Kinnected</span>
           </Link>
         </div>
 
@@ -151,7 +151,7 @@ export default function Navbar() {
                   <a onClick={(e) => handleScroll(e, route.href)}>
                     <NavigationMenuLink
                       className={cn(
-                        "group cursor-pointer inline-flex h-9 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white hover:text-black focus:bg-white focus:text-black focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-white/50 data-[state=open]:bg-white/50",
+                        " !text-[12px] group cursor-pointer inline-flex h-9 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white hover:text-black focus:bg-white focus:text-black focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-white/50 data-[state=open]:bg-white/50",
                         pathname === route.href && "bg-white/50 text-black"
                       )}
                     >
@@ -207,7 +207,9 @@ export default function Navbar() {
                       >
                         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
                         <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                        <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                        <span className="
+                        !text-[12px]
+                        relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
                           Sign up for beta
                         </span>
                         <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
@@ -327,7 +329,9 @@ export default function Navbar() {
               >
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                <span className="
+                !text-[12px]
+                relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
                   Sign up for beta
                 </span>
                 <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
