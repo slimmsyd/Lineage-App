@@ -119,7 +119,6 @@ export default function Dashboard() {
       const data = await response.json();
 
       if (data.success) {
-        console.log("User details:", data);
         setUserDetails(data);
       } else {
         // If current user endpoint fails, fallback to email endpoint

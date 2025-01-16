@@ -28,7 +28,7 @@ import {
 import { Plus } from "lucide-react";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { RightDashboardProps } from '@/types/user';
-
+import { InviteMemberDialog } from './InviteMemberDialog';
 
 interface Workspace {
   workspaceId: {
@@ -92,7 +92,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     try {
       const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(session?.user?.email || '')}`);
       const data = await response.json();
-      
+
+      console.log("loggin the session email", session?.user?.email);
 
       console.log("Fetching workspaces hereeee", data);
       if (data.success) {
@@ -333,15 +334,19 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
               <div className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
               Family Members
             </CardTitle>
-            <Button 
-              size="sm" 
-              variant="ghost"
-              onClick={onInvite}
-              className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
-            >
-              <Plus size={14} className="mr-1" />
-              Invite
-            </Button>
+            <InviteMemberDialog
+              workspaceId={workspaces[0]?.workspaceId._id}
+              triggerButton={
+                <Button 
+                  size="sm" 
+                  variant="ghost"
+                  className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
+                >
+                  <Plus size={14} className="mr-1" />
+                  Invite
+                </Button>
+              }
+            />
           </div>
         </CardHeader>
         <CardContent className="px-3 pb-3">

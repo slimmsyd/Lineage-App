@@ -9,12 +9,15 @@ export async function GET(req: NextRequest) {
     
     // For now, using hardcoded email. Later this should use session/auth
     const email = req.nextUrl.searchParams.get('email');
+
+    console.log("loggin the email", email);
     const user = await User.findOne({ email: email })
       .populate({
         path: 'workspaces.workspaceId',
         model: Workspace,
         select: 'name'
       });
+      console.log("loggin the user", user);
 
     if (!user) {
       return NextResponse.json(

@@ -3,59 +3,87 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, Mail } from "lucide-react";
+import { Eye, EyeOff, Mail, User } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useSession } from "next-auth/react";
 import { UserDetails } from "@/types/user";
 
+interface InvitationData {
+  email: string;
+  workspace: {
+    id: string;
+    name: string;
+  };
+  inviter: {
+    name: string;
+    email: string;
+  };
+}
 
 export default function SignUpPage() {
-  
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: session } = useSession();
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [activeTab, setActiveTab] = useState<'signup' | 'login'>('signup');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [invitation, setInvitation] = useState<InvitationData | null>(null);
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: ''
+  });
 
+  // Fetch invitation data if token exists
+  useEffect(() => {
+    const invitationToken = searchParams.get('invitation');
+    if (invitationToken) {
+      fetchInvitationData(invitationToken);
+    }
+  }, [searchParams]);
 
-//If user session is ture, then we fetch the useDetials form database
-useEffect(() => {
-  if (session) {
-    console.log("Fetching user details allalalal");
-    fetchUserDetails();
-  }
-}, [session]);
+  const fetchInvitationData = async (token: string) => {
+    try {
+      const response = await fetch(`/api/invitations/validate/${token}`);
+      const data = await response.json();
+      if (data.success) {
+        setInvitation(data.invitation);
+        setFormData(prev => ({ ...prev, email: data.invitation.email }));
+      }
+    } catch (error) {
+      console.error('Error fetching invitation:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (session) {
+      console.log("Fetching user details");
+      fetchUserDetails();
+    }
+  }, [session]);
 
   const fetchUserDetails = async () => {
-
     setIsLoading(true);
     try {
       const email = session?.user?.email;
-      console.log("Logging the email in the fetchUserDetails function:", email);
       if (!email) {
         console.log("No email found in session");
         return;
       }
-      const response = await fetch(
-        `/api/users/email/${encodeURIComponent(email)}`
-      );
+      const response = await fetch(`/api/users/email/${encodeURIComponent(email)}`);
       const data = await response.json();
 
-      console.log("User details:", data);
-
       if (data.success) {
-        console.log("User details:", data);
         setUserDetails(data);
       } else {
-        console.error("Failed to fetch user:", data.error);
         setUserDetails({
           exists: false,
           user: {
@@ -76,80 +104,69 @@ useEffect(() => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Form submitted', { email, password, activeTab });
-    setError("");
     setIsLoading(true);
+    setError("");
 
     try {
-      if (activeTab === 'signup') {
-        // Manual signup
-        console.log('Attempting signup...');
-        const response = await fetch('/api/auth/signup', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email,
-            name: email.split('@')[0], // Use email prefix as initial name
-            password,
-          }),
-        });
-
-        const data = await response.json();
-        console.log('Signup response:', data);
-
-        if (!data.success) {
-          throw new Error(data.message || 'Failed to create account');
-        }
-
-        // After successful signup, sign in with credentials
-        console.log('Signing in after signup...');
-        const signInResult = await signIn('credentials', {
-          redirect: false,
-          email,
-          password,
-        });
-
-        console.log('Sign in result:', signInResult);
-
-        if (signInResult?.error) {
-          throw new Error(signInResult.error);
-        }
-
-        setIsRedirecting(true);
-        
-        // Store the destination in localStorage before refresh
-        localStorage.setItem('postSignupRedirect', '/role-selection');
-        
-        // Force a page refresh to establish the session
-        window.location.href = '/signup';
-      } else {
-        // Login with credentials
-        console.log('Attempting login...');
-        const signInResult = await signIn('credentials', {
-          redirect: false,
-          email,
-          password,
-        });
-
-        console.log('Login result:', signInResult);
-
-        if (signInResult?.error) {
-          throw new Error(signInResult.error);
-        }
-
-        setIsRedirecting(true);
-        // Store the destination in localStorage before refresh
-        localStorage.setItem('postSignupRedirect', '/role-selection');
-        
-        // Force a page refresh to establish the session
-        window.location.href = '/signup';
+      // Validate passwords match
+      if (formData.password !== formData.confirmPassword) {
+        setError("Passwords do not match");
+        setIsLoading(false);
+        return;
       }
-    } catch (err: any) {
-      console.error('Error in form submission:', err);
-      setError(err.message || 'An error occurred');
-      setIsRedirecting(false);
+
+      // Create user account
+      const signupResponse = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password
+        })
+      });
+
+      const signupData = await signupResponse.json();
+
+      if (!signupData.success) {
+        setError(signupData.error || 'Failed to create account');
+        setIsLoading(false);
+        return;
+      }
+
+      // If there's an invitation, accept it
+      if (invitation) {
+        const token = searchParams.get('invitation');
+        const acceptResponse = await fetch(`/api/invitations/accept/${token}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: signupData.user.id })
+        });
+
+        const acceptData = await acceptResponse.json();
+        if (!acceptData.success) {
+          console.error('Failed to accept invitation:', acceptData.error);
+        }
+      }
+
+      // Sign in the user
+      const result = await signIn('credentials', {
+        email: formData.email,
+        password: formData.password,
+        redirect: false
+      });
+
+      if (result?.error) {
+        setError(result.error);
+        setIsLoading(false);
+        return;
+      }
+
+      // Redirect to dashboard
+      router.push('/app/dashboard');
+
+    } catch (error: any) {
+      setError(error.message || 'An error occurred during signup');
     } finally {
       setIsLoading(false);
     }
@@ -180,48 +197,6 @@ useEffect(() => {
       setIsLoading(false);
     }
   };
-
-  useEffect(() => {
-    // Only run role check if we're not already redirecting
-    if (session?.user?.email && !isRedirecting) {
-      console.log("Session detected, checking user role...");
-      const checkUserRole = async () => {
-        try {
-          const response = await fetch(
-            `/api/users/email/${encodeURIComponent(session?.user?.email || '')}`
-          );
-          const data = await response.json();
-
-          const hasValidRole = data.success && 
-            data.user?.familyRole && 
-            data.user.familyRole.trim() !== '' && 
-            data.user.familyRole !== 'pending' &&
-            data.user.familyRole !== 'undefined';
-
-          if (hasValidRole) {
-            router.push('/app/dashboard');
-          } else {
-            router.push('/role-selection');
-          }
-        } catch (error) {
-          console.error('Error checking user role:', error);
-        }
-      };
-
-      checkUserRole();
-    }
-  }, [session, router, isRedirecting]);
-
-  // Add effect to handle post-refresh redirect
-  useEffect(() => {
-    if (session?.user) {
-      const redirectTo = localStorage.getItem('postSignupRedirect');
-      if (redirectTo) {
-        localStorage.removeItem('postSignupRedirect');
-        router.push(redirectTo);
-      }
-    }
-  }, [session, router]);
 
   if (isRedirecting) {
     return (
@@ -275,11 +250,17 @@ useEffect(() => {
             </div>
 
             <h1 className="text-4xl font-bold text-gray-900 mb-2">
-              {activeTab === 'signup' ? 'Create an account' : 'Welcome back'}
+              {activeTab === 'signup' 
+                ? (invitation 
+                    ? `Join ${invitation.workspace.name}`
+                    : 'Create an account')
+                : 'Welcome back'}
             </h1>
             <p className="text-gray-500">
               {activeTab === 'signup'
-                ? 'Start preserving your family history today!'
+                ? (invitation 
+                    ? `Invited by ${invitation.inviter.name}`
+                    : 'Start preserving your family history today!')
                 : 'Sign in to continue your journey'}
             </p>
           </div>
@@ -291,27 +272,62 @@ useEffect(() => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
+            {activeTab === 'signup' && (
               <div className="relative">
                 <Input
-                  type="email"
-                  placeholder="Email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  type="text"
+                  placeholder="Full Name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
                   className="bg-white border-gray-200 h-12 pl-4 pr-10 text-gray-900 placeholder:text-gray-400 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent"
                 />
-                <Mail className="absolute right-3 top-3 h-6 w-6 text-gray-400" />
+                <User className="absolute right-3 top-3 h-6 w-6 text-gray-400" />
               </div>
+            )}
+
+            <div className="relative">
+              <Input
+                type="email"
+                placeholder="Email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                required
+                disabled={!!invitation}
+                className="bg-white border-gray-200 h-12 pl-4 pr-10 text-gray-900 placeholder:text-gray-400 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+              />
+              <Mail className="absolute right-3 top-3 h-6 w-6 text-gray-400" />
             </div>
 
-            <div className="space-y-2">
+            <div className="relative">
+              <Input
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                required
+                className="bg-white border-gray-200 h-12 pl-4 pr-10 text-gray-900 placeholder:text-gray-400 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-3 focus:outline-none"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-6 w-6 text-gray-400" />
+                ) : (
+                  <Eye className="h-6 w-6 text-gray-400" />
+                )}
+              </button>
+            </div>
+
+            {activeTab === 'signup' && (
               <div className="relative">
                 <Input
                   type={showPassword ? "text" : "password"}
-                  placeholder="Password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Confirm Password"
+                  value={formData.confirmPassword}
+                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                   required
                   className="bg-white border-gray-200 h-12 pl-4 pr-10 text-gray-900 placeholder:text-gray-400 rounded-xl focus:ring-2 focus:ring-gray-900 focus:border-transparent"
                 />
@@ -327,7 +343,7 @@ useEffect(() => {
                   )}
                 </button>
               </div>
-            </div>
+            )}
 
             {activeTab === 'login' && (
               <div className="flex justify-end">
@@ -339,7 +355,7 @@ useEffect(() => {
 
             <Button
               type="submit"
-              disabled={isLoading || !email || !password}
+              disabled={isLoading || !formData.email || !formData.password || (activeTab === 'signup' && (!formData.name || !formData.confirmPassword))}
               className="w-full bg-gray-900 hover:bg-gray-800 text-white h-12 rounded-xl font-medium transition-all duration-200 border border-gray-900 shadow-[0_2px_8px_rgba(0,0,0,0.08)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
             >
               {isLoading ? (
@@ -351,7 +367,7 @@ useEffect(() => {
                   {activeTab === 'signup' ? 'Signing up...' : 'Logging in...'}
                 </span>
               ) : (
-                activeTab === 'signup' ? 'Sign Up' : 'Log In'
+                activeTab === 'signup' ? (invitation ? 'Create Account & Join' : 'Sign Up') : 'Log In'
               )}
             </Button>
 

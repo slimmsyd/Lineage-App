@@ -60,4 +60,55 @@ export async function GET(
       { status: 500 }
     );
   }
+}
+
+export async function POST(
+  request: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    await dbConnect();
+    const workspaceId = params.id;
+    const { userId, role = 'member' } = await request.json();
+
+    // Find the workspace and update members
+    const workspace = await Workspace.findById(workspaceId);
+    if (!workspace) {
+      return NextResponse.json(
+        { success: false, error: 'Workspace not found' },
+        { status: 404 }
+      );
+    }
+
+    // Add member to workspace
+    workspace.members.push({
+      userId,
+      role,
+      joinedAt: new Date()
+    });
+    await workspace.save();
+
+    // Update user's workspaces array
+    await User.findByIdAndUpdate(userId, {
+      $push: {
+        workspaces: {
+          workspaceId: workspaceId,
+          role: role,
+          joinedAt: new Date()
+        }
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: 'Member added successfully'
+    });
+
+  } catch (error: any) {
+    console.error('Error adding workspace member:', error);
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 500 }
+    );
+  }
 } 
