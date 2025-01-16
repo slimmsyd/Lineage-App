@@ -1,9 +1,19 @@
 {
   "dependencies": {
     "@pinata/sdk": "^2.1.0",
+    "@radix-ui/react-toast": "^1.2.4",
+    "@sendgrid/client": "^8.1.4",
+    "@sendgrid/mail": "^8.1.4",
+    "@types/nodemailer": "^6.4.17",
+    "axios": "^1.7.9",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "mongoose": "^8.9.4"
+    "google-auth-library": "^9.15.0",
+    "mongoose": "^8.9.4",
+    "nodemailer": "^6.9.16",
+    "tailwind-merge": "^2.6.0"
   }
 }

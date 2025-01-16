@@ -8,6 +8,7 @@ import NavWrapper from '@/components/nav-wrapper';
 import FooterWrapper from '@/components/footer-wrapper';
 import { GoogleTagManager } from "@next/third-parties/google";
 import SessionWrapper from '@/app/ProvidersWrapper';
+import { Toaster } from "@/components/ui/toaster"
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
@@ -39,6 +40,7 @@ export default function RootLayout({
            
             </div>
           </ThemeProvider>
+          <Toaster />
           </AuthProvider>
         </SessionWrapper>
       </body>
