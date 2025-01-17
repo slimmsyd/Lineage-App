@@ -74,12 +74,12 @@ export function DashboardSidebar({
         Store
       </Button>
 
-      <nav className="space-y-2 flex-1">
+      <nav className="space-y-2 flex-1 ">
         {navItems.map((item) => (
           <Button
             key={item.id}
             variant="ghost"
-            className={`w-full justify-start gap-2 text-[#3B35C3] ${
+            className={`w-full text-[12px] justify-start gap-2 text-[#3B35C3] ${
               activePage === item.id ? 'bg-[#F0EFFF]' : ''
             } hover:bg-[#F0EFFF] hover:text-[#3B35C3]`}
             onClick={() => handleNavigation(item.id)}
@@ -96,7 +96,7 @@ export function DashboardSidebar({
             <Button
               key={item.id}
               variant="ghost"
-              className={`w-full justify-start gap-2 text-[#3B35C3] ${
+              className={`w-full text-[12px] justify-start gap-2 text-[#3B35C3] ${
                 activePage === item.id ? 'bg-[#F0EFFF]' : ''
               } hover:bg-[#F0EFFF] hover:text-[#3B35C3]`}
               onClick={() => handleNavigation(item.id)}

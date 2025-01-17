@@ -258,7 +258,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
             <CreateWorkspaceDialog 
               onWorkspaceCreated={handleWorkspaceCreated}
               triggerButton={
-                <Button className="w-full bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90">
+                <Button className="w-full bg-[#3B35C3] text-[12px] text-white hover:bg-[#3B35C3]/90">
                   <Plus size={16} className="mr-2" />
                   Create Family Workspace
                 </Button>
@@ -266,7 +266,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
             />
             <Button 
               variant="outline" 
-              className="w-full border-zinc-200 text-white hover:bg-zinc-100 hover:text-zinc-800 transition-colors"
+              className="w-full border-zinc-200  !text-[12px] text-white hover:bg-zinc-100 hover:text-zinc-800 transition-colors"
             >
               Join Existing Workspace
             </Button>
