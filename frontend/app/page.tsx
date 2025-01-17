@@ -773,7 +773,7 @@ export default function Home() {
                   if (fallback) fallback.style.display = 'flex';
                 }}
               >
-                <source src="https://teal-artistic-bonobo-612.mypinata.cloud/files/bafybeida4so6z2ubgittevewjq7jo4wtfzfhcmhcumnp5ryxcgqrbraj4y?X-Algorithm=PINATA1&X-Date=1737074789&X-Expires=30&X-Method=GET&X-Signature=e135f526a38c5c808cf85f10d27eb40067ca465aa778570c26d2a48b95367598" type="video/mp4" />
+                <source src="https://teal-artistic-bonobo-612.mypinata.cloud/files/bafybeida4so6z2ubgittevewjq7jo4wtfzfhcmhcumnp5ryxcgqrbraj4y?X-Algorithm=PINATA1&X-Date=1737075360&X-Expires=30&X-Method=GET&X-Signature=d59989d9b145d460a617e7c963b369bbdda11473fef3a4c9c81147715fd8ef79" type="video/mp4" />
                 Your browser does not support the video tag.
               </video>
               {/* Fallback content */}
