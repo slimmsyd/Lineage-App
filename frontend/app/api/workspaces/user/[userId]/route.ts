@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Workspace from '@/app/api/models/Workspace';
+import User from '@/app/api/models/User';
 import mongoose from 'mongoose';
 
 export async function GET(
@@ -22,9 +23,27 @@ export async function GET(
         { ownerId: userObjectId },
         { 'members.userId': userObjectId }
       ]
-    }).populate('members.userId', 'name email profileImage familyRole');
+    }).populate({
+      path: 'members.userId',
+      model: User,
+      select: 'name email profileImage familyRole _id familyConnections',
+      populate: {
+        path: 'familyConnections.relatedUserId',
+        model: 'User',
+        select: 'name email profileImage'
+      }
+    }).populate({
+      path: 'ownerId',
+      model: User,
+      select: 'name email profileImage familyRole _id familyConnections',
+      populate: {
+        path: 'familyConnections.relatedUserId',
+        model: 'User',
+        select: 'name email profileImage'
+      }
+    });
 
-    console.log('Found workspace:', workspace);
+    console.log('Found workspace:', JSON.stringify(workspace, null, 2));
 
     if (!workspace) {
       return NextResponse.json(

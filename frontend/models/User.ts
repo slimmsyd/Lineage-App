@@ -1,5 +1,25 @@
 import mongoose from 'mongoose';
 
+// Delete any existing model to allow for hot reloading
+delete mongoose.models.User;
+
+const familyConnectionSchema = new mongoose.Schema({
+  relatedUserId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
+  relationship: {
+    type: String,
+    enum: ['parent', 'child', 'sibling', 'spouse', 'grandparent', 'grandchild', 'aunt-uncle', 'niece-nephew', 'cousin'],
+    required: true
+  },
+  confirmed: {
+    type: Boolean,
+    default: false
+  }
+}, { _id: false });
+
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -121,8 +141,59 @@ const userSchema = new mongoose.Schema({
       default: Date.now
     }
   }],
+  familyConnections: [familyConnectionSchema]
 }, {
   timestamps: true
 });
 
-export const User = mongoose.models.User || mongoose.model('User', userSchema); 
+// Add a method to establish family connection
+userSchema.methods.establishFamilyConnection = async function(relatedUserId: string, relationship: string) {
+  // Add the connection to the current user
+  if (!this.familyConnections) {
+    this.familyConnections = [];
+  }
+  
+  this.familyConnections.push({
+    relatedUserId,
+    relationship,
+    confirmed: false
+  });
+  await this.save();
+
+  // Get the inverse relationship
+  const inverseRelationship = getInverseRelationship(relationship);
+  
+  // Add the inverse connection to the related user
+  const relatedUser = await mongoose.model('User').findById(relatedUserId);
+  if (relatedUser) {
+    if (!relatedUser.familyConnections) {
+      relatedUser.familyConnections = [];
+    }
+    
+    relatedUser.familyConnections.push({
+      relatedUserId: this._id,
+      relationship: inverseRelationship,
+      confirmed: false
+    });
+    await relatedUser.save();
+  }
+};
+
+// Helper function to get inverse relationship
+function getInverseRelationship(relationship: string): string {
+  const inverseMap: { [key: string]: string } = {
+    'parent': 'child',
+    'child': 'parent',
+    'sibling': 'sibling',
+    'spouse': 'spouse',
+    'grandparent': 'grandchild',
+    'grandchild': 'grandparent',
+    'aunt-uncle': 'niece-nephew',
+    'niece-nephew': 'aunt-uncle',
+    'cousin': 'cousin'
+  };
+  return inverseMap[relationship] || relationship;
+}
+
+const User = mongoose.model('User', userSchema);
+export default User; 

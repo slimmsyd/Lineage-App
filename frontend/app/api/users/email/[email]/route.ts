@@ -10,7 +10,12 @@ export async function GET(
     await connectToDatabase();
     const email = decodeURIComponent(params.email);
     
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email })
+      .populate({
+        path: 'familyConnections.relatedUserId',
+        model: 'User',
+        select: 'name email profileImage'
+      });
 
     if (!user) {
       return NextResponse.json({

@@ -128,17 +128,23 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         const uniqueMembers = new Map<string, WorkspaceMember>();
         
         // Filter out duplicates and current user
-        data.workspace.members.forEach((member: WorkspaceMember) => {
+        data.workspace.members.forEach((member: any) => {
           if (member.userId !== currentUser?.id) {
-            uniqueMembers.set(member.userId, member);
+            uniqueMembers.set(member.userId._id || member.userId, {
+              userId: member.userId._id || member.userId,
+              name: member.userId.name || member.name,
+              email: member.userId.email || member.email,
+              profileImage: member.userId.profileImage || member.profileImage,
+              role: member.role || 'member',
+              familyRole: member.userId.familyRole,
+              joinedAt: member.joinedAt,
+            });
           }
         });
 
         // Convert Map back to array
         const filteredMembers = Array.from(uniqueMembers.values());
         setWorkspaceMembers(filteredMembers);
-      } else {
-        console.error('Failed to fetch workspace members:', data.error);
       }
     } catch (error) {
       console.error('Error fetching workspace members:', error);
@@ -162,7 +168,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   }, [workspaces, currentUser]);
 
-  const getInitials = (name: string) => {
+  const getInitials = (name: string | undefined) => {
+    if (!name) return '';
     return name
       .split(' ')
       .map(part => part[0])
@@ -177,21 +184,22 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const handleSetRelation = async (memberId: string, relation: string) => {
     try {
-      const response = await fetch(`/api/workspaces/${workspaces[0]?.workspaceId._id}/members/${memberId}/relation`, {
-        method: 'PUT',
+      const response = await fetch(`/api/users/${currentUser?.id}/relationships`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ relationshipType: relation }),
+        body: JSON.stringify({ 
+          relatedUserId: memberId,
+          relationship: relation
+        }),
       });
-
-
 
       const data = await response.json();
       console.log("Response from setting relation:", data);
 
       if (data.success) {
-        // Refresh the workspace members
+        // Refresh the workspace members to show updated relationships
         if (workspaces.length > 0) {
           fetchWorkspaceMembers(workspaces[0].workspaceId._id);
         }
@@ -367,7 +375,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <div className="font-medium text-sm text-white">{member.name}</div>
                     <div className="text-[10px] text-zinc-400 flex items-center gap-1">
                       <span className="w-1 h-1 rounded-full bg-purple-400/50" />
-                      {member.role}
+                      {member.familyRole || member.role}
                     </div>
                   </div>
                 </div>
@@ -379,7 +387,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                       onClick={() => setSelectedMember(member)}
                       className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
                     >
-                      Connect
+                      {member.familyRole ? 'Update' : 'Connect'}
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-xs p-4 bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10 backdrop-blur-sm">

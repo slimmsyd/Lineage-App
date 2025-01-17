@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import Invitation from '@/app/api/models/Invitation';
 import Workspace from '@/app/api/models/Workspace';
-import { User } from '@/models/User';
+import User from '@/app/api/models/User';
 import mongoose from 'mongoose';
 
 export async function POST(

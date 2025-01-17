@@ -16,22 +16,22 @@ interface FamilyRelationshipModel extends Model<IFamilyRelationship> {
 }
 
 const relationshipTypes = [
-  'mother',
-  'father',
-  'son',
-  'daughter',
-  'brother',
-  'sister',
-  'grandfather',
-  'grandmother',
-  'grandson',
-  'granddaughter',
-  'uncle',
-  'aunt',
-  'nephew',
-  'niece',
-  'cousin',
-  'spouse'
+  'mother', 'Mother', 'mom', 'Mom',
+  'father', 'Father', 'dad', 'Dad', 'daddy', 'Daddy',
+  'son', 'Son',
+  'daughter', 'Daughter',
+  'brother', 'Brother', 'bro', 'Bro',
+  'sister', 'Sister', 'sis', 'Sis',
+  'grandfather', 'Grandfather', 'grandpa', 'Grandpa',
+  'grandmother', 'Grandmother', 'grandma', 'Grandma',
+  'grandson', 'Grandson',
+  'granddaughter', 'Granddaughter',
+  'uncle', 'Uncle',
+  'aunt', 'Aunt', 'auntie', 'Auntie',
+  'nephew', 'Nephew',
+  'niece', 'Niece',
+  'cousin', 'Cousin', 'cuz', 'Cuz',
+  'spouse', 'Spouse', 'husband', 'Husband', 'wife', 'Wife'
 ];
 
 const familyRelationshipSchema = new mongoose.Schema({

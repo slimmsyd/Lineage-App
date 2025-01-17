@@ -3,62 +3,45 @@ import dbConnect from '@/lib/dbConnect';
 import Workspace from '@/app/api/models/Workspace';
 import User from '@/app/api/models/User';
 
+interface WorkspaceMember {
+  userId: {
+    name: string;
+    familyConnections?: Array<{
+      relatedUserId: string;
+      relationship: string;
+      confirmed: boolean;
+    }>;
+  };
+}
+
 export async function GET(
   request: Request,
   { params }: { params: { id: string } }
 ) {
   try {
     await dbConnect();
-    const workspaceId = params.id;
 
-    // Find the workspace and populate member details
-    const workspace = await Workspace.findById(workspaceId)
+    const workspace = await Workspace.findById(params.id)
       .populate({
         path: 'members.userId',
-        model: User,
-        select: 'name email profileImage occupation phoneNumber birthDay maritalStatus location bio interests familyRole'
+        model: 'User',
+        select: 'name email profileImage familyRole familyConnections'
       });
 
     if (!workspace) {
-      return NextResponse.json(
-        { success: false, error: 'Workspace not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ success: false, error: 'Workspace not found' }, { status: 404 });
     }
 
-    // Transform the data to a more usable format
-    const members = workspace.members.map((member: any) => ({
-      userId: member.userId._id,
-      role: member.role,
-      joinedAt: member.joinedAt,
-      name: member.userId.name,
-      email: member.userId.email,
-      profileImage: member.userId.profileImage,
-      occupation: member.userId.occupation,
-      phoneNumber: member.userId.phoneNumber,
-      birthDay: member.userId.birthDay,
-      maritalStatus: member.userId.maritalStatus,
-      location: member.userId.location,
-      bio: member.userId.bio,
-      interests: member.userId.interests,
-      familyRole: member.userId.familyRole
-    }));
+    console.log('Workspace members with family connections:', workspace.members.map((m: WorkspaceMember) => ({
+      name: m.userId.name,
+      familyConnections: m.userId.familyConnections
+    })));
 
-    return NextResponse.json({
-      success: true,
-      workspace: {
-        id: workspace._id,
-        name: workspace.name,
-        members
-      }
-    });
+    return NextResponse.json({ success: true, workspace });
 
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching workspace members:', error);
-    return NextResponse.json(
-      { success: false, error: error.message },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: 'Failed to fetch workspace members' }, { status: 500 });
   }
 }
 

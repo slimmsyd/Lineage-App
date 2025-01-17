@@ -9,10 +9,11 @@ interface TreeNode extends SimulationNodeDatum {
   name: string;
   profileImage?: string;
   familyRole?: string;
-  relationships: {
-    type: string;
-    userId: string;
-  }[];
+  relationships: Array<{
+    relatedUserId: string;
+    relationship: string;
+    confirmed: boolean;
+  }>;
 }
 
 interface TreeLink extends d3.SimulationLinkDatum<TreeNode> {
@@ -42,8 +43,6 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           return;
         }
 
-        console.log('Fetching data for user email:', session.user.email);
-
         // First get current user's data
         const userResponse = await fetch(`/api/users/email/${session.user.email}`);
         const userData = await userResponse.json();
@@ -54,14 +53,11 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         }
 
         const currentUser = userData.user;
-        console.log('Current user data:', currentUser);
+        console.log('Current user family connections:', currentUser.familyConnections);
 
         // Fetch workspace data
-        console.log('Fetching workspace for user ID:', currentUser.id);
         const workspaceResponse = await fetch(`/api/workspaces/user/${currentUser.id}`);
         const workspaceData = await workspaceResponse.json();
-
-        console.log('Workspace response:', workspaceData);
 
         if (!workspaceData.success) {
           console.error('Failed to fetch workspace data:', workspaceData.error);
@@ -69,50 +65,104 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         }
 
         const workspace = workspaceData.workspace;
-        console.log('Workspace data:', workspace);
-        console.log('Workspace members:', workspace.members);
-        
+
         // Create nodes from workspace members
         const treeNodes: TreeNode[] = workspace.members.map((member: any) => {
-          console.log('Processing member:', member);
-          return {
-            id: member.userId,
-            name: member.name || 'Unknown Member',
-            profileImage: member.profileImage,
-            familyRole: member.familyRole || 'Member',
-            relationships: member.relationships || [],
+          const userData = typeof member.userId === 'object' ? member.userId : member;
+          
+          console.log('Processing member userData:', userData);
+          
+          // Get all relationships for this member
+          const memberRelationships = userData.familyConnections?.map((conn: any) => ({
+            relatedUserId: conn.relatedUserId._id || conn.relatedUserId,
+            relationship: conn.relationship,
+            confirmed: conn.confirmed
+          })) || [];
+
+          console.log('Member relationships:', memberRelationships);
+
+          // Add relationship with current user if it exists
+          const relationshipToCurrentUser = currentUser.familyConnections?.find(
+            (conn: any) => {
+              const connId = conn.relatedUserId._id || conn.relatedUserId;
+              return connId === userData._id;
+            }
+          );
+
+          console.log('Relationship to current user:', relationshipToCurrentUser);
+
+          if (relationshipToCurrentUser) {
+            memberRelationships.push({
+              relatedUserId: currentUser.id,
+              relationship: relationshipToCurrentUser.relationship,
+              confirmed: relationshipToCurrentUser.confirmed
+            });
+          }
+
+          const node = {
+            id: userData._id,
+            name: userData.name || 'Unknown Member',
+            profileImage: userData.profileImage,
+            familyRole: userData.familyRole || 'Member',
+            relationships: memberRelationships,
             x: 0,
             y: 0
           };
+
+          console.log('Created node:', node);
+          return node;
         });
 
-        console.log('Created tree nodes:', treeNodes);
+        console.log('Final tree nodes:', treeNodes);
 
-        // Create links based on relationships
+        // Add current user to the nodes if not already present
+        if (!treeNodes.find(node => node.id === currentUser.id)) {
+          treeNodes.push({
+            id: currentUser.id,
+            name: currentUser.name,
+            profileImage: currentUser.profileImage,
+            familyRole: currentUser.familyRole || 'Member',
+            relationships: currentUser.familyConnections || [],
+            x: 0,
+            y: 0
+          });
+        }
+
+        // Create links only for parent-child relationships
         const treeLinks: TreeLink[] = [];
         treeNodes.forEach(node => {
-          if (node.relationships) {
-            console.log(`Processing relationships for node ${node.id}:`, node.relationships);
+          if (node.relationships && node.relationships.length > 0) {
             node.relationships.forEach(rel => {
-              // Only add the link if both nodes exist
-              if (treeNodes.find(n => n.id === rel.userId)) {
-                treeLinks.push({
-                  source: node.id,
-                  target: rel.userId,
-                  type: rel.type
-                });
+              // Only create links for parent-child relationships
+              const relType = rel.relationship.toLowerCase();
+              const isParentChildRel = ['mother', 'father', 'son', 'daughter', 'parent', 'child'].includes(relType);
+              
+              if (isParentChildRel) {
+                const existingLink = treeLinks.find(link => 
+                  (link.source === node.id && link.target === rel.relatedUserId) ||
+                  (link.source === rel.relatedUserId && link.target === node.id)
+                );
+                
+                if (!existingLink) {
+                  treeLinks.push({
+                    source: node.id,
+                    target: rel.relatedUserId,
+                    type: rel.relationship
+                  });
+                }
               }
             });
           }
         });
 
-        console.log('Created tree links:', treeLinks);
+        console.log('Tree links:', treeLinks);
 
         setNodes(treeNodes);
         setLinks(treeLinks);
         setIsLoading(false);
+
       } catch (error) {
-        console.error('Error fetching workspace members:', error);
+        console.error('Error fetching data:', error);
         setIsLoading(false);
       }
     };
@@ -121,7 +171,20 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
   }, [session]);
 
   useEffect(() => {
-    if (!svgRef.current || isLoading || nodes.length === 0) return;
+    if (!svgRef.current || isLoading || nodes.length === 0) {
+      console.log('Early return conditions:', {
+        noSvgRef: !svgRef.current,
+        isLoading,
+        noNodes: nodes.length === 0,
+        nodeCount: nodes.length
+      });
+      return;
+    }
+
+    console.log('Starting D3 visualization with:', {
+      nodes,
+      links
+    });
 
     // Clear any existing SVG content
     d3.select(svgRef.current).selectAll('*').remove();
@@ -132,33 +195,27 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     const svg = d3.select(svgRef.current)
       .attr('width', '100%')
       .attr('height', '100%')
-      .attr('viewBox', [-width / 2, -height / 2, width, height]);
+      .attr('viewBox', [-width / 2, -height / 2, width, height])
+      .style('background-color', 'rgba(255, 255, 255, 0.02)');
 
     // Create a container group for zoom/pan behavior
-    const g = svg.append('g');
+    const g = svg.append('g')
+      .attr('class', 'container')
+      .style('transform-origin', 'center center');
 
-    // Add zoom behavior
-    const zoom = d3.zoom()
-      .scaleExtent([0.1, 4])
-      .on('zoom', (event) => {
-        g.attr('transform', event.transform);
-      });
+    console.log('Creating force simulation...');
 
-    svg.call(zoom as any)
-      .on("dblclick.zoom", null);
-
-    // Create a force simulation
-    const simulation = d3.forceSimulation(nodes)
-      .force('link', d3.forceLink(links).id((d: any) => d.id).distance(200))
-      .force('charge', d3.forceManyBody().strength(-1000))
+    // Create a force simulation with adjusted forces
+    const simulation = d3.forceSimulation<TreeNode>(nodes)
+      .force('link', d3.forceLink<TreeNode, TreeLink>(links)
+        .id((d) => d.id)
+        .distance(150))
+      .force('charge', d3.forceManyBody()
+        .strength(-300))
       .force('center', d3.forceCenter(0, 0))
-      .force('collision', d3.forceCollide().radius(80));
-
-    // If there are no links, add a centering force
-    if (links.length === 0) {
-      simulation.force('x', d3.forceX(0).strength(0.1))
-                .force('y', d3.forceY(0).strength(0.1));
-    }
+      .force('x', d3.forceX(0).strength(0.1))
+      .force('y', d3.forceY(0).strength(0.1))
+      .force('collision', d3.forceCollide().radius(60));
 
     // Draw links
     const link = g.append('g')
@@ -166,8 +223,35 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .selectAll('line')
       .data(links)
       .join('line')
-      .style('stroke', '#999')
-      .style('stroke-width', 2);
+      .style('stroke', (d: any) => {
+        console.log('Link data:', d);
+        const relType = d.type?.toLowerCase() || 'unknown';
+        // Parent-child relationships
+        if (['mother', 'father', 'son', 'daughter', 'parent', 'child'].includes(relType)) {
+          return '#4A90E2';
+        }
+        // Spouse relationships
+        if (['spouse', 'husband', 'wife'].includes(relType)) {
+          return '#E24A8D'; // Pink for spouse
+        }
+        // Sibling relationships
+        if (['brother', 'sister', 'sibling'].includes(relType)) {
+          return '#50C878'; // Green for siblings
+        }
+        // Extended family
+        if (['uncle', 'aunt', 'nephew', 'niece', 'cousin'].includes(relType)) {
+          return '#FFA500'; // Orange for extended family
+        }
+        // Grandparent/grandchild relationships
+        if (['grandfather', 'grandmother', 'grandson', 'granddaughter'].includes(relType)) {
+          return '#9370DB'; // Purple for grandparent/grandchild
+        }
+        return '#999';
+      })
+      .style('stroke-width', 2)
+      .style('stroke-opacity', 0.6);
+
+    console.log('Creating nodes...');
 
     // Create node groups
     const node = g.append('g')
@@ -177,28 +261,28 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .join('g')
       .attr('class', 'node')
       .style('cursor', 'pointer')
-      .on('click', (event, d: any) => {
-        if (onNodeClick) {
-          onNodeClick(d.id);
-        }
-      })
-      .call(d3.drag<any, any>()
-        .on('start', dragstarted)
-        .on('drag', dragged)
-        .on('end', dragended));
+      .each(function(d: any) {
+        console.log('Processing node:', d);
+      });
 
     // Add circles for nodes
     node.append('circle')
       .attr('r', 40)
       .style('fill', 'white')
       .style('stroke', '#3B35C3')
-      .style('stroke-width', 2);
+      .style('stroke-width', 2)
+      .style('opacity', 0.9);
 
-    // Add profile images
-    node.append('clipPath')
-      .attr('id', (d: any) => `clip-${d.id}`)
-      .append('circle')
-      .attr('r', 35);
+    // Add profile images with improved clipping
+    const defs = svg.append('defs');
+    
+    nodes.forEach((d: any) => {
+      const clipPath = defs.append('clipPath')
+        .attr('id', `clip-${d.id}`);
+      
+      clipPath.append('circle')
+        .attr('r', 35);
+    });
 
     node.append('image')
       .attr('xlink:href', (d: any) => d.profileImage || '/dashboard/avatar.jpeg')
@@ -214,44 +298,85 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .attr('text-anchor', 'middle')
       .style('fill', '#4a5568')
       .style('font-size', '14px')
+      .style('font-weight', '500')
       .text((d: any) => d.name);
 
-    // Add role labels
-    node.append('text')
-      .attr('dy', 80)
-      .attr('text-anchor', 'middle')
-      .style('fill', '#718096')
-      .style('font-size', '12px')
-      .text((d: any) => d.familyRole);
+    console.log('Setting up simulation tick...');
 
+    // Update force simulation tick function
     simulation.on('tick', () => {
-      link
-        .attr('x1', (d: any) => d.source.x)
-        .attr('y1', (d: any) => d.source.y)
-        .attr('x2', (d: any) => d.target.x)
-        .attr('y2', (d: any) => d.target.y);
+      // Constrain nodes within bounds
+      nodes.forEach(node => {
+        node.x = Math.max(-width/2 + 60, Math.min(width/2 - 60, node.x || 0));
+        node.y = Math.max(-height/2 + 60, Math.min(height/2 - 60, node.y || 0));
+      });
 
-      node.attr('transform', (d: any) => `translate(${d.x},${d.y})`);
+      link
+        .attr('x1', (d: any) => d.source.x || 0)
+        .attr('y1', (d: any) => d.source.y || 0)
+        .attr('x2', (d: any) => d.target.x || 0)
+        .attr('y2', (d: any) => d.target.y || 0);
+
+      node.attr('transform', (d: any) => {
+        const x = d.x || 0;
+        const y = d.y || 0;
+        return `translate(${x},${y})`;
+      });
     });
 
+    // Drag functions
     function dragstarted(event: any) {
       if (!event.active) simulation.alphaTarget(0.3).restart();
-      event.subject.fx = event.subject.x;
-      event.subject.fy = event.subject.y;
-      d3.select(event.sourceEvent.target.parentNode).style('cursor', 'grabbing');
+      const node = event.subject;
+      node.fx = node.x;
+      node.fy = node.y;
+      d3.select(event.sourceEvent.target.closest('.node')).style('cursor', 'grabbing');
     }
 
     function dragged(event: any) {
-      event.subject.fx = event.x;
-      event.subject.fy = event.y;
+      const node = event.subject;
+      node.fx = event.x;
+      node.fy = event.y;
+      
+      // Update connected nodes positions
+      links.forEach(link => {
+        if (link.source === node) {
+          // If dragged node is source, update target's position relative to source
+          const target = link.target as TreeNode;
+          if (!target.fx && !target.fy) {  // Only update if target is not being dragged
+            simulation.alpha(0.3).restart();
+          }
+        } else if (link.target === node) {
+          // If dragged node is target, update source's position relative to target
+          const source = link.source as TreeNode;
+          if (!source.fx && !source.fy) {  // Only update if source is not being dragged
+            simulation.alpha(0.3).restart();
+          }
+        }
+      });
+      
+      // Reheat the simulation when dragging
+      simulation.alpha(0.3).restart();
     }
 
     function dragended(event: any) {
       if (!event.active) simulation.alphaTarget(0);
-      event.subject.fx = null;
-      event.subject.fy = null;
-      d3.select(event.sourceEvent.target.parentNode).style('cursor', 'pointer');
+      const node = event.subject;
+      node.fx = null;
+      node.fy = null;
+      d3.select(event.sourceEvent.target.closest('.node')).style('cursor', 'grab');
+      
+      // Ensure simulation continues briefly after drag to settle positions
+      simulation.alpha(0.3).restart();
     }
+
+    node.call(d3.drag<any, any>()
+      .on('start', dragstarted)
+      .on('drag', dragged)
+      .on('end', dragended));
+
+    // Start the simulation
+    simulation.alpha(1).restart();
 
     return () => {
       simulation.stop();
@@ -267,8 +392,8 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
   }
 
   return (
-    <div className={className}>
-      <svg ref={svgRef} className="w-full h-full"></svg>
+    <div className={`${className} relative w-full h-full min-h-[600px] border border-gray-200`}>
+      <svg ref={svgRef} className="w-full h-full absolute inset-0"></svg>
     </div>
   );
 } 

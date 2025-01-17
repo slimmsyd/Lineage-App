@@ -1,8 +1,18 @@
-import mongoose from 'mongoose';
+import mongoose, { Document } from 'mongoose';
+import FamilyRelationship from './FamilyRelationship';
 
 // Delete the existing model if it exists to allow schema modifications
 if (mongoose.models.User) {
   delete mongoose.models.User;
+}
+
+interface IUserWorkspaceDocument extends Document {
+  workspaceId: mongoose.Types.ObjectId;
+  role: 'admin' | 'member';
+  invitedBy?: mongoose.Types.ObjectId;
+  relationshipToInviter?: string;
+  joinedAt: Date;
+  createFamilyRelationship(): Promise<void>;
 }
 
 const userWorkspaceSchema = new mongoose.Schema({
@@ -25,41 +35,42 @@ const userWorkspaceSchema = new mongoose.Schema({
     required: false,
     default: null,
     enum: [
-      'child', 'parent',
+      'mother', 'father',
+      'son', 'daughter',
       'spouse',
-      'sibling',
+      'brother', 'sister',
       'cousin',
       'aunt', 'uncle',
       'niece', 'nephew',
-      'grandparent', 'grandchild',
+      'grandfather', 'grandmother',
+      'grandson', 'granddaughter',
       'other',
       null
     ]
   },
-  familyRelations: [{
-    relatedUser: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true
-    },
-    relationshipType: {
-      type: String,
-      required: true,
-      enum: [
-        'parent', 'child',
-        'sibling',
-        'spouse',
-        'cousin',
-        'aunt', 'uncle',
-        'niece', 'nephew',
-        'grandparent', 'grandchild',
-        'other'
-      ]
-    }
-  }],
   joinedAt: {
     type: Date,
     default: Date.now
+  }
+});
+
+userWorkspaceSchema.methods = {
+  async createFamilyRelationship() {
+    if (this.invitedBy && this.relationshipToInviter) {
+      await FamilyRelationship.create({
+        workspaceId: this.workspaceId,
+        fromUserId: this.parent().id,
+        toUserId: this.invitedBy,
+        relationType: this.relationshipToInviter
+      });
+    }
+  }
+};
+
+// Add post-save middleware to create family relationship
+userWorkspaceSchema.post('save', async function(this: IUserWorkspaceDocument) {
+  if (this.invitedBy && this.relationshipToInviter) {
+    await this.createFamilyRelationship();
   }
 });
 
@@ -94,6 +105,30 @@ const userSchema = new mongoose.Schema({
     description: String
   }],
   familyRole: String,
+  familyConnections: [{
+    relatedUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    relationship: {
+      type: String,
+      enum: [
+        'mother', 'father', 'parent',
+        'son', 'daughter, sibling',
+        'spouse', 'husband', 'wife',
+        'brother', 'sister',
+        'cousin',
+        'aunt', 'uncle',
+        'niece', 'nephew',
+        'grandfather', 'grandmother',
+        'grandson', 'granddaughter'
+      ]
+    },
+    confirmed: {
+      type: Boolean,
+      default: false
+    }
+  }],
   contributions: [{
     type: String
   }],

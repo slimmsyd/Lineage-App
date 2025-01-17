@@ -51,3 +51,17 @@ export interface FamilyTreeProps {
   className?: string;
   userProfileImage?: string;
 }
+
+export interface WorkspaceMember {
+  userId: string;
+  name: string;
+  email: string;
+  profileImage?: string;
+  role: string;
+  joinedAt: string;
+  familyConnections?: Array<{
+    relatedUserId: string;
+    relationship: string;
+    confirmed: boolean;
+  }>;
+}
