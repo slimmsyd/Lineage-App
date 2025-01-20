@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
-import { User } from '../../../../models/User';
+import User from '../../../../models/User';
 
 interface UpdateQuery {
   name?: any;
@@ -16,7 +16,6 @@ interface UpdateQuery {
   contributions?: any;
   settings?: any;
   profileImage?: any;
-  profileImageId?: any;
   milestones?: Array<{
     _id: string;
     date: string;
@@ -120,8 +119,7 @@ export async function PUT(
       interests: body.interests,
       contributions: body.contributions,
       settings: body.settings,
-      profileImage: body.profileImage,
-      profileImageId: body.profileImageId
+      profileImage: body.profileImage
     };
 
     let updateOperation;
@@ -183,7 +181,6 @@ export async function PUT(
         email: user.email,
         name: user.name,
         profileImage: user.profileImage,
-        profileImageId: user.profileImageId,
         occupation: user.occupation,
         phoneNumber: user.phoneNumber,
         birthDay: user.birthDay,

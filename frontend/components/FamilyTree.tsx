@@ -344,13 +344,15 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           // If dragged node is source, update target's position relative to source
           const target = link.target as TreeNode;
           if (!target.fx && !target.fy) {  // Only update if target is not being dragged
-            simulation.alpha(0.3).restart();
+            const linkForce = simulation.force('link') as d3.ForceLink<TreeNode, TreeLink>;
+            linkForce.initialize(simulation.nodes(), links as any);
           }
         } else if (link.target === node) {
           // If dragged node is target, update source's position relative to target
           const source = link.source as TreeNode;
           if (!source.fx && !source.fy) {  // Only update if source is not being dragged
-            simulation.alpha(0.3).restart();
+            const linkForce = simulation.force('link') as d3.ForceLink<TreeNode, TreeLink>;
+            linkForce.initialize(simulation.nodes(), links as any );
           }
         }
       });

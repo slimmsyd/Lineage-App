@@ -44,6 +44,7 @@ interface WorkspaceMember {
   email: string;
   profileImage?: string;
   role: string;
+  familyRole: string;
   joinedAt: string;
 }
 

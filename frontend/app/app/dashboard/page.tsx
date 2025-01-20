@@ -261,7 +261,7 @@ export default function Dashboard() {
                     <Button
                       variant="outline"
                       size="default"
-                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800 hover:bg-zinc-50"
+                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800 "
                     >
                       <FileText className="mr-2 h-4 w-4" />
                       Type
@@ -280,7 +280,7 @@ export default function Dashboard() {
                     <Button
                       variant="outline"
                       size="default"
-                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800 hover:bg-zinc-50"
+                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800 "
                     >
                       <Users className="mr-2 h-4 w-4" />
                       People
@@ -298,7 +298,7 @@ export default function Dashboard() {
                     <Button
                       variant="outline"
                       size="default"
-                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800 hover:bg-zinc-50"
+                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800"
                     >
                       <Folder className="mr-2 h-4 w-4" />
                       Date
@@ -328,13 +328,13 @@ export default function Dashboard() {
 
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button
+                  {/* <Button
                     size="sm"
                     className="gap-2 bg-[#F0EFFF] text-[#3B35C3] hover:bg-[#E6E5FF] hover:text-[#3B35C3]"
                   >
                     <Plus size={16} />
                     Add
-                  </Button>
+                  </Button> */}
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-[425px]">
                   <DialogHeader>
@@ -527,6 +527,31 @@ export default function Dashboard() {
                         />
                       </div>
                     )}
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+
+              {/* Beta Feature Dialog */}
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button
+                    size="sm"
+                    className="gap-2 mt-4 bg-[#FFE4E4] text-[#C33535] hover:bg-[#FFD5D5] hover:text-[#C33535]"
+                  >
+                    Coming Soon
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Feature Coming Soon!</DialogTitle>
+                    <DialogDescription>
+                      This feature will be released soon in beta. For now, we encourage you to invite as many family members as possible to start building your family tree. The more members you have, the richer your family legacy will be!
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter className="mt-4">
+                    <DialogTrigger asChild>
+                      <Button variant="outline">Close</Button>
+                    </DialogTrigger>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
