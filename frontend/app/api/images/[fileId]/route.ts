@@ -32,12 +32,12 @@ export async function GET(
     }
 
     // Download file to buffer
-    const chunks: Buffer[] = [];
+    const chunks: Uint8Array[] = [];
     const downloadStream = bucket.openDownloadStream(new ObjectId(params.fileId));
 
     await new Promise((resolve, reject) => {
       downloadStream
-        .on('data', (chunk) => chunks.push(Buffer.from(chunk)))
+        .on('data', (chunk) => chunks.push(chunk))
         .on('error', reject)
         .on('end', resolve);
     });
@@ -46,7 +46,7 @@ export async function GET(
     await client.close();
 
     // Combine chunks into a single buffer
-    const buffer = Buffer.concat(chunks);
+    const buffer = Buffer.concat(chunks as Buffer[]);
 
     // Create response with appropriate headers
     return new NextResponse(buffer, {
