@@ -92,6 +92,10 @@ const userSchema = new mongoose.Schema({
   occupation: String,
   phoneNumber: String,
   birthDay: Date,
+  gender: {
+    type: String,
+    enum: ['male', 'female', 'non-binary', 'other', 'prefer-not-to-say']
+  },
   maritalStatus: {
     type: String,
     enum: ['single', 'married', 'divorced', 'widowed']

@@ -33,6 +33,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
   const [nodes, setNodes] = useState<TreeNode[]>([]);
   const [links, setLinks] = useState<TreeLink[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string>('');
 
   // Fetch workspace members and their relationships
   useEffect(() => {
@@ -53,6 +54,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         }
 
         const currentUser = userData.user;
+        setCurrentUserId(currentUser.id);
         console.log('Current user family connections:', currentUser.familyConnections);
 
         // Fetch workspace data
@@ -203,6 +205,15 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .attr('class', 'container')
       .style('transform-origin', 'center center');
 
+    // Add zoom behavior
+    const zoom = d3.zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.5, 2])
+      .on('zoom', (event) => {
+        g.attr('transform', event.transform);
+      });
+
+    svg.call(zoom);
+
     console.log('Creating force simulation...');
 
     // Create a force simulation with adjusted forces
@@ -267,10 +278,13 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
     // Add circles for nodes
     node.append('circle')
-      .attr('r', 40)
+      .attr('r', (d: any) => {
+        // Make current user's node bigger
+        return d.id === currentUserId ? 50 : 40;
+      })
       .style('fill', 'white')
-      .style('stroke', '#3B35C3')
-      .style('stroke-width', 2)
+      .style('stroke', (d: any) => d.id === currentUserId ? '#4A90E2' : '#3B35C3')
+      .style('stroke-width', (d: any) => d.id === currentUserId ? 3 : 2)
       .style('opacity', 0.9);
 
     // Add profile images with improved clipping
@@ -281,15 +295,15 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         .attr('id', `clip-${d.id}`);
       
       clipPath.append('circle')
-        .attr('r', 35);
+        .attr('r', d.id === currentUserId ? 45 : 35);
     });
 
     node.append('image')
       .attr('xlink:href', (d: any) => d.profileImage || '/dashboard/avatar.jpeg')
-      .attr('x', -35)
-      .attr('y', -35)
-      .attr('width', 70)
-      .attr('height', 70)
+      .attr('x', (d: any) => d.id === currentUserId ? -45 : -35)
+      .attr('y', (d: any) => d.id === currentUserId ? -45 : -35)
+      .attr('width', (d: any) => d.id === currentUserId ? 90 : 70)
+      .attr('height', (d: any) => d.id === currentUserId ? 90 : 70)
       .attr('clip-path', (d: any) => `url(#clip-${d.id})`);
 
     // Add name labels

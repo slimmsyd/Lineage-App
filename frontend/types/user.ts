@@ -20,6 +20,7 @@ export interface UserDetails {
     bio?: string;
     familyRole?: string;
     maritalStatus?: string;
+    gender?: string;
     interests?: string[];
     milestones?: Milestone[];
     contributions?: string[];

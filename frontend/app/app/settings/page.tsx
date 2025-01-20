@@ -1076,6 +1076,27 @@ export default function Dashboard() {
                         className="mt-1.5 border-[#DDDDDD] bg-white text-black border-[0.5px] focus:ring-[#3B35C3] focus:border-[#3B35C3] disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
                       />
                     </div>
+                    <div>
+                      <Label htmlFor="gender" className="text-zinc-600">
+                        Gender
+                      </Label>
+                      <Select
+                        defaultValue={userDetails?.user?.gender || ""}
+                        disabled={!isEditMode}
+                        onValueChange={(value) => handleInputChange("gender", value)}
+                      >
+                        <SelectTrigger className="mt-1.5 border-[#DDDDDD] bg-white text-black border-[0.5px] focus:ring-[#3B35C3] focus:border-[#3B35C3]">
+                          <SelectValue placeholder="Select gender" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="male">Male</SelectItem>
+                          <SelectItem value="female">Female</SelectItem>
+                          <SelectItem value="non-binary">Non-binary</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                          <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </Card>
                 </div>
 
