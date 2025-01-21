@@ -65,6 +65,10 @@ const userSchema = new mongoose.Schema({
     },
     description: {
       type: String,
+    },
+    arweaveTransactionId: {
+      type: String,
+      default: null
     }
   }],
 
@@ -99,6 +103,18 @@ const userSchema = new mongoose.Schema({
   familyConnections: [{
     type: mongoose.Schema.ObjectId,
     ref: 'User',
+    relationship: {
+      type: String,
+      required: true
+    },
+    confirmed: {
+      type: Boolean,
+      default: false
+    },
+    arweaveTransactionId: {
+      type: String,
+      default: null
+    }
   }],
   settings: {
     notifications: {

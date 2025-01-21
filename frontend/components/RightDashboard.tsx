@@ -157,13 +157,14 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   useEffect(() => {
-    console.log("Fetching workspaces");
-    fetchWorkspaces();
-  }, []);
+    if (session?.user?.email) {
+      console.log("Fetching workspaces with email:", session.user.email);
+      fetchWorkspaces();
+    }
+  }, [session?.user?.email]);
 
   // Refetch workspace members when currentUser changes
   useEffect(() => {
-    // console.log("Current user:", currentUser);
     if (workspaces.length > 0 && currentUser) {
       fetchWorkspaceMembers(workspaces[0].workspaceId._id);
     }

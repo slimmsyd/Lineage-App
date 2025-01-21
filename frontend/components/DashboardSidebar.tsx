@@ -52,6 +52,7 @@ export function DashboardSidebar({
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "shared", label: "Shared with me", icon: Share2 },
     { id: "familyTree", label: "Family Tree", icon: GitBranch },
+    { id: "timeline", label: "Timeline", icon: Clock },
     { id: "recent", label: "Recent", icon: Clock },
     { id: "starred", label: "Starred", icon: Star },
   ];

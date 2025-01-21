@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import User from '../../../../models/User';
+import { inscribeToArweave } from '../../../../utils/arweave';
 
 interface UpdateQuery {
   name?: any;
@@ -123,15 +124,12 @@ export async function PUT(
     };
 
     let updateOperation;
-    
+    let arweaveTransaction = null;
 
-    console.log("Logging the body milestones", body.milestones);
-    // Handle milestones update differently based on whether we're adding or replacing
+    // Handle milestones update
     if (body.milestones) {
       if (body.isAddingMilestone) {
-        // If adding a new milestone, use $push
         const newMilestone = body.milestones[body.milestones.length - 1];
-        // Convert the date to a proper Date object
         const milestoneDate = new Date(newMilestone.date);
         updateOperation = {
           $set: updateQuery,
@@ -143,8 +141,24 @@ export async function PUT(
             }
           }
         };
+
+        // Inscribe new milestone to Arweave
+        try {
+          arweaveTransaction = await inscribeToArweave({
+            type: 'milestone',
+            userId: params.id,
+            milestone: {
+              date: milestoneDate,
+              title: newMilestone.title,
+              description: newMilestone.description
+            },
+            timestamp: new Date().toISOString()
+          });
+        } catch (error) {
+          console.error('Arweave inscription error:', error);
+          // Continue with MongoDB update even if Arweave fails
+        }
       } else {
-        // If updating/replacing all milestones, convert all dates
         const formattedMilestones = body.milestones.map((milestone: Milestone) => ({
           date: new Date(milestone.date),
           title: milestone.title,
@@ -156,9 +170,35 @@ export async function PUT(
             milestones: formattedMilestones
           }
         };
+
+        // Inscribe updated milestones to Arweave
+        try {
+          arweaveTransaction = await inscribeToArweave({
+            type: 'milestones_update',
+            userId: params.id,
+            milestones: formattedMilestones,
+            timestamp: new Date().toISOString()
+          });
+        } catch (error) {
+          console.error('Arweave inscription error:', error);
+          // Continue with MongoDB update even if Arweave fails
+        }
       }
     } else {
       updateOperation = { $set: updateQuery };
+      
+      // Inscribe user update to Arweave
+      try {
+        arweaveTransaction = await inscribeToArweave({
+          type: 'user_update',
+          userId: params.id,
+          updates: updateQuery,
+          timestamp: new Date().toISOString()
+        });
+      } catch (error) {
+        console.error('Arweave inscription error:', error);
+        // Continue with MongoDB update even if Arweave fails
+      }
     }
 
     const user = await User.findByIdAndUpdate(
@@ -192,7 +232,8 @@ export async function PUT(
         familyRole: user.familyRole,
         contributions: user.contributions,
         settings: user.settings
-      }
+      },
+      arweaveTransaction: arweaveTransaction
     });
   } catch (error) {
     console.error('Error:', error);

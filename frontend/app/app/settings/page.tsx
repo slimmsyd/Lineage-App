@@ -328,6 +328,8 @@ export default function Dashboard() {
 
       const data = await response.json();
 
+      console.log("Logging the arewave transaction", data.arweaveTransaction)
+
       if (data.success) {
         setIsEditMode(false);
         setHasChanges(false);
@@ -1307,6 +1309,7 @@ export default function Dashboard() {
                             <Button
                               variant="ghost"
                               size="sm"
+                              className="text-[#3B35C3] border-[#3B35C3] bg-white hover:bg-[#F0EFFF] hover:text-[#3B35C3]"
                               onClick={() => {
                                 setIsAddingMilestone(false);
                                 setNewMilestone({

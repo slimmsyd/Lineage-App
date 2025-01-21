@@ -280,7 +280,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     node.append('circle')
       .attr('r', (d: any) => {
         // Make current user's node bigger
-        return d.id === currentUserId ? 50 : 40;
+        return d.id === currentUserId ? 50 : 50;
       })
       .style('fill', 'white')
       .style('stroke', (d: any) => d.id === currentUserId ? '#4A90E2' : '#3B35C3')

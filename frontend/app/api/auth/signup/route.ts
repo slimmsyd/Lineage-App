@@ -8,6 +8,7 @@ export async function POST(request: Request) {
     await dbConnect();
     const body = await request.json();
     const { email, name, password } = body;
+    
 
     console.log("Logging the email in the signup route:", email);
     console.log("Logging the name in the signup route:", name);
@@ -34,6 +35,8 @@ export async function POST(request: Request) {
       password: hashedPassword,
       familyRole: 'pending', // This will be updated in the role selection step
     });
+    
+    console.log("User created:", user);
 
     return NextResponse.json({ 
       success: true, 

@@ -14,6 +14,7 @@ import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "@/componen
 import { RightDashboard } from '@/components/RightDashboard';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSession, signOut } from "next-auth/react";
+import { FileImage, FileText, Calendar } from "lucide-react";
 
 interface UserData {
   id: string;
@@ -358,6 +359,25 @@ export default function SettingsPage() {
                         className="mt-1.5 border-[#DDDDDD] bg-white text-black border-[0.5px] focus:ring-[#3B35C3] focus:border-[#3B35C3] disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
                       />
                     </div>
+                    <div>
+                      <Label htmlFor="gender" className="text-zinc-600">Gender</Label>
+                      <Select 
+                        value={formData.gender || userDetails?.user?.gender || ""}
+                        disabled={!isEditMode}
+                        onValueChange={(value) => handleInputChange('gender', value)}
+                      >
+                        <SelectTrigger className="mt-1.5 border-[#DDDDDD] bg-white text-black border-[0.5px] focus:ring-[#3B35C3] focus:border-[#3B35C3]">
+                          <SelectValue placeholder="Select gender" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="male">Male</SelectItem>
+                          <SelectItem value="female">Female</SelectItem>
+                          <SelectItem value="non-binary">Non-binary</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                          <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </Card>
                 </div>
 
@@ -415,6 +435,29 @@ export default function SettingsPage() {
                           </div>
                         </div>
                       ))}
+                    </div>
+                  </Card>
+                </div>
+
+                {/* Recent Contributions */}
+                <div className="space-y-3">
+                  <h2 className="text-lg font-medium text-zinc-800">Recent Contributions</h2>
+                  <Card className="p-6 border border-[#DDDDDD] border-[0.5px] bg-white shadow-none rounded-xl space-y-4">
+                    <div>
+                      <Label htmlFor="contributions" className="text-zinc-600">Family Activities & Contributions</Label>
+                      <div className="mt-2 space-y-2">
+                        {(userDetails?.user?.contributions || []).map((contribution: string, index: number) => (
+                          <div key={index} className="flex items-center gap-2 text-sm text-zinc-600">
+                            {index === 0 && <FileImage size={16} className="text-[#3B35C3]" />}
+                            {index === 1 && <FileText size={16} className="text-[#3B35C3]" />}
+                            {index === 2 && <Calendar size={16} className="text-[#3B35C3]" />}
+                            <span>{contribution}</span>
+                          </div>
+                        ))}
+                        {(!userDetails?.user?.contributions || userDetails.user.contributions.length === 0) && (
+                          <div className="text-sm text-zinc-500">No recent contributions</div>
+                        )}
+                      </div>
                     </div>
                   </Card>
                 </div>
