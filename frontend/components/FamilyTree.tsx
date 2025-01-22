@@ -192,8 +192,8 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     d3.select(svgRef.current).selectAll('*').remove();
 
     // Set up the SVG with a viewBox for better scaling
-    const width = 1000;
-    const height = 800;
+    const width = 2000;  // Increased canvas size
+    const height = 1600;
     const svg = d3.select(svgRef.current)
       .attr('width', '100%')
       .attr('height', '100%')
@@ -202,31 +202,44 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
     // Create a container group for zoom/pan behavior
     const g = svg.append('g')
-      .attr('class', 'container')
-      .style('transform-origin', 'center center');
+      .attr('class', 'container');
 
-    // Add zoom behavior
+    // Add zoom behavior with smooth transitions
     const zoom = d3.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.5, 2])
+      .scaleExtent([0.2, 4])
       .on('zoom', (event) => {
         g.attr('transform', event.transform);
       });
 
-    svg.call(zoom);
+    svg.call(zoom)
+      .call(zoom.transform, d3.zoomIdentity);  // Reset zoom on init
 
-    console.log('Creating force simulation...');
-
-    // Create a force simulation with adjusted forces
+    // Create a force simulation with improved forces
     const simulation = d3.forceSimulation<TreeNode>(nodes)
+      .alphaMin(0.001)  // Lower alpha min for smoother transitions
+      .alphaDecay(0.02)  // Slower alpha decay
+      .velocityDecay(0.3)  // Adjusted for smoother movement
       .force('link', d3.forceLink<TreeNode, TreeLink>(links)
         .id(d => d.id)
-        .distance(150))
+        .distance(d => {
+          // Adjust distance based on relationship type
+          const type = (d as any).type?.toLowerCase() || 'unknown';
+          if (['spouse', 'husband', 'wife'].includes(type)) return 150;
+          if (['brother', 'sister', 'sibling'].includes(type)) return 200;
+          return 180; // Default distance for other relationships
+        })
+        .strength(0.7))  // Stronger links for better structure
       .force('charge', d3.forceManyBody()
-        .strength(-300))
-      .force('center', d3.forceCenter(0, 0))
-      .force('x', d3.forceX(0).strength(0.1))
-      .force('y', d3.forceY(0).strength(0.1))
-      .force('collision', d3.forceCollide().radius(60));
+        .strength((d: SimulationNodeDatum) => ((d as unknown) as TreeNode).id === currentUserId ? -1000 : -500)
+        .theta(0.8)
+        .distanceMax(800))
+      .force('collision', d3.forceCollide()
+        .radius((d: SimulationNodeDatum) => ((d as unknown) as TreeNode).id === currentUserId ? 100 : 80)
+        .strength(0.8)
+        .iterations(3))
+      .force('center', d3.forceCenter(0, 0).strength(0.05))
+      .force('x', d3.forceX().strength(0.02))  // Very weak x force
+      .force('y', d3.forceY().strength(0.02));  // Very weak y force
 
     // Draw links
     const link = g.append('g')
@@ -318,10 +331,22 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
     // Update force simulation tick function
     simulation.on('tick', () => {
-      // Constrain nodes within bounds
+      // Smooth boundary constraints with elastic boundaries
       nodes.forEach(node => {
-        node.x = Math.max(-width/2 + 60, Math.min(width/2 - 60, node.x || 0));
-        node.y = Math.max(-height/2 + 60, Math.min(height/2 - 60, node.y || 0));
+        const damping = 0.9; // Damping factor for elastic boundaries
+        const margin = 150;
+        
+        // X-axis boundaries with damping
+        if (node.x && Math.abs(node.x) > width/2 - margin) {
+          node.x *= damping;
+          if (node.vx) node.vx *= -damping;
+        }
+        
+        // Y-axis boundaries with damping
+        if (node.y && Math.abs(node.y) > height/2 - margin) {
+          node.y *= damping;
+          if (node.vy) node.vy *= -damping;
+        }
       });
 
       link
@@ -330,50 +355,104 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         .attr('x2', (d: any) => d.target.x || 0)
         .attr('y2', (d: any) => d.target.y || 0);
 
-      node.attr('transform', (d: any) => {
-        const x = d.x || 0;
-        const y = d.y || 0;
-        return `translate(${x},${y})`;
-      });
+      node.attr('transform', (d: any) => `translate(${d.x || 0},${d.y || 0})`);
     });
 
-    // Drag functions
+    // Enhanced drag functions
     function dragstarted(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
-      if (!event.active) simulation.alphaTarget(0.3).restart();
+      if (!event.active) {
+        simulation
+          .alphaTarget(0.3)
+          .velocityDecay(0.4)
+          .restart();
+      }
       event.subject.fx = event.subject.x;
       event.subject.fy = event.subject.y;
-      d3.select(event.sourceEvent.target.closest('.node')).style('cursor', 'grabbing');
+      d3.select(event.sourceEvent.target.closest('.node'))
+        .style('cursor', 'grabbing')
+        .raise(); // Bring dragged node to front
     }
 
     function dragged(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
       event.subject.fx = event.x;
       event.subject.fy = event.y;
+
+      // Enhanced connected nodes movement
+      const connectedNodes = new Set<TreeNode>();
+      const processedNodes = new Set<TreeNode>();
       
-      // Update connected nodes positions
-      links.forEach(link => {
-        const source = link.source as TreeNode;
-        const target = link.target as TreeNode;
+      // Recursive function to find connected nodes up to 2 levels deep
+      function findConnectedNodes(node: TreeNode, depth: number) {
+        if (depth > 2 || processedNodes.has(node)) return;
+        processedNodes.add(node);
         
-        if (source === event.subject || target === event.subject) {
-          simulation.alpha(0.3).restart();
+        links.forEach(link => {
+          const source = link.source as TreeNode;
+          const target = link.target as TreeNode;
+          
+          if (source === node && !processedNodes.has(target)) {
+            connectedNodes.add(target);
+            findConnectedNodes(target, depth + 1);
+          } else if (target === node && !processedNodes.has(source)) {
+            connectedNodes.add(source);
+            findConnectedNodes(source, depth + 1);
+          }
+        });
+      }
+
+      findConnectedNodes(event.subject, 0);
+
+      // Update connected nodes with smooth following
+      connectedNodes.forEach(node => {
+        const dx = (event.subject.x || 0) - (node.x || 0);
+        const dy = (event.subject.y || 0) - (node.y || 0);
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        // Calculate force based on distance
+        const strength = Math.min(1, Math.max(0.1, 1 - distance / 500));
+        
+        if (!node.fx && !node.fy) {  // Only affect unfixed nodes
+          node.vx = (node.vx || 0) + dx * strength * 0.05;
+          node.vy = (node.vy || 0) + dy * strength * 0.05;
         }
       });
+
+      simulation.alpha(0.5).restart();
     }
 
     function dragended(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
-      if (!event.active) simulation.alphaTarget(0);
+      if (!event.active) {
+        simulation
+          .alphaTarget(0)
+          .velocityDecay(0.3)
+          .restart();
+      }
       event.subject.fx = null;
       event.subject.fy = null;
-      d3.select(event.sourceEvent.target.closest('.node')).style('cursor', 'grab');
-      simulation.alpha(0.3).restart();
+
+      // Smooth reset of connected nodes
+      links.forEach(link => {
+        const source = link.source as TreeNode;
+        const target = link.target as TreeNode;
+        [source, target].forEach(node => {
+          if (node && node !== event.subject) {
+            node.vx = (node.vx || 0) * 0.5;  // Gradual velocity reduction
+            node.vy = (node.vy || 0) * 0.5;
+          }
+        });
+      });
+
+      d3.select(event.sourceEvent.target.closest('.node'))
+        .style('cursor', 'grab');
     }
 
+    // Apply enhanced drag behavior
     node.call(d3.drag<any, TreeNode>()
       .on('start', dragstarted)
       .on('drag', dragged)
       .on('end', dragended) as any);
 
-    // Start the simulation
+    // Initial simulation heating
     simulation.alpha(1).restart();
 
     return () => {
