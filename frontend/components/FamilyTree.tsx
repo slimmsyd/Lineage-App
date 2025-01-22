@@ -219,7 +219,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     // Create a force simulation with adjusted forces
     const simulation = d3.forceSimulation<TreeNode>(nodes)
       .force('link', d3.forceLink<TreeNode, TreeLink>(links)
-        .id((d) => d.id)
+        .id(d => d.id)
         .distance(150))
       .force('charge', d3.forceManyBody()
         .strength(-300))
@@ -234,9 +234,8 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .selectAll('line')
       .data(links)
       .join('line')
-      .style('stroke', (d: any) => {
-        console.log('Link data:', d);
-        const relType = d.type?.toLowerCase() || 'unknown';
+      .style('stroke', (d: TreeLink) => {
+        const relType = (d as any).type?.toLowerCase() || 'unknown';
         // Parent-child relationships
         if (['mother', 'father', 'son', 'daughter', 'parent', 'child'].includes(relType)) {
           return '#4A90E2';
@@ -339,57 +338,40 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     });
 
     // Drag functions
-    function dragstarted(event: any) {
+    function dragstarted(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
       if (!event.active) simulation.alphaTarget(0.3).restart();
-      const node = event.subject;
-      node.fx = node.x;
-      node.fy = node.y;
+      event.subject.fx = event.subject.x;
+      event.subject.fy = event.subject.y;
       d3.select(event.sourceEvent.target.closest('.node')).style('cursor', 'grabbing');
     }
 
-    function dragged(event: any) {
-      const node = event.subject;
-      node.fx = event.x;
-      node.fy = event.y;
+    function dragged(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
+      event.subject.fx = event.x;
+      event.subject.fy = event.y;
       
       // Update connected nodes positions
       links.forEach(link => {
-        if (link.source === node) {
-          // If dragged node is source, update target's position relative to source
-          const target = link.target as TreeNode;
-          if (!target.fx && !target.fy) {  // Only update if target is not being dragged
-            const linkForce = simulation.force('link') as d3.ForceLink<TreeNode, TreeLink>;
-            linkForce.initialize(simulation.nodes(), links as any);
-          }
-        } else if (link.target === node) {
-          // If dragged node is target, update source's position relative to target
-          const source = link.source as TreeNode;
-          if (!source.fx && !source.fy) {  // Only update if source is not being dragged
-            const linkForce = simulation.force('link') as d3.ForceLink<TreeNode, TreeLink>;
-            linkForce.initialize(simulation.nodes(), links as any );
-          }
+        const source = link.source as TreeNode;
+        const target = link.target as TreeNode;
+        
+        if (source === event.subject || target === event.subject) {
+          simulation.alpha(0.3).restart();
         }
       });
-      
-      // Reheat the simulation when dragging
-      simulation.alpha(0.3).restart();
     }
 
-    function dragended(event: any) {
+    function dragended(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
       if (!event.active) simulation.alphaTarget(0);
-      const node = event.subject;
-      node.fx = null;
-      node.fy = null;
+      event.subject.fx = null;
+      event.subject.fy = null;
       d3.select(event.sourceEvent.target.closest('.node')).style('cursor', 'grab');
-      
-      // Ensure simulation continues briefly after drag to settle positions
       simulation.alpha(0.3).restart();
     }
 
-    node.call(d3.drag<any, any>()
+    node.call(d3.drag<any, TreeNode>()
       .on('start', dragstarted)
       .on('drag', dragged)
-      .on('end', dragended));
+      .on('end', dragended) as any);
 
     // Start the simulation
     simulation.alpha(1).restart();
