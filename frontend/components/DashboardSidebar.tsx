@@ -158,6 +158,8 @@ export function DashboardSidebar({
           />
         </div>
         <div className="relative z-10 h-full">
+          
+          
           <CardHeader>
             <CardTitle className="text-sm text-zinc-500">
               Upgrade Your Account
@@ -167,14 +169,42 @@ export function DashboardSidebar({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button
+          <Dialog>
+        <DialogTrigger asChild>
+          <Button
+            size="sm"
+            className="w-full bg-[#F0EFFF] text-[#3B35C3] hover:bg-[#E6E5FF] hover:text-[#3B35C3] border border-[#DDDDDD] border-[0.5px]"
+            >
+              <Crown size={16} className="mr-2" />
+              Upgrade
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Feature Coming Soon!</DialogTitle>
+            <DialogDescription>
+              This feature will be released soon in beta. For now, we encourage
+              you to invite as many family members as possible to start building
+              your family tree. The more members you have, the richer your
+              family legacy will be!
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <DialogTrigger asChild>
+              <Button variant="outline">Close</Button>
+            </DialogTrigger>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+            {/* <Button
               size="sm"
               className="w-full bg-[#F0EFFF] text-[#3B35C3] hover:bg-[#E6E5FF] hover:text-[#3B35C3] border border-[#DDDDDD] border-[0.5px]"
               onClick={() => handleNavigation("upgrade")}
             >
               <Crown size={16} className="mr-2" />
               Upgrade
-            </Button>
+            </Button> */}
           </CardContent>
         </div>
       </Card>

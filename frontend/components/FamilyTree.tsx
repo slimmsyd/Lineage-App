@@ -7,13 +7,32 @@ import { useSession } from 'next-auth/react';
 interface TreeNode extends SimulationNodeDatum {
   id: string;
   name: string;
+  email: string;
   profileImage?: string;
   familyRole?: string;
+  gender?: string;
+  occupation?: string;
+  location?: string;
+  birthday?: string;
   relationships: Array<{
     relatedUserId: string;
     relationship: string;
     confirmed: boolean;
   }>;
+  userDetails?: {
+    id: string;
+    name: string;
+    email: string;
+    profileImage: string;
+    familyRole: string;
+    gender: string;
+    occupation: string;
+    location: string;
+    birthDay: string;
+    maritalStatus: string;
+    bio: string;
+    phoneNumber: string;
+  };
 }
 
 interface TreeLink extends d3.SimulationLinkDatum<TreeNode> {
@@ -26,6 +45,19 @@ interface PopupState {
   y: number;
 }
 
+interface SelectedNodeInfo {
+  node: TreeNode;
+  x: number;
+  y: number;
+}
+
+interface HoverState {
+  nodeId: string;
+  x: number;
+  y: number;
+  timer?: NodeJS.Timeout;
+}
+
 export function FamilyTree({ currentPage, onNodeClick, className, userProfileImage }: FamilyTreeProps) {
   const { data: session, status } = useSession();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -34,6 +66,9 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
   const [links, setLinks] = useState<TreeLink[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string>('');
+  const [selectedNode, setSelectedNode] = useState<SelectedNodeInfo | null>(null);
+  const [hoveredNode, setHoveredNode] = useState<HoverState | null>(null);
+  const [isMenuFading, setIsMenuFading] = useState(false);
 
   // Fetch workspace members and their relationships
   useEffect(() => {
@@ -55,7 +90,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
         const currentUser = userData.user;
         setCurrentUserId(currentUser.id);
-        console.log('Current user family connections:', currentUser.familyConnections);
+        console.log('Current user DATA:', currentUser);
 
         // Fetch workspace data
         const workspaceResponse = await fetch(`/api/workspaces/user/${currentUser.id}`);
@@ -74,36 +109,22 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           
           console.log('Processing member userData:', userData);
           
-          // Get all relationships for this member
-          const memberRelationships = userData.familyConnections?.map((conn: any) => ({
-            relatedUserId: conn.relatedUserId._id || conn.relatedUserId,
-            relationship: conn.relationship,
-            confirmed: conn.confirmed
-          })) || [];
+          // Get all relationships for this member, but avoid duplicates
+          const memberRelationships = userData.familyConnections?.map((conn: any) => {
+            const relatedUserId = conn.relatedUserId._id || conn.relatedUserId;
+            return {
+              relatedUserId: relatedUserId,
+              relationship: conn.relationship,
+              confirmed: conn.confirmed
+            };
+          }) || [];
 
           console.log('Member relationships:', memberRelationships);
-
-          // Add relationship with current user if it exists
-          const relationshipToCurrentUser = currentUser.familyConnections?.find(
-            (conn: any) => {
-              const connId = conn.relatedUserId._id || conn.relatedUserId;
-              return connId === userData._id;
-            }
-          );
-
-          console.log('Relationship to current user:', relationshipToCurrentUser);
-
-          if (relationshipToCurrentUser) {
-            memberRelationships.push({
-              relatedUserId: currentUser.id,
-              relationship: relationshipToCurrentUser.relationship,
-              confirmed: relationshipToCurrentUser.confirmed
-            });
-          }
 
           const node = {
             id: userData._id,
             name: userData.name || 'Unknown Member',
+            email: userData.email,
             profileImage: userData.profileImage,
             familyRole: userData.familyRole || 'Member',
             relationships: memberRelationships,
@@ -111,17 +132,16 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
             y: 0
           };
 
-          console.log('Created node:', node);
+          console.log('Created node with details:', node);
           return node;
         });
-
-        console.log('Final tree nodes:', treeNodes);
 
         // Add current user to the nodes if not already present
         if (!treeNodes.find(node => node.id === currentUser.id)) {
           treeNodes.push({
             id: currentUser.id,
             name: currentUser.name,
+            email: currentUser.email,
             profileImage: currentUser.profileImage,
             familyRole: currentUser.familyRole || 'Member',
             relationships: currentUser.familyConnections || [],
@@ -129,6 +149,8 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
             y: 0
           });
         }
+
+        console.log('Final tree nodes with details:', treeNodes);
 
         // Create links only for parent-child relationships
         const treeLinks: TreeLink[] = [];
@@ -276,7 +298,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
     console.log('Creating nodes...');
 
-    // Create node groups
+    // Create node groups with hover handlers
     const node = g.append('g')
       .attr('class', 'nodes')
       .selectAll('g')
@@ -284,8 +306,15 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .join('g')
       .attr('class', 'node')
       .style('cursor', 'pointer')
-      .each(function(d: any) {
-        console.log('Processing node:', d);
+      .on('mouseover', function(event: MouseEvent, d: TreeNode) {
+        handleNodeHover(event, d);
+      })
+      .on('mouseout', function(event: MouseEvent) {
+        // Only trigger leave if we're not moving to the menu
+        const relatedTarget = event.relatedTarget as HTMLElement;
+        if (!relatedTarget?.closest('.node-menu-trigger')) {
+          handleNodeLeave();
+        }
       });
 
     // Add circles for nodes
@@ -460,6 +489,98 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     };
   }, [nodes, links, isLoading]);
 
+  // Update click handler
+  const handleMenuClick = async (event: React.MouseEvent, nodeId: string) => {
+    event.stopPropagation();
+    const node = nodes.find(n => n.id === nodeId);
+    if (!node) return;
+    
+    const x = hoveredNode?.x || 0;
+    const y = hoveredNode?.y || 0;
+
+    // Only fetch if we don't have the details yet
+    if (!node.userDetails && node.email) {
+      try {
+        const response = await fetch(`/api/users/email/${node.email}`);
+        const data = await response.json();
+        
+        if (data.success) {
+          // Update the node with full user details
+          const updatedNode = {
+            ...node,
+            userDetails: {
+              id: data.user.id,
+              name: data.user.name,
+              email: data.user.email,
+              profileImage: data.user.profileImage,
+              familyRole: data.user.familyRole,
+              gender: data.user.gender,
+              occupation: data.user.occupation,
+              location: data.user.location,
+              birthDay: data.user.birthDay,
+              maritalStatus: data.user.maritalStatus,
+              bio: data.user.bio,
+              phoneNumber: data.user.phoneNumber
+            }
+          };
+
+          // Update nodes array with the new data
+          setNodes(prevNodes => 
+            prevNodes.map(n => n.id === nodeId ? updatedNode : n)
+          );
+
+          // Set as selected node
+          setSelectedNode({ node: updatedNode, x, y });
+        }
+      } catch (error) {
+        console.error('Error fetching user details:', error);
+        // Still show the node even if details fetch fails
+        setSelectedNode({ node, x, y });
+      }
+    } else {
+      // If we already have the details, just set as selected
+      setSelectedNode(prev => prev?.node.id === nodeId ? null : { node, x, y });
+    }
+  };
+
+  // Add click handler to close menu when clicking outside
+  const handleBackgroundClick = () => {
+    setSelectedNode(null);
+  };
+
+  // Update hover handlers
+  const handleNodeHover = (event: MouseEvent, d: TreeNode) => {
+    // Clear any existing timer
+    if (hoveredNode?.timer) {
+      clearTimeout(hoveredNode.timer);
+    }
+    
+    const svg = svgRef.current;
+    if (!svg) return;
+    
+    const rect = svg.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    
+    setIsMenuFading(false);
+    setHoveredNode({ nodeId: d.id, x, y });
+  };
+
+  const handleNodeLeave = () => {
+    // Only start fade if we're not already fading
+    if (!isMenuFading && hoveredNode) {
+      setIsMenuFading(true);
+      
+      // Set a timer to actually remove the node after animation
+      const timer = setTimeout(() => {
+        setHoveredNode(null);
+        setIsMenuFading(false);
+      }, 3000); // 3 seconds delay
+
+      setHoveredNode(prev => prev ? { ...prev, timer } : null);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -469,8 +590,146 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
   }
 
   return (
-    <div className={`${className} relative w-full h-full min-h-[600px] border border-gray-200`}>
+    <div className={`${className} relative w-full h-full min-h-[600px] border border-gray-200`} onClick={handleBackgroundClick}>
       <svg ref={svgRef} className="w-full h-full absolute inset-0"></svg>
+      
+      {/* Menu Trigger with fade animation */}
+      {hoveredNode && !selectedNode && (
+        <div 
+          className={`absolute z-50 node-menu-trigger transition-opacity duration-300 ${isMenuFading ? 'opacity-0' : 'opacity-100'}`}
+          style={{ 
+            left: `${hoveredNode.x + 30}px`, 
+            top: `${hoveredNode.y - 10}px`
+          }}
+          onMouseEnter={() => {
+            // Clear fade timer when entering menu
+            if (hoveredNode.timer) {
+              clearTimeout(hoveredNode.timer);
+              setIsMenuFading(false);
+            }
+          }}
+          onMouseLeave={() => {
+            // Start fade when leaving menu
+            handleNodeLeave();
+          }}
+        >
+          <button
+            onClick={(e) => {
+              // Clear any fade timer when clicking
+              if (hoveredNode.timer) {
+                clearTimeout(hoveredNode.timer);
+              }
+              handleMenuClick(e, hoveredNode.nodeId);
+            }}
+            className="bg-white rounded-full p-1 shadow-lg hover:bg-gray-50 transition-all duration-200 border border-gray-200 flex items-center justify-center w-8 h-8"
+          >
+            <svg 
+              xmlns="http://www.w3.org/2000/svg" 
+              viewBox="0 0 24 24" 
+              fill="currentColor" 
+              className="w-4 h-4 text-gray-600"
+            >
+              <path d="M4 12a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm6 0a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm8-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+            </svg>
+          </button>
+        </div>
+      )}
+      
+      {/* Info Panel - existing code */}
+      {selectedNode && (
+        <div 
+          className="absolute bg-white rounded-lg shadow-xl border border-gray-200 p-4 w-64 z-50 transform -translate-y-1/2"
+          style={{ 
+            left: `${selectedNode.x + 50}px`,
+            top: `${selectedNode.y}px`
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-4">
+              <img 
+                src={selectedNode.node.profileImage || '/dashboard/avatar.jpeg'} 
+                alt={selectedNode.node.name}
+                className="w-12 h-12 rounded-full object-cover"
+              />
+              <div>
+                <h3 className="font-semibold text-gray-900">{selectedNode.node.name}</h3>
+                <p className="text-sm text-gray-500">{selectedNode.node.familyRole}</p>
+              </div>
+            </div>
+            <button 
+              onClick={() => setSelectedNode(null)}
+              className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+              </svg>
+            </button>
+          </div>
+          
+          <div className="space-y-3">
+            {!selectedNode.node.userDetails ? (
+              <div className="flex justify-center py-4">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900"></div>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center text-sm">
+                  <span className="w-24 text-gray-500">Gender</span>
+                  <span className="text-gray-900">{selectedNode.node.userDetails.gender || 'Not specified'}</span>
+                </div>
+                <div className="flex items-center text-sm">
+                  <span className="w-24 text-gray-500">Occupation</span>
+                  <span className="text-gray-900">{selectedNode.node.userDetails.occupation || 'Not specified'}</span>
+                </div>
+                <div className="flex items-center text-sm">
+                  <span className="w-24 text-gray-500">Location</span>
+                  <span className="text-gray-900">{selectedNode.node.userDetails.location || 'Not specified'}</span>
+                </div>
+                <div className="flex items-center text-sm">
+                  <span className="w-24 text-gray-500">Birthday</span>
+                  <span className="text-gray-900">
+                    {selectedNode.node.userDetails.birthDay 
+                      ? new Date(selectedNode.node.userDetails.birthDay).toLocaleDateString()
+                      : 'Not specified'}
+                  </span>
+                </div>
+                <div className="flex items-center text-sm">
+                  <span className="w-24 text-gray-500">Status</span>
+                  <span className="text-gray-900">{selectedNode.node.userDetails.maritalStatus || 'Not specified'}</span>
+                </div>
+              </>
+            )}
+            
+            {/* Relationship Status */}
+            <div className="pt-2 mt-2 border-t border-gray-100">
+              <p className="text-sm text-gray-500 mb-2">Family Connections:</p>
+              <div className="space-y-1 text-black">
+                {selectedNode.node.relationships
+                  .filter((rel, index, self) => {
+                    // Create a unique key for each relationship
+                    const key = `${rel.relatedUserId}-${rel.relationship}`;
+                    // Keep only the first occurrence of each unique relationship
+                    return index === self.findIndex(r => 
+                      `${r.relatedUserId}-${r.relationship}` === key
+                    );
+                  })
+                  .map(rel => {
+                    const relatedUser = nodes.find(n => n.id === rel.relatedUserId);
+                    const key = `${rel.relatedUserId}-${rel.relationship}-${relatedUser?.name}`;
+                    
+                    return (
+                      <div key={key} className="text-sm flex items-center space-x-2">
+                        <span className={`w-2 h-2 rounded-full ${rel.confirmed ? 'bg-green-400' : 'bg-yellow-400'}`}></span>
+                        <span>{rel.relationship} to {relatedUser?.name || 'Unknown'}</span>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 } 
