@@ -79,6 +79,125 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           return;
         }
 
+        // For development/demo purposes - if no nodes, create a mock family tree
+        if (nodes.length === 0) {
+          // Helper function to generate a unique ID
+          const generateId = (() => {
+            let counter = 1;
+            return () => String(counter++);
+          })();
+
+          // Helper function to create a person
+          const createPerson = (generation: number, familyName: string, firstName: string): TreeNode => ({
+            id: generateId(),
+            name: `${firstName} ${familyName}`,
+            email: `${firstName.toLowerCase()}.${familyName.toLowerCase()}@example.com`,
+            profileImage: '/dashboard/avatar.jpeg',
+            familyRole: generation === 0 ? 'ancestor' : 'descendant',
+            relationships: [] as Array<{
+              relatedUserId: string;
+              relationship: string;
+              confirmed: boolean;
+            }>,
+            x: 0,
+            y: 0
+          });
+
+          // Helper to generate a random number of children (1-2 to keep tree manageable)
+          const getRandomChildrenCount = () => Math.floor(Math.random() * 2) + 1;
+
+          // Helper to generate a first name
+          const generateFirstName = (isMale: boolean) => {
+            const maleNames = ['William', 'James', 'John', 'Robert', 'Michael', 'David', 'Richard', 'Charles', 'Joseph', 'Thomas'];
+            const femaleNames = ['Mary', 'Elizabeth', 'Sarah', 'Margaret', 'Patricia', 'Jennifer', 'Linda', 'Barbara', 'Susan', 'Jessica'];
+            const names = isMale ? maleNames : femaleNames;
+            return names[Math.floor(Math.random() * names.length)];
+          };
+
+          const mockFamilyTree: TreeNode[] = [];
+          const generations = 10; // Reduced from 10 to 6 generations
+          let currentGeneration: string[] = []; // IDs of current generation
+          
+          // Create first generation (single ancestor)
+          const ancestor = createPerson(0, 'Sanders', 'William');
+          mockFamilyTree.push(ancestor);
+          currentGeneration = [ancestor.id];
+
+          // Generate subsequent generations
+          for (let gen = 1; gen < generations; gen++) {
+            const nextGeneration: string[] = [];
+            
+            // For each person in current generation
+            currentGeneration.forEach(parentId => {
+              // Generate 1-2 children for each parent
+              const childrenCount = getRandomChildrenCount();
+              
+              for (let i = 0; i < childrenCount; i++) {
+                const isMale = Math.random() > 0.5;
+                const child = createPerson(
+                  gen,
+                  'Sanders',
+                  generateFirstName(isMale)
+                );
+                
+                // Add parent-child relationship
+                child.relationships.push({
+                  relatedUserId: parentId,
+                  relationship: 'child',
+                  confirmed: true
+                });
+                
+                // Add child to parent's relationships
+                const parent = mockFamilyTree.find(p => p.id === parentId);
+                if (parent) {
+                  parent.relationships.push({
+                    relatedUserId: child.id,
+                    relationship: 'parent',
+                    confirmed: true
+                  });
+                }
+                
+                mockFamilyTree.push(child);
+                nextGeneration.push(child.id);
+              }
+            });
+            
+            // Remove sibling relationships since we're not visualizing them
+            currentGeneration = nextGeneration;
+          }
+
+          // Create links for the family tree (only parent-child relationships)
+          const mockLinks: TreeLink[] = [];
+          mockFamilyTree.forEach(person => {
+            person.relationships.forEach(rel => {
+              // Only create parent-child links
+              const relType = rel.relationship.toLowerCase();
+              const isParentChildRel = ['parent', 'child'].includes(relType);
+              
+              if (isParentChildRel) {
+                const existingLink = mockLinks.find(link => 
+                  (link.source === person.id && link.target === rel.relatedUserId) ||
+                  (link.source === rel.relatedUserId && link.target === person.id)
+                );
+                
+                if (!existingLink) {
+                  mockLinks.push({
+                    source: person.id,
+                    target: rel.relatedUserId,
+                    type: rel.relationship
+                  });
+                }
+              }
+            });
+          });
+
+          console.log(`Generated family tree with ${mockFamilyTree.length} members across ${generations} generations`);
+          setNodes(mockFamilyTree);
+          setLinks(mockLinks);
+          setIsLoading(false);
+          return;
+        }
+
         // First get current user's data
         const userResponse = await fetch(`/api/users/email/${session.user.email}`);
         const userData = await userResponse.json();
@@ -214,119 +333,184 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     d3.select(svgRef.current).selectAll('*').remove();
 
     // Set up the SVG with a viewBox for better scaling
-    const width = 2000;  // Increased canvas size
-    const height = 1600;
+    const width = 3000;
+    const height = 2400;
     const svg = d3.select(svgRef.current)
       .attr('width', '100%')
       .attr('height', '100%')
       .attr('viewBox', [-width / 2, -height / 2, width, height])
       .style('background-color', 'rgba(255, 255, 255, 0.02)');
 
-    // Create a container group for zoom/pan behavior
+    // Create a container group for zoom/pan behavior with initial transform
     const g = svg.append('g')
-      .attr('class', 'container');
+      .attr('class', 'container')
+      .attr('transform', `translate(${-width/4},${-height/4})`);
 
-    // Add zoom behavior with smooth transitions
+    // Add zoom behavior with smooth transitions and bounds
     const zoom = d3.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.2, 4])
+      .scaleExtent([0.1, 2]) // Increased zoom out capability
+      .translateExtent([[-width, -height], [width, height]])
       .on('zoom', (event) => {
         g.attr('transform', event.transform);
       });
 
     svg.call(zoom)
-      .call(zoom.transform, d3.zoomIdentity);  // Reset zoom on init
+      .call(zoom.transform, d3.zoomIdentity.scale(0.5)); // Start zoomed out to see the whole tree
 
-    // Create a force simulation with improved forces
+    // Create hierarchical layout
+    const stratify = d3.stratify<TreeNode>()
+      .id(d => d.id)
+      .parentId(d => {
+        const parentRel = d.relationships.find(r => r.relationship === 'child');
+        return parentRel ? parentRel.relatedUserId : null;
+      });
+
+    const root = stratify(nodes);
+    const treeLayout = d3.tree<TreeNode>()
+      .size([width * 0.95, height * 0.95]) // Use more of the available space
+      .separation((a, b) => {
+        const depth = a.depth || 0;
+        // Increase base separation and make it grow with depth
+        const baseSeparation = a.parent === b.parent ? 3 : 4;
+        return baseSeparation * (1 + depth * 0.2); // 20% increase per level
+      });
+
+    const hierarchyData = treeLayout(root);
+    const nodePositions = new Map();
+
+    // Store initial positions from tree layout with better distribution
+    hierarchyData.descendants().forEach(d => {
+      const depth = d.depth || 0;
+      // Scale positions to use full width and height
+      nodePositions.set(d.data.id, { 
+        x: d.x * 1.2, // Spread horizontally
+        y: d.y * 1.1  // Spread vertically
+      });
+    });
+
+    // Create a force simulation with improved forces for better spread
     const simulation = d3.forceSimulation<TreeNode>(nodes)
-      .alphaMin(0.001)  // Lower alpha min for smoother transitions
-      .alphaDecay(0.02)  // Slower alpha decay
-      .velocityDecay(0.3)  // Adjusted for smoother movement
       .force('link', d3.forceLink<TreeNode, TreeLink>(links)
         .id(d => d.id)
         .distance(d => {
-          // Adjust distance based on relationship type
-          const type = (d as any).type?.toLowerCase() || 'unknown';
-          if (['spouse', 'husband', 'wife'].includes(type)) return 150;
-          if (['brother', 'sister', 'sibling'].includes(type)) return 200;
-          return 180; // Default distance for other relationships
+          const sourceDepth = getNodeDepth(d.source as TreeNode);
+          const targetDepth = getNodeDepth(d.target as TreeNode);
+          const depthDiff = Math.abs(sourceDepth - targetDepth);
+          // Increase base distance for better spread
+          return 250 + (depthDiff * 60);
         })
-        .strength(0.7))  // Stronger links for better structure
+        .strength(0.3))
       .force('charge', d3.forceManyBody()
-        .strength((d: SimulationNodeDatum) => ((d as unknown) as TreeNode).id === currentUserId ? -1000 : -500)
-        .theta(0.8)
+        .strength(d => {
+          const childCount = links.filter(l => 
+            ((l.source as TreeNode).id === (d as TreeNode).id) || 
+            ((l.target as TreeNode).id === (d as TreeNode).id)
+          ).length;
+          // Stronger repulsion for better spread
+          return -1200 - (childCount * 200);
+        })
         .distanceMax(800))
       .force('collision', d3.forceCollide()
-        .radius((d: SimulationNodeDatum) => ((d as unknown) as TreeNode).id === currentUserId ? 100 : 80)
-        .strength(0.8)
+        .radius(100)
+        .strength(0.9)
         .iterations(3))
+      .force('x', d3.forceX()
+        .strength(0.1)
+        .x(d => {
+          const pos = nodePositions.get((d as TreeNode).id);
+          return pos ? pos.x : 0;
+        }))
+      .force('y', d3.forceY()
+        .strength(0.2)
+        .y(d => {
+          const pos = nodePositions.get((d as TreeNode).id);
+          return pos ? pos.y : 0;
+        }))
+      // Add centering force to keep the tree centered
       .force('center', d3.forceCenter(0, 0).strength(0.05))
-      .force('x', d3.forceX().strength(0.02))  // Very weak x force
-      .force('y', d3.forceY().strength(0.02));  // Very weak y force
+      .alphaDecay(0.01)
+      .velocityDecay(0.3);
 
-    // Draw links
-    const link = g.append('g')
+    // Helper function to get node depth
+    function getNodeDepth(node: TreeNode): number {
+      let depth = 0;
+      let currentNode = node;
+      
+      while (currentNode.relationships.some(r => r.relationship === 'child')) {
+        depth++;
+        const parentRel = currentNode.relationships.find(r => r.relationship === 'child');
+        if (!parentRel) break;
+        
+        const parent = nodes.find(n => n.id === parentRel.relatedUserId);
+        if (!parent) break;
+        
+        currentNode = parent;
+      }
+      
+      return depth;
+    }
+
+    // Enhanced drag functions
+    function dragstarted(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
+      if (!event.active) {
+        simulation
+          .alphaTarget(0.3)
+          .restart();
+      }
+      event.subject.fx = event.subject.x;
+      event.subject.fy = event.subject.y;
+    }
+
+    function dragged(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
+      event.subject.fx = event.x;
+      event.subject.fy = event.y;
+    }
+
+    function dragended(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
+      if (!event.active) {
+        simulation
+          .alphaTarget(0)
+          .restart();
+      }
+      event.subject.fx = null;
+      event.subject.fy = null;
+    }
+
+    // Draw links with gradients
+    const linkGroup = g.append('g')
       .attr('class', 'links')
+      .attr('stroke-opacity', 0.6)
       .selectAll('line')
       .data(links)
       .join('line')
+      .style('stroke-width', 2)
       .style('stroke', (d: TreeLink) => {
         const relType = (d as any).type?.toLowerCase() || 'unknown';
-        // Parent-child relationships
-        if (['mother', 'father', 'son', 'daughter', 'parent', 'child'].includes(relType)) {
-          return '#4A90E2';
-        }
-        // Spouse relationships
-        if (['spouse', 'husband', 'wife'].includes(relType)) {
-          return '#E24A8D'; // Pink for spouse
-        }
-        // Sibling relationships
-        if (['brother', 'sister', 'sibling'].includes(relType)) {
-          return '#50C878'; // Green for siblings
-        }
-        // Extended family
-        if (['uncle', 'aunt', 'nephew', 'niece', 'cousin'].includes(relType)) {
-          return '#FFA500'; // Orange for extended family
-        }
-        // Grandparent/grandchild relationships
-        if (['grandfather', 'grandmother', 'grandson', 'granddaughter'].includes(relType)) {
-          return '#9370DB'; // Purple for grandparent/grandchild
-        }
-        return '#999';
-      })
-      .style('stroke-width', 2)
-      .style('stroke-opacity', 0.6);
+        return relType.includes('parent') || relType.includes('child') ? '#4A90E2' : '#999';
+      });
 
-    console.log('Creating nodes...');
-
-    // Create node groups with hover handlers
-    const node = g.append('g')
+    // Create node groups with improved interaction
+    const nodeGroup = g.append('g')
       .attr('class', 'nodes')
       .selectAll('g')
       .data(nodes)
       .join('g')
       .attr('class', 'node')
       .style('cursor', 'pointer')
-      .on('mouseover', function(event: MouseEvent, d: TreeNode) {
-        handleNodeHover(event, d);
-      })
-      .on('mouseout', function(event: MouseEvent) {
-        // Only trigger leave if we're not moving to the menu
-        const relatedTarget = event.relatedTarget as HTMLElement;
-        if (!relatedTarget?.closest('.node-menu-trigger')) {
-          handleNodeLeave();
-        }
-      });
+      .on('mouseover', handleNodeHover)
+      .on('mouseout', handleNodeLeave);
 
-    // Add circles for nodes
-    node.append('circle')
-      .attr('r', (d: any) => {
-        // Make current user's node bigger
-        return d.id === currentUserId ? 50 : 50;
-      })
+    // Add circles for nodes with subtle animation
+    nodeGroup.append('circle')
+      .attr('r', d => d.id === currentUserId ? 50 : 40)
       .style('fill', 'white')
-      .style('stroke', (d: any) => d.id === currentUserId ? '#4A90E2' : '#3B35C3')
-      .style('stroke-width', (d: any) => d.id === currentUserId ? 3 : 2)
-      .style('opacity', 0.9);
+      .style('stroke', d => d.id === currentUserId ? '#4A90E2' : '#3B35C3')
+      .style('stroke-width', d => d.id === currentUserId ? 3 : 2)
+      .style('opacity', 0.9)
+      .transition()
+      .duration(500)
+      .ease(d3.easeCubicOut)
+      .attr('r', d => d.id === currentUserId ? 50 : 40);
 
     // Add profile images with improved clipping
     const defs = svg.append('defs');
@@ -339,7 +523,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         .attr('r', d.id === currentUserId ? 45 : 35);
     });
 
-    node.append('image')
+    nodeGroup.append('image')
       .attr('xlink:href', (d: any) => d.profileImage || '/dashboard/avatar.jpeg')
       .attr('x', (d: any) => d.id === currentUserId ? -45 : -35)
       .attr('y', (d: any) => d.id === currentUserId ? -45 : -35)
@@ -347,142 +531,49 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       .attr('height', (d: any) => d.id === currentUserId ? 90 : 70)
       .attr('clip-path', (d: any) => `url(#clip-${d.id})`);
 
-    // Add name labels
-    node.append('text')
+    // Add name labels with better positioning
+    nodeGroup.append('text')
       .attr('dy', 60)
       .attr('text-anchor', 'middle')
       .style('fill', '#4a5568')
       .style('font-size', '14px')
       .style('font-weight', '500')
-      .text((d: any) => d.name);
+      .text((d: any) => d.name)
+      .style('opacity', 0)
+      .transition()
+      .duration(500)
+      .style('opacity', 1);
 
-    console.log('Setting up simulation tick...');
+    // Enhanced drag behavior
+    const drag = d3.drag<any, TreeNode>()
+      .on('start', dragstarted)
+      .on('drag', dragged)
+      .on('end', dragended);
 
-    // Update force simulation tick function
+    nodeGroup.call(drag);
+
+    // Update simulation tick with improved boundary constraints
     simulation.on('tick', () => {
-      // Smooth boundary constraints with elastic boundaries
       nodes.forEach(node => {
-        const damping = 0.9; // Damping factor for elastic boundaries
-        const margin = 150;
+        const padding = 150;
+        const damping = 0.8;
         
-        // X-axis boundaries with damping
-        if (node.x && Math.abs(node.x) > width/2 - margin) {
-          node.x *= damping;
-          if (node.vx) node.vx *= -damping;
-        }
+        // Allow nodes to use more of the SVG space
+        node.x = Math.max(-width + padding, Math.min(width - padding, node.x || 0));
+        node.y = Math.max(-height + padding, Math.min(height - padding, node.y || 0));
         
-        // Y-axis boundaries with damping
-        if (node.y && Math.abs(node.y) > height/2 - margin) {
-          node.y *= damping;
-          if (node.vy) node.vy *= -damping;
-        }
+        if (node.vx) node.vx *= damping;
+        if (node.vy) node.vy *= damping;
       });
 
-      link
+      linkGroup
         .attr('x1', (d: any) => d.source.x || 0)
         .attr('y1', (d: any) => d.source.y || 0)
         .attr('x2', (d: any) => d.target.x || 0)
         .attr('y2', (d: any) => d.target.y || 0);
 
-      node.attr('transform', (d: any) => `translate(${d.x || 0},${d.y || 0})`);
+      nodeGroup.attr('transform', (d: any) => `translate(${d.x || 0},${d.y || 0})`);
     });
-
-    // Enhanced drag functions
-    function dragstarted(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
-      if (!event.active) {
-        simulation
-          .alphaTarget(0.3)
-          .velocityDecay(0.4)
-          .restart();
-      }
-      event.subject.fx = event.subject.x;
-      event.subject.fy = event.subject.y;
-      d3.select(event.sourceEvent.target.closest('.node'))
-        .style('cursor', 'grabbing')
-        .raise(); // Bring dragged node to front
-    }
-
-    function dragged(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
-      event.subject.fx = event.x;
-      event.subject.fy = event.y;
-
-      // Enhanced connected nodes movement
-      const connectedNodes = new Set<TreeNode>();
-      const processedNodes = new Set<TreeNode>();
-      
-      // Recursive function to find connected nodes up to 2 levels deep
-      function findConnectedNodes(node: TreeNode, depth: number) {
-        if (depth > 2 || processedNodes.has(node)) return;
-        processedNodes.add(node);
-        
-        links.forEach(link => {
-          const source = link.source as TreeNode;
-          const target = link.target as TreeNode;
-          
-          if (source === node && !processedNodes.has(target)) {
-            connectedNodes.add(target);
-            findConnectedNodes(target, depth + 1);
-          } else if (target === node && !processedNodes.has(source)) {
-            connectedNodes.add(source);
-            findConnectedNodes(source, depth + 1);
-          }
-        });
-      }
-
-      findConnectedNodes(event.subject, 0);
-
-      // Update connected nodes with smooth following
-      connectedNodes.forEach(node => {
-        const dx = (event.subject.x || 0) - (node.x || 0);
-        const dy = (event.subject.y || 0) - (node.y || 0);
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        
-        // Calculate force based on distance
-        const strength = Math.min(1, Math.max(0.1, 1 - distance / 500));
-        
-        if (!node.fx && !node.fy) {  // Only affect unfixed nodes
-          node.vx = (node.vx || 0) + dx * strength * 0.05;
-          node.vy = (node.vy || 0) + dy * strength * 0.05;
-        }
-      });
-
-      simulation.alpha(0.5).restart();
-    }
-
-    function dragended(event: d3.D3DragEvent<SVGGElement, TreeNode, any>) {
-      if (!event.active) {
-        simulation
-          .alphaTarget(0)
-          .velocityDecay(0.3)
-          .restart();
-      }
-      event.subject.fx = null;
-      event.subject.fy = null;
-
-      // Smooth reset of connected nodes
-      links.forEach(link => {
-        const source = link.source as TreeNode;
-        const target = link.target as TreeNode;
-        [source, target].forEach(node => {
-          if (node && node !== event.subject) {
-            node.vx = (node.vx || 0) * 0.5;  // Gradual velocity reduction
-            node.vy = (node.vy || 0) * 0.5;
-          }
-        });
-      });
-
-      d3.select(event.sourceEvent.target.closest('.node'))
-        .style('cursor', 'grab');
-    }
-
-    // Apply enhanced drag behavior
-    node.call(d3.drag<any, TreeNode>()
-      .on('start', dragstarted)
-      .on('drag', dragged)
-      .on('end', dragended) as any);
-
-    // Initial simulation heating
-    simulation.alpha(1).restart();
 
     return () => {
       simulation.stop();
