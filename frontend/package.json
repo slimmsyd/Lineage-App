@@ -13,6 +13,7 @@
     "test-wallet": "ts-node --project scripts/tsconfig.json scripts/test-wallet.ts"
   },
   "dependencies": {
+    "@ardrive/turbo-sdk": "^1.22.0",
     "@auth/core": "^0.34.2",
     "@ceramicnetwork/blockchain-utils-linking": "^3.2.0",
     "@ceramicnetwork/http-client": "^3.2.0",

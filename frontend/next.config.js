@@ -9,6 +9,15 @@ const nextConfig = {
   experimental: {
     serverActions: true,
   },
+  env: {
+    MONGODB_URI: process.env.MONGODB_URI,
+  },
+  serverRuntimeConfig: {
+    MONGODB_URI: process.env.MONGODB_URI,
+  },
+  publicRuntimeConfig: {
+    MONGODB_URI: process.env.MONGODB_URI,
+  }
 }
 
 module.exports = nextConfig
