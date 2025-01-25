@@ -77,6 +77,9 @@ const userSchema = new mongoose.Schema({
     description: {
       type: String,
       required: true
+    },
+    arweave_tx_id: {
+      type: String
     }
   }],
   familyRole: {

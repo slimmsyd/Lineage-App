@@ -328,12 +328,13 @@ export default function Dashboard() {
 
       const data = await response.json();
 
-      console.log("Logging the arewave transaction", data.arweaveTransaction)
+      console.log("Logging the arweave transaction", data.arweaveTransaction)
 
       if (data.success) {
         setIsEditMode(false);
         setHasChanges(false);
         setFormData({});
+        setIsAddingMilestone(false);  // Reset this after successful save
         // Refresh user details
         fetchUserDetails();
       } else {
@@ -440,7 +441,7 @@ export default function Dashboard() {
     });
 
     setNewMilestone({ date: null, title: "", description: "" });
-    setIsAddingMilestone(false);
+    setIsAddingMilestone(true);  // Keep this true until save completes
     setHasChanges(true);
   };
 

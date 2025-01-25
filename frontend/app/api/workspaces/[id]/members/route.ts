@@ -32,10 +32,10 @@ export async function GET(
       return NextResponse.json({ success: false, error: 'Workspace not found' }, { status: 404 });
     }
 
-    console.log('Workspace members with family connections:', workspace.members.map((m: WorkspaceMember) => ({
-      name: m.userId.name,
-      familyConnections: m.userId.familyConnections
-    })));
+    // console.log('Workspace members with family connections:', workspace.members.map((m: WorkspaceMember) => ({
+    //   name: m.userId.name,
+    //   familyConnections: m.userId.familyConnections
+    // })));
 
     return NextResponse.json({ success: true, workspace });
 

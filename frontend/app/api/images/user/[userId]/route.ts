@@ -12,6 +12,8 @@ export async function GET(
 
     // Connect to MongoDB
     const client = await MongoClient.connect(process.env.MONGODB_URI);
+    console.log('Connected to MongoDB HERE');
+    console.log('MONGODB_URI:', process.env.MONGODB_URI);
     const db = client.db();
 
     // Find all files for this user

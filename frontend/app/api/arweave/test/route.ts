@@ -2,6 +2,14 @@ import { NextResponse } from 'next/server';
 import { inscribeToArweave } from '../../../../utils/arweave';
 import fs from 'fs';
 import path from 'path';
+import Arweave from 'arweave';
+
+// Initialize Arweave
+const arweave = new Arweave({
+  host: process.env.NEXT_PUBLIC_ARWEAVE_HOST || 'arweave.net',
+  port: Number(process.env.NEXT_PUBLIC_ARWEAVE_PORT) || 443,
+  protocol: process.env.NEXT_PUBLIC_ARWEAVE_PROTOCOL || 'https',
+});
 
 export async function GET() {
   try {
@@ -35,19 +43,38 @@ export async function GET() {
     // Create a smaller test message
     const testData = {
       type: 'test',
-      message: 'Test',
+      message: 'Sydney DO BE TESTING',
       timestamp: new Date().toISOString()
     };
 
     // Try to inscribe it
     const result = await inscribeToArweave(testData);
 
+    // Add a delay to allow for network propagation
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    // Try to fetch the transaction data
+    let transactionData = null;
+    try {
+      transactionData = await arweave.transactions.get(result.transactionId);
+      console.log('Transaction data retrieved:', transactionData);
+    } catch (fetchError) {
+      console.log('Could not fetch transaction yet:', fetchError);
+    }
+
     return NextResponse.json({
       success: true,
       message: 'Test inscription successful',
       transaction: {
         id: result.transactionId,
-        walletAddress: result.walletAddress
+        walletAddress: result.walletAddress,
+        data: transactionData ? {
+          status: 'found',
+          size: transactionData.data ? transactionData.data.length : 0
+        } : {
+          status: 'pending',
+          message: 'Transaction is still being processed by the network'
+        }
       },
       wallet: {
         path: walletPath,

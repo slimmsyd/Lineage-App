@@ -64,36 +64,57 @@ async function loadWallet() {
   }
 }
 
-export async function inscribeToArweave(data: any) {
+export async function inscribeToArweave({ data, tags = [] }: { 
+  data: any, 
+  tags?: { name: string, value: string }[] 
+}) {
   try {
     // Load and verify wallet first
     const wallet = await loadWallet();
     
     // Convert data to JSON string
     const jsonData = JSON.stringify(data);
-    console.log('Preparing to inscribe data:', { type: data.type, userId: data.userId });
+    console.log('Preparing to inscribe data:', { type: data.type });
 
     // Create transaction with wallet
     console.log('Creating transaction...');
+    
+    // Get network info for the anchor
+    const networkInfo = await arweave.network.getInfo();
+    
+    // Check wallet balance first
+    const address = await arweave.wallets.getAddress(wallet);
+    const balance = await arweave.wallets.getBalance(address);
+    const balanceAr = arweave.ar.winstonToAr(balance);
+    console.log('Wallet balance:', balanceAr, 'AR');
+    
     const transaction = await arweave.createTransaction({
       data: jsonData,
-      last_tx: '', // Add this to ensure proper transaction chaining
-      reward: '1000000000' // Minimum reward for small data
+      last_tx: networkInfo.current,
+      reward: '1000000000'
     }, wallet);
-    console.log('Transaction created with ID:', transaction.id);
-
-    // Add tags for better data organization and querying
-    transaction.addTag('Content-Type', 'application/json');
-    transaction.addTag('App-Name', 'Lineage');
-    transaction.addTag('Type', 'user-data');
-    transaction.addTag('Version', '1.0');
     
-    if (data.type) {
-      transaction.addTag('Data-Type', data.type);
+    // Calculate and log transaction cost
+    const fee = arweave.ar.winstonToAr(transaction.reward);
+    console.log('Transaction cost:', fee, 'AR');
+    
+    if (Number(balanceAr) < Number(fee)) {
+      throw new Error(`Insufficient funds. Balance: ${balanceAr} AR, Required: ${fee} AR`);
     }
-    if (data.userId) {
-      transaction.addTag('User-ID', data.userId);
-    }
+    
+    console.log('Transaction created with ID:', transaction.id);
+    console.log('View transaction status at:', `https://viewblock.io/arweave/tx/${transaction.id}`);
+
+    // Add default tags
+    transaction.addTag('Content-Type', 'application/json');
+    transaction.addTag('App-Name', 'Kinnected');
+    transaction.addTag('Version', '1.0');
+    transaction.addTag('Transaction-ID', transaction.id);
+    
+    // Add custom tags
+    tags.forEach(tag => {
+      transaction.addTag(tag.name, tag.value);
+    });
 
     // Sign the transaction with wallet
     console.log('Signing transaction...');
@@ -113,14 +134,16 @@ export async function inscribeToArweave(data: any) {
     console.log('Transaction submission response:', response);
 
     if (response.status === 200 || response.status === 202) {
-      // Get wallet address for verification
       const walletAddress = await arweave.wallets.getAddress(wallet);
       console.log('Transaction submitted successfully from wallet:', walletAddress);
+      console.log('Transaction Explorer URL:', `https://viewblock.io/arweave/tx/${transaction.id}`);
       
       return {
         success: true,
         transactionId: transaction.id,
         walletAddress: walletAddress,
+        explorerUrl: `https://viewblock.io/arweave/tx/${transaction.id}`,
+        timestamp: new Date().toISOString()
       };
     } else {
       throw new Error(`Failed to submit transaction to Arweave. Status: ${response.status}, Status Text: ${response.statusText}, Response Data: ${JSON.stringify(response.data)}`);
@@ -137,75 +160,42 @@ export async function inscribeToArweave(data: any) {
   }
 }
 
-export async function fetchArweaveData(options: {
-  userId?: string;
-  type?: string;
-  transactionId?: string;
-}) {
+export async function fetchArweaveData(query: string) {
   try {
-    let query = '';
-    
-    if (options.transactionId) {
-      // Fetch specific transaction
-      const tx = await arweave.transactions.get(options.transactionId);
-      const data = tx.data;
-      const decoded = Buffer.from(data).toString();
-      return JSON.parse(decoded);
-    } else {
-      // Build GraphQL query based on tags
-      const tags = [];
-      if (options.userId) tags.push({ name: 'User-ID', values: [options.userId] });
-      if (options.type) tags.push({ name: 'Data-Type', values: [options.type] });
-      tags.push({ name: 'App-Name', values: ['Lineage'] });
+    // Submit GraphQL query to Arweave
+    const response = await arweave.api.post('graphql', {
+      query: query
+    });
 
-      const tagsQuery = tags.map(tag => `
-        {
-          name: "${tag.name}",
-          values: ${JSON.stringify(tag.values)}
-        }
-      `).join(',');
+    if (!response.data || !response.data.data) {
+      throw new Error('Invalid response from Arweave GraphQL');
+    }
 
-      query = `{
-        transactions(
-          tags: [${tagsQuery}]
-          first: 100
-        ) {
-          edges {
-            node {
-              id
-              tags {
-                name
-                value
-              }
-              data {
-                size
-              }
-            }
-          }
-        }
-      }`;
+    // Get the transactions
+    const transactions = response.data.data.transactions.edges;
 
-      const response = await arweave.api.post('graphql', {
-        query: query
-      });
-
-      // Fetch actual data for each transaction
-      const transactions = response.data.data.transactions.edges;
-      const results = await Promise.all(
-        transactions.map(async (edge: any) => {
+    // Fetch actual data for each transaction
+    const results = await Promise.all(
+      transactions.map(async (edge: any) => {
+        try {
           const tx = await arweave.transactions.get(edge.node.id);
           const data = tx.data;
           const decoded = Buffer.from(data).toString();
           return {
             transactionId: edge.node.id,
             data: JSON.parse(decoded),
-            tags: edge.node.tags
+            tags: edge.node.tags,
+            timestamp: new Date().toISOString() // You might want to get this from transaction metadata
           };
-        })
-      );
+        } catch (error) {
+          console.error(`Error fetching transaction ${edge.node.id}:`, error);
+          return null;
+        }
+      })
+    );
 
-      return results;
-    }
+    // Filter out any failed fetches
+    return results.filter(result => result !== null);
   } catch (error) {
     console.error('Error fetching Arweave data:', error);
     throw error;

@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
 
-console.log('Current NODE_ENV:', process.env.NODE_ENV);
-console.log('Current working directory:', process.cwd());
-console.log('All environment variables:', Object.keys(process.env));
+// console.log('Current NODE_ENV:', process.env.NODE_ENV);
+// console.log('Current working directory:', process.cwd());
+// console.log('All environment variables:', Object.keys(process.env));
 
 const MONGODB_URI = process.env.MONGODB_URI;
 console.log('MONGODB_URI value:', MONGODB_URI);
