@@ -8,6 +8,7 @@ import NavWrapper from '@/components/nav-wrapper';
 import FooterWrapper from '@/components/footer-wrapper';
 import { GoogleTagManager } from "@next/third-parties/google";
 import SessionWrapper from '@/app/ProvidersWrapper';
+import Web3ModalProvider from '@/app/contexts/Web3Modal';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ export default function RootLayout({
       <body className={inter.className}>
         <GoogleTagManager gtmId="G-F3F86GSCB4" />
         <SessionWrapper>
+          <Web3ModalProvider>
           <AuthProvider>
           <ThemeProvider
             attribute="class"
@@ -40,6 +42,7 @@ export default function RootLayout({
             </div>
           </ThemeProvider>
           </AuthProvider>
+          </Web3ModalProvider>
         </SessionWrapper>
       </body>
     </html>

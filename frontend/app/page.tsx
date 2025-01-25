@@ -37,6 +37,10 @@ import FooterWrapper from "@/components/footer-wrapper";
 import SalesVideo from "@/components/salesVideo";
 
 export default function Home() {
+
+
+
+
   // Add state for dialog
   const [isOpen, setIsOpen] = useState(false);
   const [email, setEmail] = useState("");

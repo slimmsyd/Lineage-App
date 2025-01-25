@@ -2,6 +2,10 @@
 
 import { usePathname } from 'next/navigation';
 import Navbar from '@/components/navbar';
+import { useAccount, useDisconnect, useEnsAddress } from "wagmi";
+import React, { FC, RefObject } from "react";
+import { useWeb3Modal } from "@web3modal/wagmi/react";
+
 
 export default function NavWrapper() {
   const pathname = usePathname();

@@ -48,7 +48,13 @@ export async function GET() {
     };
 
     // Try to inscribe it
-    const result = await inscribeToArweave(testData);
+    const result = await inscribeToArweave({
+      data: testData,
+      tags: [
+        { name: 'Type', value: 'test' },
+        { name: 'App-Version', value: '1.0' }
+      ]
+    });
 
     // Add a delay to allow for network propagation
     await new Promise(resolve => setTimeout(resolve, 2000));

@@ -15,11 +15,31 @@ export async function GET(request: Request) {
       }, { status: 400 });
     }
 
-    const data = await fetchArweaveData({
-      userId: userId || undefined,
-      type: type || undefined,
-      transactionId: transactionId || undefined
-    });
+    // Construct GraphQL query based on provided parameters
+    let query = `
+      query {
+        transactions(
+          first: 100,
+          tags: [
+            ${userId ? `{ name: "User-ID", values: ["${userId}"] }` : ''}
+            ${type ? `${userId ? ',' : ''} { name: "Type", values: ["${type}"] }` : ''}
+          ]
+          ${transactionId ? `ids: ["${transactionId}"]` : ''}
+        ) {
+          edges {
+            node {
+              id
+              tags {
+                name
+                value
+              }
+            }
+          }
+        }
+      }
+    `;
+
+    const data = await fetchArweaveData(query);
 
     return NextResponse.json({
       success: true,

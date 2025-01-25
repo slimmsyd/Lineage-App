@@ -14,6 +14,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import axios from "axios";
+import { useAccount, useDisconnect, useEnsAddress } from "wagmi";
+import React, { FC, RefObject } from "react";
+import { useWeb3Modal } from "@web3modal/wagmi/react";
 
 
 // import { signIn, signOut } from "next-auth/react";
@@ -46,6 +49,20 @@ const routes: Route[] = [
 
 
 export default function Navbar() {
+  const { chain, address, connector } = useAccount();
+  const { disconnect } = useDisconnect();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const formatted_address = address ? `${address.slice(0, 7)}` : undefined;
+  const { open } = useWeb3Modal();
+
+  const handleConnect = () => {
+    console.log("Click connect button");
+    open();
+    console.log("Modal should be open");
+  };
+
+
+
   const pathname = usePathname();
   const { data: session } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -194,6 +211,7 @@ export default function Navbar() {
                   );
                 })}
                 <div className="mt-4 pt-4 border-t text-black">
+                  
                   <Dialog open={isOpen} onOpenChange={setIsOpen}>
                     <DialogTrigger asChild>
                       <button
@@ -317,6 +335,22 @@ export default function Navbar() {
 
         {/* Desktop Auth Buttons */}
         <div className="hidden md:flex ml-auto items-center space-x-4">
+          <button
+            onClick={address ? () => disconnect() : handleConnect}
+            className="text-sm font-medium text-white transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+            style={{
+              background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+              boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+            }}
+          >
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+            <span className="!text-[12px] relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+              {address ? `${address.slice(0, 6)}...${address.slice(-4)}` : 'Connect Wallet'}
+            </span>
+            <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
+          </button>
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
               <button
