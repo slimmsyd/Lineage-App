@@ -219,7 +219,7 @@ export async function PUT(
           // Create transaction
           console.log('\n3. Creating Arweave transaction...');
           const transaction = await arweave.createTransaction({ 
-            data: Buffer.from(JSON.stringify(milestoneData)) 
+            data: new Uint8Array(Buffer.from(JSON.stringify(milestoneData))) 
           }, wallet);
           console.log('✓ Transaction created');
 

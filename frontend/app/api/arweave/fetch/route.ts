@@ -52,18 +52,24 @@ export async function GET(request: Request) {
         
         // Step 2: Extract tags
         console.log('[Fetch] Step 2: Extracting tags');
-        const tags = [];
-        tx.get('tags').forEach((tag: any) => {
-          try {
-            const tagName = tag.get('name', { decode: true, string: true });
-            const tagValue = tag.get('value', { decode: true, string: true });
-            tags.push({ name: tagName, value: tagValue });
-            console.log(`[Fetch] Found tag: ${tagName} = ${tagValue}`);
-          } catch (tagError) {
-            console.error('[Fetch] Error processing tag:', tagError);
-          }
-        });
+        const tags: any[] = [];
+        const txTags = tx.get('tags');
+        if (Array.isArray(txTags)) {
+          txTags.forEach((tag: any) => {
+            try {
+              const tagName = tag.get('name', { decode: true, string: true });
+              const tagValue = tag.get('value', { decode: true, string: true });
+              tags.push({ name: tagName, value: tagValue });
+            } catch (tagError) {
+              console.error('[Fetch] Error processing tag:', tagError);
+            }
+          });
+        } else {
+          console.error('[Fetch] Transaction tags are not an array');
+        }
 
+        // Step 3: Get transaction data
+        console.log('[Fetch] Step 3: Fetching transaction data');
         // Step 3: Get transaction data
         console.log('[Fetch] Step 3: Fetching transaction data');
         const txData = await fetchTransactionData(arweave, transactionId);
