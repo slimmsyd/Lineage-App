@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongoose';
-import User from '@/app/api/models/User';
+import User from '@/models/User';
 
 export async function GET(
   request: Request,
@@ -24,7 +24,10 @@ export async function GET(
       }, { status: 404 });
     }
 
-    return NextResponse.json({
+    // Add debugging logs
+ 
+
+    const response = {
       success: true,
       user: {
         id: user._id,
@@ -47,9 +50,15 @@ export async function GET(
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
         primaryWorkspaceId: user.primaryWorkspaceId,
-        workspaces: user.workspaces
+        workspaces: user.workspaces,
+        primaryWallet: user.primaryWallet,
+        secondaryWallet: user.secondaryWallet
       }
-    });
+    };
+
+    console.log('Response being sent:', response);
+
+    return NextResponse.json(response);
   } catch (error) {
     console.error('Error:', error);
     return NextResponse.json({
@@ -68,7 +77,10 @@ export async function PUT(
     const email = decodeURIComponent(params.email);
     const body = await request.json();
 
+    console.log('PUT request body:', body); // Debug incoming data
+
     const user = await User.findOne({ email });
+ 
 
     if (!user) {
       return NextResponse.json({
@@ -81,6 +93,11 @@ export async function PUT(
     Object.assign(user, body);
     await user.save();
 
+    console.log('After update:', {
+      primaryWallet: user.primaryWallet,
+      secondaryWallet: user.secondaryWallet
+    });
+
     return NextResponse.json({
       success: true,
       user: {
@@ -88,7 +105,8 @@ export async function PUT(
         email: user.email,
         name: user.name,
         familyRole: user.familyRole,
-        // Add other fields as needed
+        primaryWallet: user.primaryWallet,    // Add these to PUT response
+        secondaryWallet: user.secondaryWallet
       }
     });
   } catch (error) {

@@ -144,7 +144,20 @@ const userSchema = new mongoose.Schema({
       default: Date.now
     }
   }],
-  familyConnections: [familyConnectionSchema]
+  familyConnections: [familyConnectionSchema],
+  primaryWorkspaceId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Workspace',
+    default: null
+  },
+  primaryWallet: {
+    type: String,
+    default: null
+  },
+  secondaryWallet: {
+    type: String,
+    default: null
+  }
 }, {
   timestamps: true
 });

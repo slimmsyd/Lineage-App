@@ -280,31 +280,31 @@ export default function Dashboard() {
             );
             const arweaveData = await arweaveResponse.json();
             
-            console.log("=== Arweave Milestones Data ===");
-            console.log("Success:", arweaveData.success);
-            console.log("Number of milestones:", arweaveData.data?.length || 0);
-            console.log("Milestones:", arweaveData.data);
-            if (arweaveData?.data) {
-              arweaveData.data.forEach((milestone: any, index: number) => {
-                console.log(`Milestone ${index + 1} Content:`, milestone.content);
-              });
-            }
+            // console.log("=== Arweave Milestones Data ===");
+            // console.log("Success:", arweaveData.success);
+            // console.log("Number of milestones:", arweaveData.data?.length || 0);
+            // console.log("Milestones:", arweaveData.data);
+            // if (arweaveData?.data) {
+            //   arweaveData.data.forEach((milestone: any, index: number) => {
+            //     console.log(`Milestone ${index + 1} Content:`, milestone.content);
+            //   });
+            // }
 
             // Compare MongoDB and Arweave milestones
             const mongoMilestones = data.user.milestones || [];
-            console.log("\n=== Milestone Comparison ===");
-            console.log("MongoDB milestones:", mongoMilestones.length);
-            console.log("Arweave milestones:", arweaveData.data?.length || 0);
+            // console.log("\n=== Milestone Comparison ===");
+            // console.log("MongoDB milestones:", mongoMilestones.length);
+            // console.log("Arweave milestones:", arweaveData.data?.length || 0);
 
             // Check which MongoDB milestones have matching Arweave transactions
             mongoMilestones.forEach((dbMilestone: any) => {
               const arweaveMilestone = arweaveData.data?.find(
                 (am: any) => am.transactionId === dbMilestone.arweave_tx_id
               );
-              console.log(`\nMilestone: ${dbMilestone.title}`);
-              console.log("MongoDB ID:", dbMilestone._id);
-              console.log("Arweave TX ID:", dbMilestone.arweave_tx_id);
-              console.log("Found in Arweave:", !!arweaveMilestone);
+              // console.log(`\nMilestone: ${dbMilestone.title}`);
+              // console.log("MongoDB ID:", dbMilestone._id);
+              // console.log("Arweave TX ID:", dbMilestone.arweave_tx_id);
+              // console.log("Found in Arweave:", !!arweaveMilestone);
               if (arweaveMilestone) {
                 console.log("Arweave data:", arweaveMilestone.data);
               }
@@ -324,6 +324,7 @@ export default function Dashboard() {
             email: email as string,
             name: "User",
             milestones: [],
+            primaryWallet: "",
           },
         });
       }
@@ -341,10 +342,13 @@ export default function Dashboard() {
   }, []); // Add status to dependency array
 
   const handleInputChange = (field: string, value: string) => {
+    console.log("Handling input change:", field, value);
     setFormData((prev: Record<string, string>) => ({
       ...prev,
       [field]: value,
     }));
+    console.log("Form data updated:", formData);
+
     setHasChanges(true);
   };
 
@@ -358,6 +362,8 @@ export default function Dashboard() {
 
   const handleSave = async () => {
     if (!userDetails) return;
+
+    console.log("Saving user details:", formData);
 
     try {
       const response = await fetch(`/api/users/${userDetails.user.id}`, {
@@ -373,7 +379,6 @@ export default function Dashboard() {
 
       const data = await response.json();
 
-      console.log("Logging the arweave transaction", data.arweaveTransaction)
 
       if (data.success) {
         setIsEditMode(false);

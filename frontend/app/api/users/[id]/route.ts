@@ -27,6 +27,8 @@ interface UpdateQuery {
     title: string;
     description: string;
   }>;
+  primaryWallet?: string;
+  secondaryWallet?: string;
 }
 
 interface Milestone {
@@ -80,7 +82,9 @@ export async function GET(
         milestones: user.milestones,
         familyRole: user.familyRole,
         contributions: user.contributions,
-        settings: user.settings
+        settings: user.settings,
+        primaryWallet: user.primaryWallet,
+        secondaryWallet: user.secondaryWallet
       }
     });
   } catch (error) {
@@ -125,9 +129,13 @@ export async function PUT(
       interests: body.interests,
       contributions: body.contributions,
       settings: body.settings,
-      profileImage: body.profileImage
+      profileImage: body.profileImage,
+      primaryWallet: body.primaryWallet,
+      secondaryWallet: body.secondaryWallet
     };
 
+
+    console.log("Update query:", updateQuery);
     let updateOperation;
     let arweaveTransaction = null;
 
@@ -357,7 +365,9 @@ export async function PUT(
         milestones: user.milestones,
         familyRole: user.familyRole,
         contributions: user.contributions,
-        settings: user.settings
+        settings: user.settings,
+        primaryWallet: user.primaryWallet,
+        secondaryWallet: user.secondaryWallet
       },
       arweaveTransaction: arweaveTransaction
     });
