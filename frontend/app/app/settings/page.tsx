@@ -92,6 +92,8 @@ import { UserDetails, Milestone } from "@/types/user";
 import { useSession } from "next-auth/react";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 
 interface TransactionDetails {
   id: string;
@@ -113,6 +115,7 @@ const generateUniqueId = () => {
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
+  const { publicKey, disconnect: walletDisconnect } = useWallet();
 
   const [dragActive, setDragActive] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -580,18 +583,28 @@ export default function Dashboard() {
               </div>
               {!isEditMode ? (
                 <div className="flex gap-4">
+                  {publicKey && (
+                    <Button
+                      onClick={() => setIsEditMode(true)}
+                      className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
+                    >
+                      Edit Profile
+                    </Button>
+                  )}
+                  <WalletMultiButton 
+                    className="text-sm !text-black font-medium transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group"
+                    style={{
+                      border: '0.5px solid black',
+                      background: 'transparent',
+                      color: 'black',
+                    }}
+                  />
                   <Button
                     variant="outline"
                     onClick={() => signOut({ callbackUrl: "/" })}
                     className="text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
                   >
                     Log Out
-                  </Button>
-                  <Button
-                    onClick={() => setIsEditMode(true)}
-                    className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90 transition-colors duration-200"
-                  >
-                    Edit Profile
                   </Button>
                 </div>
               ) : (
@@ -944,6 +957,58 @@ export default function Dashboard() {
                         }
                         className="mt-1.5 border-[#DDDDDD] bg-white text-black border-[0.5px] focus:ring-[#3B35C3] focus:border-[#3B35C3] disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
                       />
+                    </div>
+                  </Card>
+                </div>
+
+                {/* Wallet Settings */}
+                <div className="space-y-3">
+                  <h2 className="text-lg font-medium text-zinc-800">
+                    Wallet Settings
+                  </h2>
+                  <Card className="p-6 border border-[#DDDDDD] border-[0.5px] bg-white shadow-none rounded-xl space-y-4">
+                    <div>
+                      <Label className="text-zinc-600">Connected Wallet</Label>
+                      <div className="mt-1.5 flex items-center justify-between gap-4">
+                        <div className="flex-1">
+                          <Input
+                            value={publicKey ? publicKey.toString() : 'No wallet connected'}
+                            disabled
+                            className="border-[#DDDDDD] bg-gray-50 text-gray-500"
+                          />
+                        </div>
+                        <WalletMultiButton 
+                          className="text-sm !text-black font-medium transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group"
+                          style={{
+                            border: '0.5px solid black',
+                            background: 'transparent',
+                            color: 'black',
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label className="text-zinc-600">Primary Wallet</Label>
+                      <div className="mt-1.5 flex items-center justify-between gap-4">
+                        <Input
+                          value={userDetails?.user?.primaryWallet || 'No primary wallet set'}
+                          disabled={!isEditMode}
+                          onChange={(e) => handleInputChange("primaryWallet", e.target.value)}
+                          className="flex-1 border-[#DDDDDD] bg-white text-black disabled:bg-gray-50 disabled:text-gray-500"
+                        />
+                        {isEditMode && publicKey && (
+                          <Button
+                            onClick={() => handleInputChange("primaryWallet", publicKey.toString())}
+                            className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
+                          >
+                            Use Connected Wallet
+                          </Button>
+                        )}
+                      </div>
+                      <p className="mt-2 text-sm text-zinc-500">
+                        This wallet will be used as your primary wallet for transactions and verifications.
+                      </p>
                     </div>
                   </Card>
                 </div>

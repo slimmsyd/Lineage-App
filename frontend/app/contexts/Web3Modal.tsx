@@ -1,13 +1,18 @@
 "use client";
 
-import React, { ReactNode } from "react";
-  import { config, projectId } from "@/app/configs";
-
+import React, { ReactNode, useMemo } from "react";
+import { config, projectId, solanaConnection } from "@/app/configs";
 import { createWeb3Modal } from "@web3modal/wagmi/react";
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-
 import { State, WagmiProvider } from "wagmi";
+import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
+import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
+import {
+  PhantomWalletAdapter,
+  SolflareWalletAdapter,
+} from '@solana/wallet-adapter-wallets';
+
+require('@solana/wallet-adapter-react-ui/styles.css');
 
 // Setup queryClient
 const queryClient = new QueryClient();
@@ -29,9 +34,26 @@ export default function Web3ModalProvider({
   children: ReactNode;
   initialState?: State;
 }) {
+  // Setup Solana wallet adapters
+  const wallets = useMemo(
+    () => [
+      new PhantomWalletAdapter(),
+      new SolflareWalletAdapter(),
+    ],
+    []
+  );
+
   return (
-    <WagmiProvider config={config} initialState={initialState}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </WagmiProvider>
+    <ConnectionProvider endpoint={solanaConnection.rpcEndpoint}>
+      <WalletProvider wallets={wallets} autoConnect>
+        <WalletModalProvider>
+          <WagmiProvider config={config} initialState={initialState}>
+            <QueryClientProvider client={queryClient}>
+              {children}
+            </QueryClientProvider>
+          </WagmiProvider>
+        </WalletModalProvider>
+      </WalletProvider>
+    </ConnectionProvider>
   );
 }

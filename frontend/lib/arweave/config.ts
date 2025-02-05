@@ -1,4 +1,12 @@
 import Arweave from 'arweave';
+import { clusterApiUrl, Connection } from "@solana/web3.js";
+import { Metaplex } from "@metaplex-foundation/js";
+
+
+
+
+
+
 
 // Initialize Arweave instance
 export const arweave = Arweave.init({
@@ -34,6 +42,11 @@ export const createFileTags = (fileType: string, userId: string, familyId: strin
         { name: 'Upload-Date', value: new Date().toISOString() },
     ];
 }; 
+
+
+
+export const solanaConnection = new Connection(clusterApiUrl("devnet"), "confirmed");
+export const metaplex = Metaplex.make(solanaConnection);
 
 
 

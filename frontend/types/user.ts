@@ -24,6 +24,7 @@ export interface UserDetails {
     interests?: string[];
     milestones?: Milestone[];
     contributions?: string[];
+    primaryWallet?: string;
   };
   exists: boolean;
 } 

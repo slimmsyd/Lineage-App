@@ -29,7 +29,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       workspaces: user.workspaces,
-      primaryWorkspaceId: user.primaryWorkspaceId
+      primaryWorkspaceId: user.primaryWorkspaceId,
+      hasExistingWorkspaces: user.workspaces.length > 0
     });
   } catch (error: any) {
     console.error('Error fetching workspaces:', error);

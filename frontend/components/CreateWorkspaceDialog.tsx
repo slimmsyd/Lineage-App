@@ -19,16 +19,19 @@ import { useSession } from "next-auth/react";
 
 
 interface CreateWorkspaceDialogProps {
-  onWorkspaceCreated?: () => void;
+  onWorkspaceCreated: (workspace?: any) => void;
+  onClose?: () => void;
+  open?: boolean;
   triggerButton?: React.ReactNode;
 }
 
 export function CreateWorkspaceDialog({ 
   onWorkspaceCreated,
+  onClose,
+  open,
   triggerButton 
 }: CreateWorkspaceDialogProps) {
   const { data: session, status } = useSession();
-  const [isOpen, setIsOpen] = useState(false);
   const [workspaceName, setWorkspaceName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,9 +102,8 @@ export function CreateWorkspaceDialog({
 
       const data = await response.json();
       if (data.success) {
-        setIsOpen(false);
         setWorkspaceName('');
-        onWorkspaceCreated?.();
+        onWorkspaceCreated?.(data.workspace);
       } else {
         setError(data.error || 'Failed to create workspace');
       }
@@ -111,13 +113,20 @@ export function CreateWorkspaceDialog({
     } finally {
       setIsLoading(false);
     }
-  };  
+  };
+
+  // Handle dialog close
+  const handleClose = () => {
+    setWorkspaceName('');
+    setError(null);
+    onClose?.();
+  };
 
   // Disable the dialog trigger if no session
   const isDisabled = status === 'loading' || !session;
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={open} onOpenChange={(open) => !open && handleClose()}>
       <DialogTrigger asChild disabled={isDisabled}>
         {triggerButton || (
           <Button 

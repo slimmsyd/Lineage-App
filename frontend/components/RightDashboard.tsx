@@ -29,6 +29,16 @@ import { Plus } from "lucide-react";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { RightDashboardProps } from '@/types/user';
 import { InviteMemberDialog } from './InviteMemberDialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Workspace {
   workspaceId: {
@@ -67,6 +77,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   ]);
   const [newMessage, setNewMessage] = useState('');
+  const [showWorkspaceWarning, setShowWorkspaceWarning] = useState(false);
+  const [pendingWorkspaceCreation, setPendingWorkspaceCreation] = useState(false);
 
   const fetchCurrentUser = async () => {
     try {
@@ -94,20 +106,18 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(session?.user?.email || '')}`);
       const data = await response.json();
 
-      console.log("loggin the session email", session?.user?.email);
+      // console.log("loggin the session email", session?.user?.email);
 
-      console.log("Fetching workspaces hereeee", data);
+      // console.log("Fetching workspaces hereeee", data);
       if (data.success) {
         setWorkspaces(data.workspaces);
-        console.log("Workspaces:", data.workspaces);
+        // console.log("Workspaces: HERE", data.workspaces);
         // If we have workspaces, fetch members of the first workspace
         if (data.workspaces.length > 0) {
           fetchWorkspaceMembers(data.workspaces[0].workspaceId._id);
         }
 
-
-        console.log("Loggin the workspaces", data.workspaces);
-
+        // console.log("Loggin the workspaces", data.workspaces);
 
       } else {
         setError(data.error);
@@ -158,7 +168,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   useEffect(() => {
     if (session?.user?.email) {
-      console.log("Fetching workspaces with email:", session.user.email);
+      // console.log("Fetching workspaces with email:", session.user.email);
       fetchWorkspaces();
     }
   }, [session?.user?.email]);
@@ -179,8 +189,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       .toUpperCase();
   };
 
-  const handleWorkspaceCreated = () => {
-    console.log("Workspace created", workspaces);
+  const handleWorkspaceCreated = (workspace?: any) => {
+    // console.log("Workspace created", workspace);
     fetchWorkspaces();
   };
 
@@ -198,7 +208,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       });
 
       const data = await response.json();
-      console.log("Response from setting relation:", data);
+      // console.log("Response from setting relation:", data);
 
       if (data.success) {
         // Refresh the workspace members to show updated relationships
@@ -237,6 +247,14 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     setNewMessage('');
   };
 
+  const handleWorkspaceClick = () => {
+    if (workspaces && workspaces.length > 0) {
+      setShowWorkspaceWarning(true);
+    } else {
+      setPendingWorkspaceCreation(true);
+    }
+  };
+
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
   }
@@ -265,15 +283,13 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
             <p className="text-sm text-zinc-600">
               Start by creating a workspace for your family. This will be your shared space for memories, milestones, and connections.
             </p>
-            <CreateWorkspaceDialog 
-              onWorkspaceCreated={handleWorkspaceCreated}
-              triggerButton={
-                <Button className="w-full bg-[#3B35C3] text-[12px] text-white hover:bg-[#3B35C3]/90">
-                  <Plus size={16} className="mr-2" />
-                  Create Family Workspace
-                </Button>
-              }
-            />
+            <Button 
+              className="w-full bg-[#3B35C3] text-[12px] text-white hover:bg-[#3B35C3]/90"
+              onClick={handleWorkspaceClick}
+            >
+              <Plus size={16} className="mr-2" />
+              Create Family Workspace
+            </Button>
             <Button 
               variant="outline" 
               className="w-full border-zinc-200  !text-[12px] text-white hover:bg-zinc-100 hover:text-zinc-800 transition-colors"
@@ -282,6 +298,47 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
             </Button>
           </CardContent>
         </Card>
+
+        {/* Warning Dialog */}
+        <AlertDialog open={showWorkspaceWarning} onOpenChange={setShowWorkspaceWarning}>
+          <AlertDialogContent className="bg-white">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Create Another Workspace?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You already have an existing workspace. Creating multiple workspaces might make it harder to manage your family connections. Are you sure you want to create another one?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel 
+                onClick={() => setShowWorkspaceWarning(false)}
+                className="border-[#DDDDDD] text-gray-500"
+              >
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  setShowWorkspaceWarning(false);
+                  setPendingWorkspaceCreation(true);
+                }}
+                className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
+              >
+                Continue
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Create Workspace Dialog */}
+        {pendingWorkspaceCreation && (
+          <CreateWorkspaceDialog 
+            onWorkspaceCreated={(workspace) => {
+              handleWorkspaceCreated(workspace);
+              setPendingWorkspaceCreation(false);
+            }}
+            onClose={() => setPendingWorkspaceCreation(false)}
+            open={pendingWorkspaceCreation}
+          />
+        )}
 
         <img 
           src="/dashboard/family-illustration.png" 
@@ -323,15 +380,15 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 {workspaces[0]?.role}
               </span>
             </div>
-            <CreateWorkspaceDialog 
-              onWorkspaceCreated={handleWorkspaceCreated}
-              triggerButton={
-                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white">
-                  <Plus size={14} className="mr-1" />
-                  New
-                </Button>
-              }
-            />
+            <Button 
+              size="sm" 
+              variant="ghost" 
+              className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white"
+              onClick={handleWorkspaceClick}
+            >
+              <Plus size={14} className="mr-1" />
+              New
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -480,6 +537,47 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </div>
         </CardContent>
       </Card>
+
+      {/* Warning Dialog */}
+      <AlertDialog open={showWorkspaceWarning} onOpenChange={setShowWorkspaceWarning}>
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Create Another Workspace?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You already have an existing workspace. Creating multiple workspaces might make it harder to manage your family connections. Are you sure you want to create another one?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel 
+              onClick={() => setShowWorkspaceWarning(false)}
+              className="border-[#DDDDDD] text-gray-500"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowWorkspaceWarning(false);
+                setPendingWorkspaceCreation(true);
+              }}
+              className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
+            >
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Create Workspace Dialog */}
+      {pendingWorkspaceCreation && (
+        <CreateWorkspaceDialog 
+          onWorkspaceCreated={(workspace) => {
+            handleWorkspaceCreated(workspace);
+            setPendingWorkspaceCreation(false);
+          }}
+          onClose={() => setPendingWorkspaceCreation(false)}
+          open={pendingWorkspaceCreation}
+        />
+      )}
     </div>
   );
 } 

@@ -4,11 +4,38 @@ import { defaultWagmiConfig } from "@web3modal/wagmi/react/config";
 import { cookieStorage, createStorage } from "wagmi";
 import { coinbaseWallet } from "wagmi/connectors";
 import { base } from "viem/chains";
+import { Connection, clusterApiUrl } from "@solana/web3.js";
+import { Chain } from "viem";
 
 // Get projectId at https://cloud.walletconnect.com
 export const projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
 
 if (!projectId) throw new Error("Project ID is not defined");
+
+// Solana connection configuration
+export const solanaConnection = new Connection(
+  // You can change the network to 'mainnet-beta', 'testnet', or 'devnet'
+  clusterApiUrl('devnet'),
+  'confirmed'
+);
+
+// Define Solana chain configuration
+const solana: Chain = {
+  id: 245022934,
+  name: 'Solana',
+  nativeCurrency: {
+    decimals: 9,
+    name: 'SOL',
+    symbol: 'SOL',
+  },
+  rpcUrls: {
+    default: { http: [clusterApiUrl('devnet')] },
+    public: { http: [clusterApiUrl('devnet')] },
+  },
+  blockExplorers: {
+    default: { name: 'Solana Explorer', url: 'https://explorer.solana.com' },
+  },
+};
 
 const metadata = {
   name: "Kinnected",
@@ -18,7 +45,9 @@ const metadata = {
   icons: ["https://avatars.githubusercontent.com/u/37784886"],
 };
 
-const chains = [base] as const;
+// You can keep your existing chain configurations
+export const chains = [base];
+
 // Create wagmiConfig
 const connectors = [
   coinbaseWallet({
@@ -29,7 +58,7 @@ const connectors = [
 ];
 
 export const config = defaultWagmiConfig({
-  chains,
+  chains: [base, solana],
   connectors,
   projectId,
   metadata,

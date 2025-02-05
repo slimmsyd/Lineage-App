@@ -17,6 +17,8 @@ import axios from "axios";
 import { useAccount, useDisconnect, useEnsAddress } from "wagmi";
 import React, { FC, RefObject } from "react";
 import { useWeb3Modal } from "@web3modal/wagmi/react";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 
 
 // import { signIn, signOut } from "next-auth/react";
@@ -136,6 +138,8 @@ export default function Navbar() {
       });
     }
   };
+
+  const { publicKey, disconnect: walletDisconnect } = useWallet();
 
   return (
     <header className={cn(
@@ -335,19 +339,19 @@ export default function Navbar() {
 
         {/* Desktop Auth Buttons */}
         <div className="hidden md:flex ml-auto items-center space-x-4">
-          <button
-            onClick={address ? () => disconnect() : handleConnect}
+          <WalletMultiButton 
             className="text-sm font-medium transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
             style={{
               border: '0.5px solid black',
+              background: 'transparent',
             }}
           >
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
             <span className="!text-[12px] relative z-10 text-black font-medium">
-              {address ? `${address.slice(0, 6)}...${address.slice(-4)}` : 'Connect Wallet'}
+              {publicKey ? `${publicKey.toString().slice(0, 6)}...${publicKey.toString().slice(-4)}` : 'Connect Wallet'}
             </span>
             <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
-          </button>
+          </WalletMultiButton>
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
               <button
