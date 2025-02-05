@@ -64,8 +64,23 @@ async function loadWallet() {
   }
 }
 
-export async function inscribeToArweave({ data, tags = [] }: { 
-  data: any, 
+export async function inscribeToArweave({ 
+  data, 
+  tags = [] 
+}: { 
+  data: {
+    type: 'milestone' | 'photo' | 'document'; // Add other types as needed
+    userId: string;
+    userEmail?: string;
+    userName?: string;
+    milestone?: {
+      title: string;
+      description: string;
+      date: string;
+    };
+    // Add other type-specific data structures later
+    [key: string]: any;
+  }, 
   tags?: { name: string, value: string }[] 
 }) {
   try {
@@ -105,18 +120,38 @@ export async function inscribeToArweave({ data, tags = [] }: {
     console.log('Transaction created with ID:', transaction.id);
     console.log('View transaction status at:', `https://viewblock.io/arweave/tx/${transaction.id}`);
 
-    // Add default tags
+    // Add base tags that are common to all types
     transaction.addTag('Content-Type', 'application/json');
     transaction.addTag('app', 'Kinnected');
-    transaction.addTag('type', 'milestone');
     transaction.addTag('userId', data.userId);
     transaction.addTag('userEmail', data.userEmail || '');
     transaction.addTag('userName', data.userName || '');
     transaction.addTag('App-Name', 'ArDrive-CLI');
     transaction.addTag('App-Version', '2.0.7');
     transaction.addTag('Transaction-ID', transaction.id);
+
+    // Add type-specific tags
+    switch (data.type) {
+      case 'milestone':
+        transaction.addTag('type', 'milestone');
+        if (data.milestone) {
+          transaction.addTag('milestoneTitle', data.milestone.title);
+          transaction.addTag('milestoneDate', data.milestone.date);
+        }
+        break;
+      case 'photo':
+        transaction.addTag('type', 'photo');
+        // Add photo-specific tags when implemented
+        break;
+      case 'document':
+        transaction.addTag('type', 'document');
+        // Add document-specific tags when implemented
+        break;
+      default:
+        console.warn('Unknown content type:', data.type);
+    }
     
-    // Add custom tags
+    // Add any custom tags
     tags.forEach(tag => {
       transaction.addTag(tag.name, tag.value);
     });

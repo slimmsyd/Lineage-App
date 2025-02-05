@@ -138,6 +138,8 @@ export async function PUT(
       console.log('Milestones in request:', body.milestones.length);
       console.log('Last milestone:', body.milestones[body.milestones.length - 1]);
 
+
+      // We have to make this modual and clean the code
       if (body.isAddingMilestone) {
         console.log('\n=== Adding New Milestone ===');
         const newMilestone = body.milestones[body.milestones.length - 1];
@@ -223,14 +225,16 @@ export async function PUT(
 
           // Add tags
           console.log('\n4. Adding tags to transaction...');
-          transaction.addTag('App-Name', 'Kinnected');
-          transaction.addTag('Content-Type', 'milestone');
-          transaction.addTag('Type', 'milestone');
-          transaction.addTag('User-Id', params.id);
-          transaction.addTag('User-Email', currentUser.email);
-          transaction.addTag('User-Name', currentUser.name);
-          transaction.addTag('Milestone-Date', milestoneDate.toISOString());
-          transaction.addTag('Milestone-Title', newMilestone.title);
+          transaction.addTag('app', 'Kinnected');
+          transaction.addTag('Content-Type', 'application/json');
+          transaction.addTag('type', 'milestone');
+          transaction.addTag('userId', params.id);
+          transaction.addTag('userEmail', currentUser.email);
+          transaction.addTag('userName', currentUser.name);
+          transaction.addTag('App-Name', 'ArDrive-CLI');
+          transaction.addTag('App-Version', '2.0.7');
+          transaction.addTag('milestoneTitle', newMilestone.title);
+          transaction.addTag('milestoneDate', milestoneDate.toISOString());
           console.log('Transaction tags:', transaction.tags);
 
           // Sign and post transaction

@@ -9,6 +9,21 @@ import Arweave from 'arweave';
  * 3. Query with ArDrive tags
  * 4. Direct transaction fetch
  */
+
+// Move function declaration outside
+async function fetchTransactionData(arweave: Arweave, txId: string) {
+  try {
+    const data = await arweave.transactions.getData(txId, {
+      decode: true,
+      string: true
+    });
+    return data ? JSON.parse(data as string) : null;
+  } catch (error) {
+    console.error(`Error fetching data for transaction ${txId}:`, error);
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
   try {
     // Initialize Arweave with mainnet configuration
@@ -99,22 +114,85 @@ export async function GET(request: Request) {
             }
           }
         }
+      }`,
+
+      // Add this query to test both tag formats
+      `query {
+        transactions(
+          tags: [
+            { name: "app", values: ["Kinnected"] },
+            { name: "type", values: ["milestone"] }
+          ]
+        ) {
+          edges {
+            node {
+              id
+              tags {
+                name
+                value
+              }
+              data {
+                size
+                type
+              }
+            }
+          }
+        }
+      }`,
+
+      // New format with both styles of tags
+      `query {
+        transactions(
+          tags: [
+            { name: "App-Name", values: ["Kinnected"] },
+            { name: "Type", values: ["milestone"] },
+            { name: "User-Id", values: ["678ee603635820eaa15fe202"] }
+          ]
+        ) {
+          edges {
+            node {
+              id
+              tags {
+                name
+                value
+              }
+              data {
+                size
+                type
+              }
+            }
+          }
+        }
+      }`,
+
+      // Combined format query (most comprehensive)
+      `query {
+        transactions(
+          tags: [
+            { name: "app", values: ["Kinnected"] },
+            { name: "App-Name", values: ["Kinnected"] },
+            { name: "type", values: ["milestone"] },
+            { name: "Type", values: ["milestone"] },
+            { name: "userId", values: ["678ee603635820eaa15fe202"] },
+            { name: "User-Id", values: ["678ee603635820eaa15fe202"] }
+          ]
+        ) {
+          edges {
+            node {
+              id
+              tags {
+                name
+                value
+              }
+              data {
+                size
+                type
+              }
+            }
+          }
+        }
       }`
     ];
-
-    // Add a function to fetch transaction data
-    async function fetchTransactionData(arweave: Arweave, txId: string) {
-      try {
-        const data = await arweave.transactions.getData(txId, {
-          decode: true,
-          string: true
-        });
-        return data ? JSON.parse(data as string) : null;
-      } catch (error) {
-        console.error(`Error fetching data for transaction ${txId}:`, error);
-        return null;
-      }
-    }
 
     /**
      * Execute all test queries in parallel
