@@ -272,6 +272,9 @@ export default function Dashboard() {
       console.log("User details from MongoDB:", data);
 
       if (data.success) {
+        // Fetch workspace data for the user
+      
+
         // If we have a user, fetch their Arweave milestones
         if (data.user.id) {
           try {

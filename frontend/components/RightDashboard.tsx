@@ -135,6 +135,13 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       const data = await response.json();
       
       if (data.success) {
+        // Log workspace details
+        console.log("Current workspace:", {
+          name: data.workspace.name,
+          id: data.workspace._id,
+          memberCount: data.workspace.members.length
+        });
+
         // Create a Set to track unique member IDs
         const uniqueMembers = new Map<string, WorkspaceMember>();
         
@@ -303,8 +310,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         <AlertDialog open={showWorkspaceWarning} onOpenChange={setShowWorkspaceWarning}>
           <AlertDialogContent className="bg-white">
             <AlertDialogHeader>
-              <AlertDialogTitle>Create Another Workspace?</AlertDialogTitle>
-              <AlertDialogDescription>
+              <AlertDialogTitle
+              className="text-sm text-black"
+              >Create Another Workspace?</AlertDialogTitle>
+              <AlertDialogDescription
+              className="text-sm text-black"
+              >
                 You already have an existing workspace. Creating multiple workspaces might make it harder to manage your family connections. Are you sure you want to create another one?
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -542,8 +553,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       <AlertDialog open={showWorkspaceWarning} onOpenChange={setShowWorkspaceWarning}>
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
-            <AlertDialogTitle>Create Another Workspace?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle
+            className="text-sm text-black"
+            >Create Another Workspace?</AlertDialogTitle>
+            <AlertDialogDescription
+            className="text-sm text-black"
+            >
               You already have an existing workspace. Creating multiple workspaces might make it harder to manage your family connections. Are you sure you want to create another one?
             </AlertDialogDescription>
           </AlertDialogHeader>

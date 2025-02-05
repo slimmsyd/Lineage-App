@@ -96,7 +96,11 @@ export function CreateWorkspaceDialog({
           members: [{
             userId: userId,
             role: 'admin'
-          }]
+          }],
+          entityId: '',
+          entityName: '',
+          type: ''
+
         }),
       });
 

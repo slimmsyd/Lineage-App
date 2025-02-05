@@ -28,6 +28,15 @@ const workspaceSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
+  entityId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Entity',
+    required: true
+  },
+  entityName: {
+    type: String,
+    required: true
+  },
   members: [workspaceMemberSchema],
   createdAt: {
     type: Date,
