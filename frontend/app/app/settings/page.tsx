@@ -284,9 +284,11 @@ export default function Dashboard() {
             console.log("Success:", arweaveData.success);
             console.log("Number of milestones:", arweaveData.data?.length || 0);
             console.log("Milestones:", arweaveData.data);
-            // arweaveData.data.forEach((milestone: any, index: number) => {
-            //   console.log(`Milestone ${index + 1} Content:`, milestone.content);
-            // });
+            if (arweaveData?.data) {
+              arweaveData.data.forEach((milestone: any, index: number) => {
+                console.log(`Milestone ${index + 1} Content:`, milestone.content);
+              });
+            }
 
             // Compare MongoDB and Arweave milestones
             const mongoMilestones = data.user.milestones || [];

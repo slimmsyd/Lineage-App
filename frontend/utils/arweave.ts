@@ -107,8 +107,13 @@ export async function inscribeToArweave({ data, tags = [] }: {
 
     // Add default tags
     transaction.addTag('Content-Type', 'application/json');
-    transaction.addTag('App-Name', 'Kinnected');
-    transaction.addTag('Version', '1.0');
+    transaction.addTag('app', 'Kinnected');
+    transaction.addTag('type', 'milestone');
+    transaction.addTag('userId', data.userId);
+    transaction.addTag('userEmail', data.userEmail || '');
+    transaction.addTag('userName', data.userName || '');
+    transaction.addTag('App-Name', 'ArDrive-CLI');
+    transaction.addTag('App-Version', '2.0.7');
     transaction.addTag('Transaction-ID', transaction.id);
     
     // Add custom tags
