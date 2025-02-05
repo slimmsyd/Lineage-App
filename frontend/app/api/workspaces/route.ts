@@ -31,7 +31,10 @@ export async function POST(req: Request) {
         workspaces: {
           workspaceId: workspace._id,
           role: 'admin', //TODO: change to familyRole
-          joinedAt: new Date()
+          joinedAt: new Date(),
+          entityId: workspace.entityId,
+          entityName: workspace.entityName,
+          type: workspace.type
         }
       },
       $set: { primaryWorkspaceId: workspace._id }

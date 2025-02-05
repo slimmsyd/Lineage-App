@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchArweaveData } from '../../../../utils/arweave';
+import { fetchArweaveData } from '@/utils/arweave';
 import Arweave from 'arweave';
 
 // Helper function to fetch transaction data (same as in test-query)
@@ -197,7 +197,7 @@ export async function GET(request: Request) {
     console.error('[Fetch] Route error:', error);
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Failed to fetch Arweave data'
+      error: error.message || 'Failed to fetch Arweave data'
     }, { status: 500 });
   }
 } 

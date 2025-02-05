@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus } from "lucide-react";
+import { Plus, ChevronDown, List } from "lucide-react";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { RightDashboardProps } from '@/types/user';
 import { InviteMemberDialog } from './InviteMemberDialog';
@@ -39,6 +39,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface Workspace {
   workspaceId: {
@@ -79,6 +85,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [newMessage, setNewMessage] = useState('');
   const [showWorkspaceWarning, setShowWorkspaceWarning] = useState(false);
   const [pendingWorkspaceCreation, setPendingWorkspaceCreation] = useState(false);
+  const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | null>(null);
 
   const fetchCurrentUser = async () => {
     try {
@@ -105,6 +112,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     try {
       const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(session?.user?.email || '')}`);
       const data = await response.json();
+
+      console.log("Fetching workspaces hereeee", data);
 
       // console.log("loggin the session email", session?.user?.email);
 
@@ -262,6 +271,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   };
 
+  const handleWorkspaceSwitch = (workspace: Workspace) => {
+    setSelectedWorkspace(workspace);
+  };
+
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
   }
@@ -378,28 +391,80 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       {/* Current Workspace */}
       <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
         <CardHeader className="py-2 px-3">
-          <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-            Current Workspace
+          <CardTitle className="text-xs font-medium text-zinc-300 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
+              Workspaces ({workspaces.length})
+            </div>
+            <div className="flex items-center gap-2">
+              <Button 
+                size="sm" 
+                variant="ghost" 
+                className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white"
+                onClick={handleWorkspaceClick}
+              >
+                <Plus size={14} className="mr-1" />
+                New
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    className="h-7 w-7 p-0 text-zinc-300 hover:bg-indigo-500/20 hover:text-white"
+                  >
+                    <List size={14} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent 
+                  align="end" 
+                  className="w-[200px] bg-gradient-to-r from-indigo-950 to-purple-950 border border-indigo-400/10"
+                >
+                  {workspaces.map((workspace) => (
+                    <DropdownMenuItem
+                      key={workspace.workspaceId._id}
+                      onClick={() => handleWorkspaceSwitch(workspace)}
+                      className={`
+                        text-sm py-2 px-3 cursor-pointer
+                        ${selectedWorkspace && selectedWorkspace.workspaceId._id === workspace.workspaceId._id
+                          ? 'bg-indigo-500/20 text-white'
+                          : 'text-zinc-300 hover:bg-indigo-500/10 hover:text-white'
+                        }
+                      `}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-2">
+                          <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                          <span>{workspace.workspaceId.name}</span>
+                        </div>
+                        {workspace.workspaceId._id === selectedWorkspace?.workspaceId._id && (
+                          <span className="text-[10px] px-1.5 py-0.5 bg-indigo-500/20 rounded-full">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </CardTitle>
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="font-medium text-sm text-white">{workspaces[0]?.workspaceId.name}</span>
+              <span className="font-medium text-sm text-white">
+                {selectedWorkspace?.workspaceId.name}
+              </span>
               <span className="px-1.5 py-0.5 text-[10px] bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/20">
-                {workspaces[0]?.role}
+                {selectedWorkspace?.role}
               </span>
             </div>
-            <Button 
-              size="sm" 
-              variant="ghost" 
-              className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white"
-              onClick={handleWorkspaceClick}
-            >
-              <Plus size={14} className="mr-1" />
-              New
-            </Button>
+            {selectedWorkspace?.workspaceId._id === workspaces[0]?.workspaceId._id && (
+              <span className="text-[10px] px-2 py-1 bg-emerald-500/20 text-emerald-300 rounded-full">
+                Primary Workspace
+              </span>
+            )}
           </div>
         </CardContent>
       </Card>

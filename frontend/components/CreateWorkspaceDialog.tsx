@@ -13,10 +13,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Plus } from 'lucide-react';
 import { useSession } from "next-auth/react";
-
-
-
-
+import { createArDrive } from '@/utils/arweave';
 
 interface CreateWorkspaceDialogProps {
   onWorkspaceCreated: (workspace?: any) => void;
@@ -75,16 +72,20 @@ export function CreateWorkspaceDialog({
     try {
       // Get current user's details
       const userData = await fetchUserDetails();
-      console.log('User Data for workspace creation:', userData);
-      
-      // Check both _id and id fields
       const userId = userData?.user?._id || userData?.user?.id;
       if (!userId) {
-        console.error('User data structure:', userData);
         throw new Error('Failed to get user data - No user ID found');
       }
 
-      // Create workspace with the user's ID
+      // Create ArDrive drive
+      const arDriveResponse = await createArDrive(workspaceName);
+      console.log('ArDrive Response:', arDriveResponse);
+
+      if (!arDriveResponse?.entityId || !arDriveResponse?.entityName) {
+        throw new Error('Failed to create ArDrive drive');
+      }
+
+      // Create workspace with the user's ID and ArDrive details
       const response = await fetch('/api/workspaces', {
         method: 'POST',
         headers: {
@@ -97,10 +98,9 @@ export function CreateWorkspaceDialog({
             userId: userId,
             role: 'admin'
           }],
-          entityId: '',
-          entityName: '',
-          type: ''
-
+          entityId: arDriveResponse.entityId,
+          entityName: arDriveResponse.entityName,
+          type: 'family'
         }),
       });
 
