@@ -11,6 +11,7 @@ interface ArDriveResponse {
   entityId: string;
   entityName: string;
   metadataTxId: string;
+  type: string;
 }
 
 // Add the missing fetchArweaveData function

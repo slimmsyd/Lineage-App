@@ -33,7 +33,7 @@ export function CreateWorkspaceDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchUserDetails = async () => {
+  const fetchUserDetails = async (): Promise<any> => {
     if (!session?.user?.email) {
       throw new Error('No user session found');
     }
@@ -81,8 +81,8 @@ export function CreateWorkspaceDialog({
       const arDriveResponse = await createArDrive(workspaceName);
       console.log('ArDrive Response:', arDriveResponse);
 
-      if (!arDriveResponse?.entityId || !arDriveResponse?.entityName) {
-        throw new Error('Failed to create ArDrive drive');
+      if (!arDriveResponse?.entityId || !arDriveResponse?.entityName || !arDriveResponse?.metadataTxId) {
+        throw new Error('Failed to create ArDrive drive - Missing required fields');
       }
 
       // Create workspace with the user's ID and ArDrive details
@@ -100,6 +100,7 @@ export function CreateWorkspaceDialog({
           }],
           entityId: arDriveResponse.entityId,
           entityName: arDriveResponse.entityName,
+          metadataTxId: arDriveResponse.metadataTxId,
           type: 'family'
         }),
       });

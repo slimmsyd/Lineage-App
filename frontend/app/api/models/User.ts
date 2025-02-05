@@ -51,6 +51,22 @@ const userWorkspaceSchema = new mongoose.Schema({
   joinedAt: {
     type: Date,
     default: Date.now
+  },
+  entityId: {
+    type: String,
+    required: true
+  },
+  entityName: {
+    type: String,
+    required: true
+  },
+  metadataTxId: {
+    type: String,
+    required: true
+  },
+  type: {
+    type: String,
+    default: 'family'
   }
 });
 

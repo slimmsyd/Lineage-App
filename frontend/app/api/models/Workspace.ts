@@ -29,13 +29,20 @@ const workspaceSchema = new mongoose.Schema({
     required: true
   },
   entityId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Entity',
+    type: String,
     required: true
   },
   entityName: {
     type: String,
     required: true
+  },
+  metadataTxId: {
+    type: String,
+    required: true
+  },
+  type: {
+    type: String,
+    default: 'family'
   },
   members: [workspaceMemberSchema],
   createdAt: {
@@ -46,15 +53,17 @@ const workspaceSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   }
+}, {
+  strict: true
 });
-
-
 
 workspaceSchema.pre('save', function(next) {
   this.updatedAt = new Date();
+  console.log('About to save workspace with data:', this.toObject());
   next();
 });
 
-const Workspace = mongoose.models.Workspace || mongoose.model('Workspace', workspaceSchema);
+delete mongoose.models.Workspace;
+const Workspace = mongoose.model('Workspace', workspaceSchema);
 
 export default Workspace; 
