@@ -173,7 +173,12 @@ export async function fetchArweaveData(query: string) {
 
     // Get the transactions
     const transactions = response.data.data.transactions.edges;
+    console.log('[fetchArweaveData] Raw transactions:', transactions);
 
+    // Return the raw GraphQL response instead of trying to fetch each transaction
+    return response.data;
+
+    /* Remove this part as it's causing the TX_NOT_FOUND error
     // Fetch actual data for each transaction
     const results = await Promise.all(
       transactions.map(async (edge: any) => {
@@ -185,7 +190,7 @@ export async function fetchArweaveData(query: string) {
             transactionId: edge.node.id,
             data: JSON.parse(decoded),
             tags: edge.node.tags,
-            timestamp: new Date().toISOString() // You might want to get this from transaction metadata
+            timestamp: new Date().toISOString()
           };
         } catch (error) {
           console.error(`Error fetching transaction ${edge.node.id}:`, error);
@@ -196,8 +201,9 @@ export async function fetchArweaveData(query: string) {
 
     // Filter out any failed fetches
     return results.filter(result => result !== null);
+    */
   } catch (error) {
-    console.error('Error fetching Arweave data:', error);
+    console.error('[fetchArweaveData] Error:', error);
     throw error;
   }
 } 

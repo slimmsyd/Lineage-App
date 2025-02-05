@@ -254,7 +254,6 @@ export default function Dashboard() {
   };
 
   const fetchUserDetails = async () => {
-
     setIsLoading(true);
     try {
       const email = session?.user?.email;
@@ -263,15 +262,56 @@ export default function Dashboard() {
         console.log("No email found in session");
         return;
       }
+
+      // Fetch user details from MongoDB
       const response = await fetch(
         `/api/users/email/${encodeURIComponent(email)}`
       );
       const data = await response.json();
 
-      console.log("User details:", data);
+      console.log("User details from MongoDB:", data);
 
       if (data.success) {
-        console.log("User details:", data);
+        // If we have a user, fetch their Arweave milestones
+        if (data.user.id) {
+          try {
+            const arweaveResponse = await fetch(
+              `/api/arweave/fetch?userId=${data.user.id}&type=milestone`
+            );
+            const arweaveData = await arweaveResponse.json();
+            
+            console.log("=== Arweave Milestones Data ===");
+            console.log("Success:", arweaveData.success);
+            console.log("Number of milestones:", arweaveData.data?.length || 0);
+            console.log("Milestones:", arweaveData.data);
+            // arweaveData.data.forEach((milestone: any, index: number) => {
+            //   console.log(`Milestone ${index + 1} Content:`, milestone.content);
+            // });
+
+            // Compare MongoDB and Arweave milestones
+            const mongoMilestones = data.user.milestones || [];
+            console.log("\n=== Milestone Comparison ===");
+            console.log("MongoDB milestones:", mongoMilestones.length);
+            console.log("Arweave milestones:", arweaveData.data?.length || 0);
+
+            // Check which MongoDB milestones have matching Arweave transactions
+            mongoMilestones.forEach((dbMilestone: any) => {
+              const arweaveMilestone = arweaveData.data?.find(
+                (am: any) => am.transactionId === dbMilestone.arweave_tx_id
+              );
+              console.log(`\nMilestone: ${dbMilestone.title}`);
+              console.log("MongoDB ID:", dbMilestone._id);
+              console.log("Arweave TX ID:", dbMilestone.arweave_tx_id);
+              console.log("Found in Arweave:", !!arweaveMilestone);
+              if (arweaveMilestone) {
+                console.log("Arweave data:", arweaveMilestone.data);
+              }
+            });
+          } catch (arweaveError) {
+            console.error("Error fetching Arweave data:", arweaveError);
+          }
+        }
+
         setUserDetails(data);
       } else {
         console.error("Failed to fetch user:", data.error);
