@@ -101,16 +101,11 @@ export async function GET(request: Request) {
     const query = `
       query {
         transactions(
+          first: 100
           tags: [
-            # Primary tags (new format)
-            { name: "app", values: ["Kinnected"] },
-            { name: "type", values: ["milestone"] },
-            { name: "userId", values: ["678ee603635820eaa15fe202"] },
-            
-            # Fallback tags (old format)
-            { name: "App-Name", values: ["Kinnected"] },
-            { name: "Type", values: ["milestone"] },
-            { name: "User-Id", values: ["678ee603635820eaa15fe202"] }
+            { name: "app", values: ["Kinnected"] }
+            ${type ? `, { name: "type", values: ["${type}"] }` : ''}
+            ${userId ? `, { name: "userId", values: ["${userId}"] }` : ''}
           ]
         ) {
           edges {
