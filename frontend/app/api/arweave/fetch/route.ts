@@ -197,7 +197,7 @@ export async function GET(request: Request) {
     console.error('[Fetch] Route error:', error);
     return NextResponse.json({
       success: false,
-      error: error.message || 'Failed to fetch Arweave data'
+      error: (error as Error).message || 'Failed to fetch Arweave data'
     }, { status: 500 });
   }
 } 

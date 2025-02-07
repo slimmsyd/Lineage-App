@@ -271,17 +271,22 @@ export async function GET(request: Request) {
       const tx = await arweave.transactions.get(txId);
       
       // Extract tags safely with type checking
-      const tags = [];
-      tx.get('tags').forEach((tag: any) => {
-        try {
-          tags.push({
-            name: tag.get('name', { decode: true, string: true }),
-            value: tag.get('value', { decode: true, string: true })
-          });
-        } catch (tagError) {
-          console.error('Error processing tag:', tagError);
-        }
-      });
+      const tags: any[] = [];
+      const txTags = tx.get('tags');
+      if (Array.isArray(txTags)) {
+        txTags.forEach((tag: any) => {
+          try {
+            tags.push({
+              name: tag.get('name', { decode: true, string: true }),
+              value: tag.get('value', { decode: true, string: true })
+            });
+          } catch (tagError) {
+            console.error('Error processing tag:', tagError);
+          }
+        });
+      } else {
+        console.error('Transaction tags are not an array');
+      }
 
       // Fetch and decode the actual transaction data
       const txData = await arweave.transactions.getData(txId, {
@@ -332,7 +337,7 @@ export async function GET(request: Request) {
       queryResults: results.map(result => ({
         queryIndex: result.queryIndex,
         success: result.success,
-        transactionsFound: result.success ? result.data.length : 0,
+        transactionsFound: result.success ? result.data?.length || 0 : 0,
         data: result.data, // Now includes full transaction content
         error: result.error
       })),
