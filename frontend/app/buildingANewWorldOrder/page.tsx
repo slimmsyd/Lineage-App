@@ -1,5 +1,7 @@
+'use client'
 import Image from 'next/image'
 import Link from 'next/link'
+import HopfieldNetwork from '../../components/HopfieldNetwork'
 
 export default function Article() {
     return (
@@ -117,6 +119,15 @@ export default function Article() {
                             <div className="bg-blue-50 p-8 rounded-xl">
                                 <p>
                                     There's a beautiful classical model in neuroscience coined the "Hopfield network." So beautiful, it fits the nature of the one core feature of the Kinnected App the <strong>Knowledge Graph Of The Immutable Family Tree</strong>.
+                                </p>
+                            </div>
+                            
+                            {/* Add Hopfield Network Visualization */}
+                            <div className="my-8">
+                                <h3 className="text-xl font-semibold mb-4">Interactive Hopfield Network Demonstration</h3>
+                                <HopfieldNetwork />
+                                <p className="text-sm text-gray-600 mt-4">
+                                    Click on nodes to change their states. The green and red lines represent positive and negative connections between nodes, similar to how family members influence each other.
                                 </p>
                             </div>
                         </div>
