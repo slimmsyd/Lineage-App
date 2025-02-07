@@ -168,7 +168,13 @@ const userSchema = new mongoose.Schema({
   updatedAt: {
     type: Date,
     default: Date.now
-  }
+  },
+  wallets: [{
+    address: String,
+    chain: String, // 'ethereum', 'polygon', etc.
+    isVerified: Boolean,
+    addedAt: Date
+  }]
 });
 
 // Add pre-save middleware to update the updatedAt field

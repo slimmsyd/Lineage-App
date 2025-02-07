@@ -19,7 +19,10 @@ export default function FamilyTreePage() {
   const currentMember = pathname.split('/').pop() || 'me';
   const [userDetails, setUserDetails] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
-
+  const [memberCount, setMemberCount] = useState(0);
+  const [workspaceId, setWorkspaceId] = useState<string>('');
+  const [networkValue, setNetworkValue] = useState<number>(0);
+  const [networkValueChange, setNetworkValueChange] = useState<number>(0);
 
   const fetchUserDetails = async () => {
     setIsLoading(true);
@@ -53,9 +56,60 @@ export default function FamilyTreePage() {
     }
   };
 
+  const fetchWorkspaceInfo = async (email: string) => {
+    try {
+      const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(email)}`);
+      const data = await response.json();
+      if (data.success && data.primaryWorkspaceId) {
+        setWorkspaceId(data.primaryWorkspaceId);
+        fetchMembersCount(data.primaryWorkspaceId);
+      }
+    } catch (error) {
+      console.error('Error fetching workspace info:', error);
+    }
+  };
+
+  const fetchMembersCount = async (wsId: string) => {
+    try {
+      const response = await fetch(`/api/workspaces/${wsId}/members`);
+      const data = await response.json();
+      if (data.success) {
+        setMemberCount(data.workspace.members.length);
+      }
+    } catch (error) {
+      console.error('Error fetching members count:', error);
+    }
+  };
+
+  const fetchNetworkValue = async (wsId: string) => {
+    try {
+      const response = await fetch(`/api/workspaces/${wsId}/network-value`);
+      const data = await response.json();
+      if (data.success) {
+        setNetworkValue(data.totalValue);
+        // You could implement change calculation by storing historical values
+        setNetworkValueChange(12.5); // This should be calculated based on historical data
+      }
+    } catch (error) {
+      console.error('Error fetching network value:', error);
+    }
+  };
+
   useEffect(() => {
     fetchUserDetails();
-  }, []);
+    if (session?.user?.email) {
+      fetchWorkspaceInfo(session.user.email);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (workspaceId) {
+      fetchNetworkValue(workspaceId);
+      // Refresh every 5 minutes
+      const interval = setInterval(() => fetchNetworkValue(workspaceId), 300000);
+      return () => clearInterval(interval);
+    }
+  }, [workspaceId]);
 
   const handleNodeClick = (nodeId: string) => {
     router.push(`/app/familyTree/${nodeId}`);
@@ -88,13 +142,13 @@ export default function FamilyTreePage() {
       <ResizablePanelGroup direction="horizontal">
         <ResizablePanel defaultSize={80} minSize={30}>
           <div className="flex gap-4 mb-4">
-            <div className="relative flex-1 mx-4 my-2">
+            {/* <div className="relative flex-1 mx-4 my-2">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-zinc-300" />
               <Input
                 placeholder="Search your legacy"
                 className="pl-8 bg-white border-zinc-100 focus:ring-zinc-200 focus:border-zinc-200 text-zinc-500 placeholder:text-zinc-300"
               />
-            </div>
+            </div> */}
           </div>
               
           <div className="container mx-auto p-4">
@@ -110,8 +164,10 @@ export default function FamilyTreePage() {
                   <span className="bg-indigo-100 text-indigo-600 text-xs px-2 py-1 rounded-full">Live</span>
                 </div>
                 <div className="flex items-baseline space-x-2">
-                  <span className="text-3xl font-bold text-indigo-600">$2.4M</span>
-                  <span className="text-green-500 text-sm">+12.5%</span>
+                  <span className="text-3xl font-bold text-indigo-600">
+                    ${networkValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                  </span>
+                  <span className="text-green-500 text-sm">+{networkValueChange}%</span>
                 </div>
                 <p className="text-zinc-500 text-xs mt-2">Combined wallet holdings across family</p>
               </div>
@@ -122,8 +178,7 @@ export default function FamilyTreePage() {
                   <span className="bg-violet-100 text-violet-600 text-xs px-2 py-1 rounded-full">Growing</span>
                 </div>
                 <div className="flex items-baseline space-x-2">
-                  <span className="text-3xl font-bold text-violet-600">156</span>
-                  <span className="text-green-500 text-sm">+3 this week</span>
+                  <span className="text-3xl font-bold text-violet-600">{memberCount}</span>
                 </div>
                 <p className="text-zinc-500 text-xs mt-2">Active members in the network</p>
               </div>

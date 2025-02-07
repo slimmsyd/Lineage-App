@@ -101,7 +101,7 @@ export function CreateWorkspaceDialog({
           entityId: arDriveResponse.entityId,
           entityName: arDriveResponse.entityName,
           metadataTxId: arDriveResponse.metadataTxId,
-          type: 'family'
+          type: arDriveResponse.type
         }),
       });
 
