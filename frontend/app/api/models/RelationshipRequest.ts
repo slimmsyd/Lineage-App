@@ -19,6 +19,7 @@ const relationshipRequestSchema = new mongoose.Schema({
       'son', 'daughter',
       'spouse',
       'brother', 'sister',
+      'sibling',
       'cousin',
       'aunt', 'uncle',
       'niece', 'nephew',
