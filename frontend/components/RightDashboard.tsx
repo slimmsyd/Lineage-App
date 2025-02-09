@@ -535,7 +535,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <div className="font-medium text-sm text-white">{member.name}</div>
                     <div className="text-[10px] text-zinc-400 flex items-center gap-1">
                       <span className="w-1 h-1 rounded-full bg-purple-400/50" />
-                      {member.familyConnections?.find(conn => conn.confirmed)?.relationship}
+                      {member.familyConnections?.find((conn: { confirmed: boolean; relationship: string }) => conn.confirmed)?.relationship}
                     </div>
                   </div>
                 </div>
@@ -546,9 +546,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                       variant="ghost"
                       onClick={() => setSelectedMember(member)}
                       className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
-                      disabled={!isAdmin && !member.familyConnections?.some(conn => conn.confirmed)}
+                      disabled={!isAdmin && !member.familyConnections?.some((conn: { confirmed: boolean }) => conn.confirmed)}
                     >
-                      {isAdmin && (member.familyConnections?.some(conn => conn.confirmed) ? 'Update' : 'Connect')}
+                      {isAdmin && (member.familyConnections?.some((conn: { confirmed: boolean }) => conn.confirmed) ? 'Update' : 'Connect')}
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-xs p-4 bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10 backdrop-blur-sm">
