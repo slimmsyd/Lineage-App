@@ -5,22 +5,24 @@ import RelationshipRequest from '@/app/api/models/RelationshipRequest';
 
 function getInverseRelationship(relationship: string): string {
   const inverseMap: Record<string, string> = {
-    'mother': 'son',
-    'father': 'son',
+    'mother': 'child',
+    'father': 'child',
+    'child': 'parent',
     'son': 'parent',
     'daughter': 'parent',
     'spouse': 'spouse',
     'brother': 'brother',
     'sister': 'sister',
+    'sibling': 'sibling',
     'cousin': 'cousin',
-    'aunt': 'niece',
-    'uncle': 'nephew',
-    'niece': 'aunt',
-    'nephew': 'uncle',
-    'grandfather': 'grandson',
-    'grandmother': 'granddaughter',
-    'grandson': 'grandfather',
-    'granddaughter': 'grandmother'
+    'aunt': 'niece/nephew',
+    'uncle': 'niece/nephew',
+    'niece': 'aunt/uncle',
+    'nephew': 'aunt/uncle',
+    'grandfather': 'grandchild',
+    'grandmother': 'grandchild',
+    'grandson': 'grandparent',
+    'granddaughter': 'grandparent'
   };
   return inverseMap[relationship] || relationship;
 }
@@ -33,13 +35,25 @@ export async function POST(
     await dbConnect();
     const { requestId, accept } = await request.json();
     
-    const relationshipRequest = await RelationshipRequest.findById(requestId);
+    console.log('Processing relationship request:', { requestId, accept });
+    
+    const relationshipRequest = await RelationshipRequest.findById(requestId)
+      .populate('fromUserId', 'name email')
+      .populate('toUserId', 'name email');
+
     if (!relationshipRequest) {
+      console.log('Request not found:', requestId);
       return NextResponse.json(
         { success: false, error: 'Request not found' },
         { status: 404 }
       );
     }
+
+    console.log('Found relationship request:', {
+      from: relationshipRequest.fromUserId,
+      to: relationshipRequest.toUserId,
+      requestedRelationship: relationshipRequest.relationship
+    });
 
     if (accept) {
       // Update both users' family connections
@@ -49,13 +63,31 @@ export async function POST(
       ]);
 
       if (!fromUser || !toUser) {
+        console.error('One or both users not found:', {
+          fromUserId: relationshipRequest.fromUserId,
+          toUserId: relationshipRequest.toUserId
+        });
         return NextResponse.json(
           { success: false, error: 'User not found' },
           { status: 404 }
         );
       }
 
-      // Add connections for both users
+      // Log existing connections
+      console.log('Current connections:', {
+        fromUser: {
+          name: fromUser.name,
+          connections: fromUser.familyConnections
+        },
+        toUser: {
+          name: toUser.name,
+          connections: toUser.familyConnections
+        }
+      });
+
+      const inverseRelationship = getInverseRelationship(relationshipRequest.relationship);
+
+      // Add new connections
       fromUser.familyConnections.push({
         relatedUserId: toUser._id,
         relationship: relationshipRequest.relationship,
@@ -64,22 +96,45 @@ export async function POST(
 
       toUser.familyConnections.push({
         relatedUserId: fromUser._id,
-        relationship: getInverseRelationship(relationshipRequest.relationship),
+        relationship: inverseRelationship,
         confirmed: true
+      });
+
+      console.log('Setting new relationships:', {
+        fromUser: {
+          name: fromUser.name,
+          email: fromUser.email,
+          newRelationship: relationshipRequest.relationship,
+          allConnections: fromUser.familyConnections
+        },
+        toUser: {
+          name: toUser.name,
+          email: toUser.email,
+          newRelationship: inverseRelationship,
+          allConnections: toUser.familyConnections
+        }
       });
 
       await Promise.all([
         fromUser.save(),
         toUser.save()
       ]);
+
+      console.log('Successfully updated relationships');
+    } else {
+      console.log('Request rejected:', requestId);
     }
 
-    // Update request status
-    relationshipRequest.status = accept ? 'accepted' : 'rejected';
-    await relationshipRequest.save();
+    // Delete the request
+    await RelationshipRequest.findByIdAndDelete(requestId);
+    console.log('Deleted request:', requestId);
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ 
+      success: true,
+      message: accept ? 'Relationship established' : 'Request rejected'
+    });
   } catch (error: any) {
+    console.error('Error in relationship response:', error);
     return NextResponse.json(
       { success: false, error: error.message },
       { status: 500 }

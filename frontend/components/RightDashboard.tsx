@@ -155,13 +155,22 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         data.workspace.members.forEach((member: any) => {
           const memberId = member.userId._id || member.userId;
           if (memberId !== currentUser?.id) {
+            // Filter out invalid family connections
+            const validFamilyConnections = member.userId.familyConnections?.filter(
+              (conn: any) => 
+                conn.relatedUserId && 
+                typeof conn.relatedUserId === 'object' &&
+                conn.relatedUserId._id &&
+                conn.confirmed
+            ) || [];
+
             uniqueMembers.set(memberId, {
               userId: memberId,
               name: member.userId.name || member.name,
               email: member.userId.email || member.email,
               profileImage: member.userId.profileImage || member.profileImage,
               role: member.role || 'member',
-              familyConnections: member.userId.familyConnections || [],
+              familyConnections: validFamilyConnections,
               joinedAt: member.joinedAt,
             });
           }
@@ -169,6 +178,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
         const filteredMembers = Array.from(uniqueMembers.values());
         setWorkspaceMembers(filteredMembers);
+        console.log("Workspace members:", filteredMembers);
       }
     } catch (error) {
       console.error('Error fetching workspace members:', error);
@@ -581,8 +591,17 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
               );
               
               const existingConnection = member.familyConnections?.find(
-                (conn: { confirmed: boolean; relatedUserId: string }) => 
-                  conn.confirmed && conn.relatedUserId === currentUser?.id
+                (conn: { 
+                  confirmed: boolean; 
+                  relatedUserId: { 
+                    _id: string;
+                    email: string;
+                    name: string;
+                    profileImage: string;
+                  }; 
+                  relationship: string;
+                }) => 
+                  conn.confirmed && conn.relatedUserId._id === currentUser?.id
               );
 
               return (
@@ -688,36 +707,49 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
       {relationshipRequests.length > 0 && (
         <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10">
-          <CardHeader className="py-2">
-            <CardTitle className="text-sm text-zinc-300">Relationship Requests</CardTitle>
+          <CardHeader className="py-2 px-3">
+            <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" />
+              Pending Requests ({relationshipRequests.length})
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            {relationshipRequests.map((request) => (
-              <div key={request._id} className="flex items-center justify-between p-2 bg-black/20 rounded-md">
-                <div>
-                  <p className="text-sm text-zinc-300">{request.fromUserName}</p>
-                  <p className="text-xs text-zinc-400">Wants to connect as your {request.relationship}</p>
+          <CardContent className="px-3 pb-3">
+            <div className="flex flex-col gap-2">
+              {relationshipRequests.map((request) => (
+                <div 
+                  key={request._id} 
+                  className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1 h-1 rounded-full bg-orange-400/50" />
+                    <div>
+                      <p className="text-sm text-white">{request.fromUserName}</p>
+                      <p className="text-[10px] text-zinc-400">
+                        wants to connect as your {request.relationship}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => handleAcceptRelationship(request._id, true)}
+                      className="h-6 px-2 text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
+                    >
+                      Accept
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => handleAcceptRelationship(request._id, false)}
+                      className="h-6 px-2 text-[10px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20"
+                    >
+                      Decline
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleAcceptRelationship(request._id, true)}
-                    className="h-7 px-2 bg-green-500/20 hover:bg-green-500/30 text-green-400"
-                  >
-                    Accept
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleAcceptRelationship(request._id, false)}
-                    className="h-7 px-2 bg-red-500/20 hover:bg-red-500/30 text-red-400"
-                  >
-                    Decline
-                  </Button>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}

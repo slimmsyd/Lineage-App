@@ -20,28 +20,61 @@ export async function GET(
 ) {
   try {
     await dbConnect();
-
+    
     const workspace = await Workspace.findById(params.id)
       .populate({
         path: 'members.userId',
-        model: 'User',
-        select: 'name email profileImage familyRole familyConnections'
+        populate: {
+          path: 'familyConnections.relatedUserId',
+          select: 'name email profileImage _id'
+        }
       });
 
     if (!workspace) {
-      return NextResponse.json({ success: false, error: 'Workspace not found' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, error: 'Workspace not found' },
+        { status: 404 }
+      );
     }
 
-    // console.log('Workspace members with family connections:', workspace.members.map((m: WorkspaceMember) => ({
-    //   name: m.userId.name,
-    //   familyConnections: m.userId.familyConnections
-    // })));
+    // Clean up and filter family connections
+    workspace.members.forEach(async (member: any) => {
+      if (member.userId && member.userId.familyConnections) {
+        // Filter out invalid connections
+        const validConnections = member.userId.familyConnections.filter(
+          (conn: any) => 
+            conn.relatedUserId && 
+            typeof conn.relatedUserId === 'object' &&
+            conn.relatedUserId._id &&
+            conn.confirmed
+        );
+
+        // Update the member's connections in the response
+        member.userId.familyConnections = validConnections;
+
+        // Clean up the database by removing invalid connections
+        try {
+          await User.findByIdAndUpdate(member.userId._id, {
+            $set: { familyConnections: validConnections }
+          });
+        } catch (error) {
+          console.error('Error cleaning up family connections:', error);
+        }
+      }
+    });
+
+    console.log('Cleaned workspace members:', workspace.members.map((m: any) => ({
+      name: m.userId.name,
+      connections: m.userId.familyConnections
+    })));
 
     return NextResponse.json({ success: true, workspace });
-
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching workspace members:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch workspace members' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 500 }
+    );
   }
 }
 
