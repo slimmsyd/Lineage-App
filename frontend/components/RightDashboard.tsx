@@ -60,7 +60,11 @@ interface WorkspaceMember {
   email: string;
   profileImage?: string;
   role: string;
-  familyRole: string;
+  familyConnections?: Array<{
+    relatedUserId: string;
+    relationship: string;
+    confirmed: boolean;
+  }>;
   joinedAt: string;
 }
 
@@ -86,6 +90,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [showWorkspaceWarning, setShowWorkspaceWarning] = useState(false);
   const [pendingWorkspaceCreation, setPendingWorkspaceCreation] = useState(false);
   const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  
 
   const fetchCurrentUser = async () => {
     try {
@@ -145,17 +152,14 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       const data = await response.json();
       
       if (data.success) {
-        // Log workspace details
-        console.log("Current workspace:", {
-          name: data.workspace.name,
-          id: data.workspace._id,
-          memberCount: data.workspace.members.length
-        });
+        // Check if current user is admin
+        const currentUserMember = data.workspace.members.find(
+          (member: any) => member.userId._id === currentUser?.id || member.userId === currentUser?.id
+        );
+        setIsAdmin(currentUserMember?.role === 'admin');
 
-        // Create a Set to track unique member IDs
         const uniqueMembers = new Map<string, WorkspaceMember>();
         
-        // Filter out duplicates and current user
         data.workspace.members.forEach((member: any) => {
           if (member.userId !== currentUser?.id) {
             uniqueMembers.set(member.userId._id || member.userId, {
@@ -164,13 +168,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
               email: member.userId.email || member.email,
               profileImage: member.userId.profileImage || member.profileImage,
               role: member.role || 'member',
-              familyRole: member.userId.familyRole,
+              familyConnections: member.userId.familyConnections || [],
               joinedAt: member.joinedAt,
             });
           }
         });
 
-        // Convert Map back to array
         const filteredMembers = Array.from(uniqueMembers.values());
         setWorkspaceMembers(filteredMembers);
       }
@@ -213,6 +216,22 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const handleSetRelation = async (memberId: string, relation: string) => {
     try {
+      if (!isAdmin) {
+        setError('Only administrators can set family relationships');
+        return;
+      }
+
+      // Check for existing relationship
+      const member = workspaceMembers.find(m => m.userId === memberId);
+      const existingRelation = member?.familyConnections?.find(
+        conn => conn.relatedUserId === currentUser?.id
+      );
+
+      if (existingRelation && existingRelation.confirmed) {
+        setError('A confirmed relationship already exists with this member');
+        return;
+      }
+
       const response = await fetch(`/api/users/${currentUser?.id}/relationships`, {
         method: 'POST',
         headers: {
@@ -225,7 +244,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       });
 
       const data = await response.json();
-      // console.log("Response from setting relation:", data);
 
       if (data.success) {
         // Refresh the workspace members to show updated relationships
@@ -233,9 +251,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           fetchWorkspaceMembers(workspaces[0].workspaceId._id);
         }
         setIsSettingRelation(false);
+      } else {
+        setError(data.error || 'Failed to set relationship');
       }
     } catch (error) {
       console.error('Error setting relation:', error);
+      setError('Failed to set relationship');
     }
   };
 
@@ -498,7 +519,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div className="space-y-2">
-            {workspaceMembers.slice(0, visibleMemberCount).map((member) => (
+            {workspaceMembers.slice(0, visibleMemberCount).map((member: any) => (
               <div 
                 key={member.userId} 
                 className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10 hover:bg-white/10 transition-colors"
@@ -514,7 +535,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <div className="font-medium text-sm text-white">{member.name}</div>
                     <div className="text-[10px] text-zinc-400 flex items-center gap-1">
                       <span className="w-1 h-1 rounded-full bg-purple-400/50" />
-                      {member.familyRole || member.role}
+                      {member.familyConnections?.find(conn => conn.confirmed)?.relationship}
                     </div>
                   </div>
                 </div>
@@ -525,17 +546,28 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                       variant="ghost"
                       onClick={() => setSelectedMember(member)}
                       className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
+                      disabled={!isAdmin && !member.familyConnections?.some(conn => conn.confirmed)}
                     >
-                      {member.familyRole ? 'Update' : 'Connect'}
+                      {isAdmin && (member.familyConnections?.some(conn => conn.confirmed) ? 'Update' : 'Connect')}
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-xs p-4 bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10 backdrop-blur-sm">
                     <DialogHeader className="space-y-1">
-                      <DialogTitle className="text-sm text-white">Connect with {member.name}</DialogTitle>
+                      <DialogTitle className="text-sm text-white">Connect with {selectedMember?.name}</DialogTitle>
                       <p className="text-xs text-zinc-400">Set your family relationship</p>
                     </DialogHeader>
+                    {error && (
+                      <div className="text-xs text-red-400 bg-red-400/10 p-2 rounded-md mt-2">
+                        {error}
+                      </div>
+                    )}
                     <div className="py-3">
-                      <Select onValueChange={(value) => handleSetRelation(member.userId, value)}>
+                      <Select 
+                        onValueChange={(value) => {
+                          setError(null); // Clear any previous errors
+                          handleSetRelation(selectedMember?.userId || '', value);
+                        }}
+                      >
                         <SelectTrigger className="text-sm h-8 bg-black/50 border-purple-400/20 text-zinc-300 focus:ring-purple-500">
                           <SelectValue placeholder="Choose relation" />
                         </SelectTrigger>
