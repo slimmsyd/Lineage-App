@@ -401,8 +401,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   return (
     <div className="h-full border-l border-zinc-200 p-4 flex flex-col">
       <div className="flex items-center gap-3 mb-6">
-        <Avatar>
-          <AvatarImage src={userAvatar || "/dashboard/avatar.jpeg"} />
+      <Avatar className="h-12 w-12 border border-black border-[0.5px]">
+      <AvatarImage src={userAvatar || "/dashboard/avatar.jpeg"} />
           <AvatarFallback className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
             {userName ? getInitials(userName) : 'U'}
           </AvatarFallback>

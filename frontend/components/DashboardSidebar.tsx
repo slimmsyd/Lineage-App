@@ -65,15 +65,15 @@ export function DashboardSidebar({
   return (
     <div className="w-64 border-r border-zinc-200 p-4 flex flex-col">
       <div className="flex items-center gap-3 mb-6">
-        <Avatar className="h-12 w-12">
+        <Avatar className="h-12 w-12 border border-black border-[0.5px]">
           <AvatarImage src={userAvatar} />
           <AvatarFallback className="bg-zinc-100 text-zinc-800">
             {userName}
           </AvatarFallback>
         </Avatar>
         <div>
-          <h3 className="!font-[14px] text-zinc-800">Contribution Score</h3>
-          <p className="text-sm text-[#3B35C3]">Reward Points | {}</p>
+          {/* <h3 className="!font-[14px] text-zinc-800">Contribution Score</h3> */}
+          {/* <p className="text-sm text-[#3B35C3]">Reward Points | {}</p> */}
         </div>
       </div>
 
