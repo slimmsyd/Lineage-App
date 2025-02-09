@@ -587,7 +587,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           <div className="space-y-2">
             {workspaceMembers.slice(0, visibleMemberCount).map((member: any) => {
               const pendingRequest = relationshipRequests.find(
-                req => req.fromUserId === member.userId || req.toUserId === member.userId
+                (req: { fromUserId: string; fromUserName: string; relationship: string; timestamp: Date }) => 
+                  req.fromUserId === member.userId
               );
               
               const existingConnection = member.familyConnections?.find(
@@ -626,7 +627,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <Button 
                       size="sm" 
                       variant="ghost"
-                      onClick={() => handleAcceptRelationship(pendingRequest._id, true)}
+                      onClick={() => handleAcceptRelationship(pendingRequest.fromUserId, true)}
                       className="h-7 px-2 text-xs text-emerald-400 hover:bg-emerald-500/20"
                     >
                       Accept as {pendingRequest.relationship}
@@ -717,7 +718,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
             <div className="flex flex-col gap-2">
               {relationshipRequests.map((request) => (
                 <div 
-                  key={request._id} 
+                  key={request.fromUserId} 
                   className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10"
                 >
                   <div className="flex items-center gap-2">
@@ -733,7 +734,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => handleAcceptRelationship(request._id, true)}
+                      onClick={() => handleAcceptRelationship(request.fromUserId, true)}
                       className="h-6 px-2 text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
                     >
                       Accept
@@ -741,7 +742,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => handleAcceptRelationship(request._id, false)}
+                      onClick={() => handleAcceptRelationship(request.fromUserId, false)}
                       className="h-6 px-2 text-[10px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20"
                     >
                       Decline
