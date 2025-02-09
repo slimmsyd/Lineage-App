@@ -58,6 +58,20 @@ interface HoverState {
   timer?: NodeJS.Timeout;
 }
 
+interface WorkspaceMember {
+  userId: string;
+  email: string;
+  role: string;
+  invitedBy?: string;
+  relationshipToInviter?: string;
+}
+
+interface FamilyConnection {
+  relatedUserId: string | null;
+  relationship: string;
+  confirmed: boolean;
+}
+
 export function FamilyTree({ currentPage, onNodeClick, className, userProfileImage }: FamilyTreeProps) {
   const { data: session, status } = useSession();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -90,7 +104,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
         const currentUser = userData.user;
         setCurrentUserId(currentUser.id);
-        console.log('Current user DATA:', currentUser);
+        // console.log('Current user DATA:', currentUser);
 
         // Fetch workspace data
         const workspaceResponse = await fetch(`/api/workspaces/user/${currentUser.id}`);

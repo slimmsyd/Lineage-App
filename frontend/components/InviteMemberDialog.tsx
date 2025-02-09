@@ -34,8 +34,10 @@ export function InviteMemberDialog({
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
+
   const handleInvite = async () => {
     if (!email.trim()) return;
+
     
     setIsLoading(true);
     try {
@@ -105,6 +107,7 @@ export function InviteMemberDialog({
                   className="bg-black/20 border-purple-400/20 text-white placeholder:text-zinc-500"
                 />
               </div>
+
               <div className="grid gap-2">
                 <Textarea
                   placeholder="Add a personal message (optional)"
@@ -112,6 +115,7 @@ export function InviteMemberDialog({
                   onChange={(e) => setMessage(e.target.value)}
                   className="bg-black/20 border-purple-400/20 text-white placeholder:text-zinc-500 min-h-[100px]"
                 />
+
               </div>
             </div>
             <DialogFooter>

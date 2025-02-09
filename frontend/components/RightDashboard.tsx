@@ -239,6 +239,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   };
 
+
+  
+
   const handleSendMessage = () => {
     if (!newMessage.trim()) return;
 

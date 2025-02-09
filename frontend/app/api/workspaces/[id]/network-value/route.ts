@@ -37,7 +37,7 @@ async function fetchTokenPrice(chain: string) {
     `https://api.coingecko.com/api/v3/simple/price?ids=${chain}&vs_currencies=usd`,
     {
       headers: {
-        'x-cg-api-key': COINGECKO_API_KEY
+        'x-cg-api-key': COINGECKO_API_KEY || ''
       }
     }
   );
@@ -69,7 +69,8 @@ export async function GET(
     // Calculate total value across all wallets
     let totalValue = 0;
     for (const member of workspace.members) {
-      const wallets = member.userId.wallets || [];
+      // @ts-ignore - handle populated User document
+      const wallets = member.userId?.wallets || [];
       for (const wallet of wallets) {
         const walletValue = await getWalletValue(wallet.address, wallet.chain);
         totalValue += walletValue;

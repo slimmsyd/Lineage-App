@@ -12,8 +12,10 @@ export async function POST(req: Request) {
   try {
     // Log email config
     console.log('Email Configuration:', {
-      user: 'sales@kinnected.life',
+      user: process.env.SMTP_USER,
       from: process.env.SMTP_FROM_EMAIL,
+      host: process.env.SMTP_HOST,
+      port: process.env.SMTP_PORT,
       appUrl: process.env.NEXT_PUBLIC_APP_URL
     });
 
@@ -25,11 +27,16 @@ export async function POST(req: Request) {
     await dbConnect();
     const { workspaceId, email, message } = await req.json();
 
+    console.log("Logging the worksapce ID", workspaceId)
+
     // Get current user
+
     const currentUser = await User.findOne({ email: session.user.email });
+
     if (!currentUser) {
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
     }
+
 
     // Check if user has permission to invite
     const workspace = await Workspace.findById(workspaceId);

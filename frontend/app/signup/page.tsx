@@ -10,6 +10,7 @@ import { Eye, EyeOff, Mail, User } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useSession } from "next-auth/react";
 import { UserDetails } from "@/types/user";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface InvitationData {
   email: string;
@@ -22,6 +23,22 @@ interface InvitationData {
     email: string;
   };
 }
+
+// Add relationship options type
+const FAMILY_RELATIONSHIPS = [
+  'mother', 'father',
+  'son', 'daughter',
+  'spouse',
+  'brother', 'sister',
+  'cousin',
+  'aunt', 'uncle',
+  'niece', 'nephew',
+  'grandfather', 'grandmother',
+  'grandson', 'granddaughter',
+  'other'
+] as const;
+
+type FamilyRelationship = typeof FAMILY_RELATIONSHIPS[number];
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -39,7 +56,8 @@ export default function SignUpPage() {
     name: '',
     email: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    relationshipToInviter: '' as FamilyRelationship
   });
 
   // Fetch invitation data if token exists
@@ -103,11 +121,13 @@ export default function SignUpPage() {
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    console.log("Handling submit");
+    console.log("Starting signup process...");
     e.preventDefault();
     setIsLoading(true);
     setError("");
-    console.log("Starting signup process with form data:", formData);
+
+    const invitationToken = searchParams.get('invitation');
+    console.log("Invitation token from URL:", invitationToken);
 
     try {
       // Validate passwords match
@@ -117,7 +137,7 @@ export default function SignUpPage() {
         return;
       }
 
-      console.log("Creating user account...");
+      console.log("Creating user account with email:", formData.email);
       // Create user account
       const signupResponse = await fetch('/api/auth/signup', {
         method: 'POST',
@@ -129,9 +149,8 @@ export default function SignUpPage() {
         })
       });
 
-      console.log("Signup response status:", signupResponse.status);
       const signupData = await signupResponse.json();
-      console.log("Signup data received:", signupData);
+      console.log("Signup response:", signupData);
 
       if (!signupData.success) {
         console.error("Signup failed:", signupData.error);
@@ -140,33 +159,39 @@ export default function SignUpPage() {
         return;
       }
 
-      // If there's an invitation, accept it
-      if (invitation) {
-        console.log("Processing invitation acceptance...");
-        const token = searchParams.get('invitation');
-        console.log("Invitation token:", token);
+      // If there's an invitation token, accept it
+      if (invitationToken) {
+        console.log("Processing invitation acceptance for user:", signupData.user.id);
         
         try {
-          const acceptResponse = await fetch(`/api/invitations/accept/${token}`, {
+          const acceptResponse = await fetch(`/api/invitations/accept/${invitationToken}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId: signupData.user.id })
+            body: JSON.stringify({ 
+              userId: signupData.user.id,
+              email: formData.email,
+              relationshipToInviter: formData.relationshipToInviter
+            })
           });
 
-          console.log("Invitation accept response status:", acceptResponse.status);
           const acceptData = await acceptResponse.json();
-          console.log("Invitation accept data:", acceptData);
+          console.log("Invitation acceptance response:", acceptData);
           
           if (!acceptData.success) {
             console.error('Failed to accept invitation:', acceptData.error);
+            // Consider showing this error to the user
+            setError(`Account created but failed to join workspace: ${acceptData.error}`);
+          } else {
+            console.log("Successfully joined workspace");
           }
         } catch (inviteError) {
           console.error("Error during invitation acceptance:", inviteError);
+          setError('Account created but failed to join workspace. Please contact support.');
         }
       }
 
-      console.log("Proceeding with credentials sign in...");
       // Sign in the user
+      console.log("Signing in user with credentials...");
       const result = await signIn('credentials', {
         email: formData.email,
         password: formData.password,
@@ -182,8 +207,7 @@ export default function SignUpPage() {
         return;
       }
 
-      console.log("Signup successful, redirecting to dashboard...");
-      // Redirect to dashboard
+      console.log("Signup and signin successful, redirecting to dashboard...");
       router.push('/app/dashboard');
 
     } catch (error: any) {
@@ -372,6 +396,31 @@ export default function SignUpPage() {
                 <Link href="/forgot-password" className="text-sm text-gray-900 hover:underline">
                   Forgot password?
                 </Link>
+              </div>
+            )}
+
+            {invitation && (
+              <div className="space-y-2">
+                <label className="text-sm text-gray-600">
+                  What is your relationship to {invitation.inviter.name}?
+                </label>
+                <Select
+                  value={formData.relationshipToInviter}
+                  onValueChange={(value) => 
+                    setFormData(prev => ({ ...prev, relationshipToInviter: value as FamilyRelationship }))
+                  }
+                >
+                  <SelectTrigger className="w-full bg-white border-gray-200 h-12">
+                    <SelectValue placeholder="Select your relationship" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FAMILY_RELATIONSHIPS.map((relationship) => (
+                      <SelectItem key={relationship} value={relationship}>
+                        {relationship.charAt(0).toUpperCase() + relationship.slice(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             )}
 

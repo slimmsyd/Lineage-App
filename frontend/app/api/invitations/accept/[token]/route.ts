@@ -3,49 +3,65 @@ import dbConnect from '@/lib/dbConnect';
 import Invitation from '@/app/api/models/Invitation';
 import Workspace from '@/app/api/models/Workspace';
 import User from '@/app/api/models/User';
-import mongoose, { ClientSession } from 'mongoose';
+
+function getInverseRelationship(relationship: string): string {
+  const inverseMap: Record<string, string> = {
+    'mother': 'child',
+    'father': 'child',
+    'son': 'parent',
+    'daughter': 'parent',
+    'spouse': 'spouse',
+    'brother': 'brother',
+    'sister': 'sister',
+    'cousin': 'cousin',
+    'aunt': 'niece/nephew',
+    'uncle': 'niece/nephew',
+    'niece': 'aunt/uncle',
+    'nephew': 'aunt/uncle',
+    'grandfather': 'grandchild',
+    'grandmother': 'grandchild',
+    'grandson': 'grandparent',
+    'granddaughter': 'grandparent'
+  };
+  return inverseMap[relationship] || 'unknown';
+}
 
 export async function POST(
-  request: Request,
+  req: Request,
   { params }: { params: { token: string } }
 ) {
-  let session: ClientSession | undefined;
+  console.log("Processing invitation acceptance for token:", params.token);
+  
   try {
     await dbConnect();
-    const { token } = params;
-    const { userId } = await request.json();
+    const { userId, email, relationshipToInviter } = await req.json();
+    console.log("Accepting invitation for user:", userId, "email:", email);
 
-    console.log('Processing invitation acceptance:', { token, userId });
+    // Find the invitation
+    const invitation = await Invitation.findOne({ 
+      token: params.token,
+      email: email,
+      expiresAt: { $gt: new Date() } 
+    });
 
-    // Find and validate invitation without session first
-    const invitation = await Invitation.findOne({ token, status: 'pending' });
     if (!invitation) {
-      console.log('Invitation not found or not pending');
+      console.error("Invitation not found or expired");
       return NextResponse.json(
-        { success: false, error: 'Invalid or already accepted invitation' },
+        { success: false, error: 'Invalid or expired invitation' },
         { status: 404 }
       );
     }
 
-    if (invitation.expiresAt < new Date()) {
-      console.log('Invitation expired');
-      return NextResponse.json(
-        { success: false, error: 'Invitation has expired' },
-        { status: 400 }
-      );
-    }
+    console.log("Found invitation:", invitation);
 
-    // Convert IDs to ObjectId
-    const userObjectId = new mongoose.Types.ObjectId(userId);
-    const workspaceObjectId = new mongoose.Types.ObjectId(invitation.workspaceId);
-
-    // Verify user and workspace exist before starting transaction
+    // Find both workspace and user
     const [workspace, user] = await Promise.all([
-      Workspace.findById(workspaceObjectId),
-      User.findById(userObjectId)
+      Workspace.findById(invitation.workspaceId),
+      User.findById(userId)
     ]);
 
     if (!workspace) {
+      console.error("Workspace not found:", invitation.workspaceId);
       return NextResponse.json(
         { success: false, error: 'Workspace not found' },
         { status: 404 }
@@ -53,6 +69,7 @@ export async function POST(
     }
 
     if (!user) {
+      console.error("User not found:", userId);
       return NextResponse.json(
         { success: false, error: 'User not found' },
         { status: 404 }
@@ -61,63 +78,97 @@ export async function POST(
 
     // Check if user is already a member
     const existingMember = workspace.members.find(
-      (m: any) => m.userId.toString() === userObjectId.toString()
+      (m: any) => m.userId.toString() === userId.toString()
     );
 
     if (existingMember) {
+      console.log("User is already a member of workspace");
       return NextResponse.json(
-        { success: false, error: 'User is already a member of this workspace' },
+        { success: false, error: 'Already a member of this workspace' },
         { status: 400 }
       );
     }
 
-    // Start transaction
-    session = await mongoose.startSession();
-    await session.withTransaction(async () => {
-      // Add user to workspace members
-      const newMember = {
-        userId: userObjectId,
-        role: 'member',
-        joinedAt: new Date()
-      };
-      workspace.members.push(newMember);
+    // Add user to workspace members with relationship info
+    const memberData = {
+      userId,
+      email,
+      role: 'member',
+      joinedAt: new Date(),
+      invitedBy: invitation.inviterId,
+      relationshipToInviter
+    };
+    workspace.members.push(memberData);
 
-      // Add workspace to user's workspaces
-      user.workspaces = user.workspaces || [];
-      user.workspaces.push({
-        workspaceId: workspaceObjectId,
-        role: 'member',
-        joinedAt: new Date()
+    // Add workspace to user's workspaces
+    if (!user.workspaces) {
+      user.workspaces = [];
+    }
+    user.workspaces.push({
+      workspaceId: workspace._id,
+      role: 'member',
+      joinedAt: new Date(),
+      invitedBy: invitation.inviterId,
+      relationshipToInviter
+    });
+
+    // Also add to family connections for both users
+    if (!user.familyConnections) {
+      user.familyConnections = [];
+    }
+
+    // Add connection for new user
+    user.familyConnections.push({
+      relatedUserId: invitation.inviterId,
+      relationship: relationshipToInviter,
+      confirmed: true
+    });
+
+    // Find inviter and add inverse relationship
+    const inviter = await User.findById(invitation.inviterId);
+    if (inviter) {
+      if (!inviter.familyConnections) {
+        inviter.familyConnections = [];
+      }
+      inviter.familyConnections.push({
+        relatedUserId: user._id,
+        relationship: getInverseRelationship(relationshipToInviter),
+        confirmed: true
       });
+      await inviter.save();
+    }
 
-      // Update invitation status
-      invitation.status = 'accepted';
-
-      // Save all changes
-      await Promise.all([
-        workspace.save({ session }),
-        user.save({ session }),
-        invitation.save({ session })
-      ]);
+    console.log("Adding user to workspace:", {
+      userId: user._id,
+      workspaceId: workspace._id,
+      workspaceMembers: workspace.members,
+      userWorkspaces: user.workspaces
     });
 
-    return NextResponse.json({
+    // Save both workspace and user
+    await Promise.all([
+      workspace.save(),
+      user.save()
+    ]);
+
+    // Mark invitation as used
+    invitation.usedAt = new Date();
+    invitation.acceptedBy = userId;
+    invitation.status = 'accepted';
+    await invitation.save();
+
+    console.log("Successfully updated workspace and user");
+    return NextResponse.json({ 
       success: true,
-      message: 'Successfully joined workspace'
+      workspace,
+      user
     });
+
   } catch (error: any) {
-    console.error('Error accepting invitation:', error);
+    console.error("Error accepting invitation:", error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: error.message,
-        details: 'Failed to process workspace invitation'
-      },
+      { success: false, error: error.message || 'Failed to accept invitation' },
       { status: 500 }
     );
-  } finally {
-    if (session) {
-      await session.endSession();
-    }
   }
 } 

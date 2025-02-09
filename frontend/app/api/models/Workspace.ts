@@ -4,7 +4,7 @@ const workspaceMemberSchema = new mongoose.Schema({
   userId: { 
     type: mongoose.Schema.Types.ObjectId, 
     ref: 'User',
-    required: true 
+    required: true,
   },
   role: { 
     type: String, 
@@ -53,6 +53,7 @@ const workspaceSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   }
+  
 }, {
   strict: true
 });

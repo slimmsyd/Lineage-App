@@ -56,7 +56,7 @@ export async function GET(
       }
     };
 
-    console.log('Response being sent:', response);
+    // console.log('Response being sent:', response);
 
     return NextResponse.json(response);
   } catch (error) {

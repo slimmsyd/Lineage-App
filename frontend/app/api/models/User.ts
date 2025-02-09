@@ -156,7 +156,11 @@ const userSchema = new mongoose.Schema({
     type: Map,
     of: mongoose.Schema.Types.Mixed
   },
-  workspaces: [userWorkspaceSchema],
+  workspaces: [{
+    workspaceId: { type: mongoose.Schema.Types.ObjectId, ref: 'Workspace' },
+    role: { type: String, enum: ['admin', 'member'], default: 'member' },
+    joinedAt: { type: Date, default: Date.now }
+  }],
   primaryWorkspaceId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Workspace'
