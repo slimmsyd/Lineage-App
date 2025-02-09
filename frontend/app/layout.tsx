@@ -2,6 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
+import '@solana/wallet-adapter-react-ui/styles.css';
 
 import AuthProvider from '@/components/providers/session-provider';
 import NavWrapper from '@/components/nav-wrapper';

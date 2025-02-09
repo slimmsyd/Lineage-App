@@ -39,6 +39,7 @@ import {
   Camera,
   Check,
   RefreshCw,
+  ArrowRight,
 } from "lucide-react";
 import {
   ResizableHandle,
@@ -112,6 +113,8 @@ interface NewMilestone {
 const generateUniqueId = () => {
   return "id_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
 };
+
+
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
@@ -633,22 +636,25 @@ export default function Dashboard() {
               </div>
               {!isEditMode ? (
                 <div className="flex gap-4">
-                  {publicKey && (
-                    <Button
-                      onClick={() => setIsEditMode(true)}
-                      className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
-                    >
-                      Edit Profile
-                    </Button>
-                  )}
+                  <Button
+                    onClick={() => setIsEditMode(true)}
+                    className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
+                  >
+                    Edit Profile
+                  </Button>
                   <WalletMultiButton 
-                    className="text-sm !text-black font-medium transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group"
+                    className="text-sm font-medium transition-all duration-500 flex items-center gap-2 px-6 py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
                     style={{
                       border: '0.5px solid black',
                       background: 'transparent',
-                      color: 'black',
                     }}
-                  />
+                  >
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                    <span className="!text-[12px] relative z-10 text-black font-medium">
+                      {publicKey ? `${publicKey.toString().slice(0, 6)}...${publicKey.toString().slice(-4)}` : 'Connect Wallet'}
+                    </span>
+                    <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                  </WalletMultiButton>
                   <Button
                     variant="outline"
                     onClick={() => signOut({ callbackUrl: "/" })}
@@ -1028,13 +1034,18 @@ export default function Dashboard() {
                           />
                         </div>
                         <WalletMultiButton 
-                          className="text-sm !text-black font-medium transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group"
+                          className="text-sm font-medium transition-all duration-500 flex items-center gap-2 px-6 py-0.5  rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
                           style={{
                             border: '0.5px solid black',
                             background: 'transparent',
-                            color: 'black',
                           }}
-                        />
+                        >
+                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                          <span className="!text-[12px] relative z-10 text-black font-medium">
+                            {publicKey ? `${publicKey.toString().slice(0, 6)}...${publicKey.toString().slice(-4)}` : 'Connect Wallet'}
+                          </span>
+                          <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                        </WalletMultiButton>
                       </div>
                     </div>
 

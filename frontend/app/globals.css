@@ -126,3 +126,18 @@ body{
     @apply bg-background text-foreground;
   }
 }
+
+.wallet-adapter-button-trigger {
+  /* background-color: black !important; */
+  color: white !important;
+  font-size: 14px;
+  max-width: 170px;
+}
+
+.wallet-adapter-button:not([disabled]):hover {
+  background-color: #333 !important;
+  font-size: 14px;
+  max-width: 170px;
+
+
+}
