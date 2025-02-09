@@ -134,9 +134,9 @@ const userSchema = new mongoose.Schema({
       type: String,
       enum: [
         'mother', 'father', 'parent',
-        'son', 'daughter, sibling',
-        'spouse', 'husband', 'wife',
-        'brother', 'sister',
+        'son', 'daughter', 'child',
+        'spouse',
+        'brother', 'sister', 'sibling',
         'cousin',
         'aunt', 'uncle',
         'niece', 'nephew',

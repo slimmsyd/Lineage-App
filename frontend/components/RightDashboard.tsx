@@ -82,7 +82,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     {
       id: '1',
       sender: 'Lineage AI',
-      text: 'Welcome to your family chat! Connect and share memories here.',
+      text:   `Welcome! Let's start building your family tree together. By connecting with family members, you'll create a living digital legacy that grows with each relationship. Ready to map your family's story?`,
       isAI: true
     }
   ]);
@@ -91,8 +91,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [pendingWorkspaceCreation, setPendingWorkspaceCreation] = useState(false);
   const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-
-  
+  const [relationshipRequests, setRelationshipRequests] = useState<Array<{
+    fromUserId: string;
+    fromUserName: string;
+    relationship: string;
+    timestamp: Date;
+  }>>([]);
 
   const fetchCurrentUser = async () => {
     try {
@@ -101,9 +105,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       if (data.success) {
         setCurrentUser(data.user);
       }
-
-      
-
     } catch (error) {
       console.error('Error fetching current user:', error);
     }
@@ -122,20 +123,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
       console.log("Fetching workspaces hereeee", data);
 
-      // console.log("loggin the session email", session?.user?.email);
-
-      // console.log("Fetching workspaces hereeee", data);
       if (data.success) {
         setWorkspaces(data.workspaces);
         console.log("Workspaces: HERE", data.workspaces);
-        // console.log("Workspaces: HERE", data.workspaces);
-        // If we have workspaces, fetch members of the first workspace
         if (data.workspaces.length > 0) {
           fetchWorkspaceMembers(data.workspaces[0].workspaceId._id);
         }
-
-        // console.log("Loggin the workspaces", data.workspaces);
-
       } else {
         setError(data.error);
       }
@@ -152,7 +145,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       const data = await response.json();
       
       if (data.success) {
-        // Check if current user is admin
         const currentUserMember = data.workspace.members.find(
           (member: any) => member.userId._id === currentUser?.id || member.userId === currentUser?.id
         );
@@ -188,12 +180,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   useEffect(() => {
     if (session?.user?.email) {
-      // console.log("Fetching workspaces with email:", session.user.email);
       fetchWorkspaces();
     }
   }, [session?.user?.email]);
 
-  // Refetch workspace members when currentUser changes
   useEffect(() => {
     if (workspaces.length > 0 && currentUser) {
       fetchWorkspaceMembers(workspaces[0].workspaceId._id);
@@ -210,7 +200,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   const handleWorkspaceCreated = (workspace?: any) => {
-    // console.log("Workspace created", workspace);
     fetchWorkspaces();
   };
 
@@ -221,7 +210,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         return;
       }
 
-      // Check for existing relationship
       const member = workspaceMembers.find(m => m.userId === memberId);
       const existingRelation = member?.familyConnections?.find(
         conn => conn.relatedUserId === currentUser?.id
@@ -246,7 +234,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       const data = await response.json();
 
       if (data.success) {
-        // Refresh the workspace members to show updated relationships
         if (workspaces.length > 0) {
           fetchWorkspaceMembers(workspaces[0].workspaceId._id);
         }
@@ -260,13 +247,60 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   };
 
+  const handleRequestRelationship = async (toUserId: string, relationship: string) => {
+    try {
+      const response = await fetch(`/api/users/${currentUser._id}/relationships/request`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          toUserId,
+          relationship,
+        }),
+      });
 
-  
+      const data = await response.json();
+      if (data.success) {
+        setError(null);
+        setSelectedMember(null);
+      } else {
+        setError(data.error || 'Failed to send relationship request');
+      }
+    } catch (err) {
+      setError('Failed to send relationship request');
+      console.error(err);
+    }
+  };
+
+  const handleAcceptRelationship = async (requestId: string, accept: boolean) => {
+    try {
+      const response = await fetch(`/api/users/${currentUser._id}/relationships/respond`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          requestId,
+          accept,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setRelationshipRequests(prev => prev.filter(req => req._id !== requestId));
+        if (selectedWorkspace?.workspaceId._id) {
+          fetchWorkspaceMembers(selectedWorkspace.workspaceId._id);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const handleSendMessage = () => {
     if (!newMessage.trim()) return;
 
-    // Add user message
     const userMessage = {
       id: Date.now().toString(),
       sender: userName || 'You',
@@ -274,12 +308,11 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     };
     setMessages(prev => [...prev, userMessage]);
 
-    // Add AI response
     setTimeout(() => {
       const aiMessage = {
         id: (Date.now() + 1).toString(),
         sender: 'Lineage AI',
-        text: "Thank you for your message! I'm here to help connect your family. (This is a placeholder response)",
+        text: "Thank you for your message! Focus on Builing out the Tree this is a future feature!",
         isAI: true
       };
       setMessages(prev => [...prev, aiMessage]);
@@ -318,8 +351,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </div>
         </div>
 
-
-
         <Card className="bg-zinc-50 border-zinc-200 mb-6">
           <CardHeader>
             <CardTitle className="text-sm text-zinc-800">Create Your Family Workspace</CardTitle>
@@ -344,7 +375,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </CardContent>
         </Card>
 
-        {/* Warning Dialog */}
         <AlertDialog open={showWorkspaceWarning} onOpenChange={setShowWorkspaceWarning}>
           <AlertDialogContent className="bg-white">
             <AlertDialogHeader>
@@ -377,7 +407,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </AlertDialogContent>
         </AlertDialog>
 
-        {/* Create Workspace Dialog */}
         {pendingWorkspaceCreation && (
           <CreateWorkspaceDialog 
             onWorkspaceCreated={(workspace) => {
@@ -413,7 +442,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </div>
       </div>
 
-      {/* Current Workspace */}
       <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
         <CardHeader className="py-2 px-3">
           <CardTitle className="text-xs font-medium text-zinc-300 flex items-center justify-between">
@@ -494,7 +522,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </CardContent>
       </Card>
 
-      {/* Family Members */}
       <Card className="mb-4 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 border border-purple-400/10 backdrop-blur-sm">
         <CardHeader className="py-2 px-3">
           <div className="flex items-center justify-between">
@@ -535,7 +562,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <div className="font-medium text-sm text-white">{member.name}</div>
                     <div className="text-[10px] text-zinc-400 flex items-center gap-1">
                       <span className="w-1 h-1 rounded-full bg-purple-400/50" />
-                      {member.familyConnections?.find((conn: { confirmed: boolean; relationship: string }) => conn.confirmed)?.relationship}
+                      {member.familyConnections?.find((conn: { confirmed: boolean; relationship: string }) => 
+                        conn.confirmed && conn.relatedUserId === currentUser?.id
+                      )?.relationship || 'Not Connected'}
                     </div>
                   </div>
                 </div>
@@ -546,15 +575,20 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                       variant="ghost"
                       onClick={() => setSelectedMember(member)}
                       className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
-                      disabled={!isAdmin && !member.familyConnections?.some((conn: { confirmed: boolean }) => conn.confirmed)}
                     >
-                      {isAdmin && (member.familyConnections?.some((conn: { confirmed: boolean }) => conn.confirmed) ? 'Update' : 'Connect')}
+                      {member.familyConnections?.find((conn: { confirmed: boolean; relatedUserId: string }) => 
+                        conn.confirmed && conn.relatedUserId === currentUser?.id
+                      ) ? 'Update' : 'Connect'}
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-xs p-4 bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10 backdrop-blur-sm">
                     <DialogHeader className="space-y-1">
-                      <DialogTitle className="text-sm text-white">Connect with {selectedMember?.name}</DialogTitle>
-                      <p className="text-xs text-zinc-400">Set your family relationship</p>
+                      <DialogTitle className="text-sm text-white">
+                        {member.familyConnections?.find((conn: { confirmed: boolean; relatedUserId: string }) => 
+                          conn.confirmed && conn.relatedUserId === currentUser?.id
+                        ) ? `Update relationship with ${member.name}` : `Connect with ${member.name}`}
+                      </DialogTitle>
+                      <p className="text-xs text-zinc-400">Select your relationship</p>
                     </DialogHeader>
                     {error && (
                       <div className="text-xs text-red-400 bg-red-400/10 p-2 rounded-md mt-2">
@@ -564,23 +598,24 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <div className="py-3">
                       <Select 
                         onValueChange={(value) => {
-                          setError(null); // Clear any previous errors
-                          handleSetRelation(selectedMember?.userId || '', value);
+                          setError(null);
+                          handleRequestRelationship(member.userId, value);
                         }}
                       >
                         <SelectTrigger className="text-sm h-8 bg-black/50 border-purple-400/20 text-zinc-300 focus:ring-purple-500">
                           <SelectValue placeholder="Choose relation" />
                         </SelectTrigger>
                         <SelectContent className="bg-black/90 border border-purple-400/20">
-                          <SelectItem value="parent" className="text-zinc-300">Parent</SelectItem>
+                          <SelectItem value="mother" className="text-zinc-300">Mother</SelectItem>
+                          <SelectItem value="father" className="text-zinc-300">Father</SelectItem>
                           <SelectItem value="child" className="text-zinc-300">Child</SelectItem>
                           <SelectItem value="sibling" className="text-zinc-300">Sibling</SelectItem>
                           <SelectItem value="spouse" className="text-zinc-300">Spouse</SelectItem>
-                          <SelectItem value="grandparent" className="text-zinc-300">Grandparent</SelectItem>
-                          <SelectItem value="grandchild" className="text-zinc-300">Grandchild</SelectItem>
-                          <SelectItem value="aunt-uncle" className="text-zinc-300">Aunt/Uncle</SelectItem>
-                          <SelectItem value="niece-nephew" className="text-zinc-300">Niece/Nephew</SelectItem>
                           <SelectItem value="cousin" className="text-zinc-300">Cousin</SelectItem>
+                          <SelectItem value="aunt" className="text-zinc-300">Aunt</SelectItem>
+                          <SelectItem value="uncle" className="text-zinc-300">Uncle</SelectItem>
+                          <SelectItem value="niece" className="text-zinc-300">Niece</SelectItem>
+                          <SelectItem value="nephew" className="text-zinc-300">Nephew</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -602,7 +637,42 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </CardContent>
       </Card>
 
-      {/* Chat Box */}
+      {relationshipRequests.length > 0 && (
+        <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10">
+          <CardHeader className="py-2">
+            <CardTitle className="text-sm text-zinc-300">Relationship Requests</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {relationshipRequests.map((request) => (
+              <div key={request._id} className="flex items-center justify-between p-2 bg-black/20 rounded-md">
+                <div>
+                  <p className="text-sm text-zinc-300">{request.fromUserName}</p>
+                  <p className="text-xs text-zinc-400">Wants to connect as your {request.relationship}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleAcceptRelationship(request._id, true)}
+                    className="h-7 px-2 bg-green-500/20 hover:bg-green-500/30 text-green-400"
+                  >
+                    Accept
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleAcceptRelationship(request._id, false)}
+                    className="h-7 px-2 bg-red-500/20 hover:bg-red-500/30 text-red-400"
+                  >
+                    Decline
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="flex-1 min-h-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm flex flex-col">
         <CardHeader className="py-2 px-3 flex-shrink-0">
           <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
@@ -650,7 +720,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </CardContent>
       </Card>
 
-      {/* Warning Dialog */}
       <AlertDialog open={showWorkspaceWarning} onOpenChange={setShowWorkspaceWarning}>
         <AlertDialogContent className="bg-white">
           <AlertDialogHeader>
@@ -683,7 +752,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Create Workspace Dialog */}
       {pendingWorkspaceCreation && (
         <CreateWorkspaceDialog 
           onWorkspaceCreated={(workspace) => {

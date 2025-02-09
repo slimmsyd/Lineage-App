@@ -120,11 +120,15 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         // Create nodes from workspace members
         const treeNodes: TreeNode[] = workspace.members.map((member: any) => {
           const userData = typeof member.userId === 'object' ? member.userId : member;
+
+
+
           
           console.log('Processing member userData:', userData);
           
           // Get all relationships for this member, but avoid duplicates
           const memberRelationships = userData.familyConnections?.map((conn: any) => {
+          
             const relatedUserId = conn.relatedUserId._id || conn.relatedUserId;
             return {
               relatedUserId: relatedUserId,

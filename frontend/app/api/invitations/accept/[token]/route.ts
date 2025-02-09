@@ -6,8 +6,8 @@ import User from '@/app/api/models/User';
 
 function getInverseRelationship(relationship: string): string {
   const inverseMap: Record<string, string> = {
-    'mother': 'child',
-    'father': 'child',
+    'mother': 'son',
+    'father': 'son',
     'son': 'parent',
     'daughter': 'parent',
     'spouse': 'spouse',

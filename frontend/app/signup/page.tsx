@@ -386,7 +386,7 @@ export default function SignUpPage() {
                     <EyeOff className="h-6 w-6 text-gray-400" />
                   ) : (
                     <Eye className="h-6 w-6 text-gray-400" />
-                  )}
+                )}
                 </button>
               </div>
             )}
@@ -400,8 +400,8 @@ export default function SignUpPage() {
             )}
 
             {invitation && (
-              <div className="space-y-2">
-                <label className="text-sm text-gray-600">
+              <div className="space-y-2 text-black">
+                <label className="text-sm text-black">
                   What is your relationship to {invitation.inviter.name}?
                 </label>
                 <Select
