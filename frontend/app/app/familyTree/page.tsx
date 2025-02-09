@@ -157,7 +157,7 @@ export default function FamilyTreePage() {
             </div> */}
 
             {/* Network Statistics */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <div className="bg-gradient-to-br from-indigo-50 to-white p-6 rounded-2xl shadow-sm border border-indigo-100/20 hover:shadow-md transition-all duration-300">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-zinc-600 text-sm font-medium">Total Network Value</h3>
@@ -194,9 +194,9 @@ export default function FamilyTreePage() {
                 </div>
                 <p className="text-zinc-500 text-xs mt-2">Cross-family blockchain interactions</p>
               </div>
-            </div>
+            </div> */}
 
-            <div className="border rounded-lg p-4 bg-white shadow-lg" style={{ height: 'calc(100vh - 280px)' }}>
+            <div className="border rounded-lg p-4 bg-white shadow-lg" style={{ height: '95vh' }}>
               <FamilyTree 
                 currentPage={currentMember}
                 onNodeClick={handleNodeClick}
