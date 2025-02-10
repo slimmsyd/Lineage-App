@@ -21,10 +21,13 @@ import {
   Crown,
   Menu,
   X,
+  Play,
 } from "lucide-react";
 import { DashboardSidebarProps } from "@/types/user";
 import { useSession } from "next-auth/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Joyride, { Step, CallBackProps, EVENTS, ACTIONS, LIFECYCLE, STATUS } from 'react-joyride';
+import { SupportTicketModal } from "./support-ticket-modal";
 
 import {
   Dialog,
@@ -45,12 +48,42 @@ export function DashboardSidebar({
 }: DashboardSidebarProps) {
   const { data: session } = useSession();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [runTour, setRunTour] = useState(false);
+  const [isSupportModalOpen, setSupportModalOpen] = useState(false);
+
+  useEffect(() => {
+    // Check if this is the user's first visit
+    const hasSeenTour = localStorage.getItem('hasSeenKinnectedTour');
+    if (!hasSeenTour) {
+      setRunTour(true);
+    }
+  }, []);
+
+  const handleJoyrideCallback = (data: CallBackProps) => {
+    const { status } = data;
+    if (status === STATUS.FINISHED || status === STATUS.SKIPPED) {
+      localStorage.setItem('hasSeenKinnectedTour', 'true');
+    }
+  };
+
+  const steps: Step[] = [
+    {
+      target: '.tour-how-it-works',
+      content: 'Welcome to Kinnected! Start here to learn how our platform helps you connect with and preserve your family history.',
+      disableBeacon: true,
+      placement: 'left',
+      floaterProps: {
+        disableAnimation: true,
+      },
+    }
+  ];
 
   const handleNavigation = (page: string) => {
-    console.log("Navigation clicked", page);
-    if (onNavigate) {
+    if (page === "Submit issues") {
+      setSupportModalOpen(true);
+    } else if (onNavigate) {
       onNavigate(page);
-      setIsMobileMenuOpen(false); // Close mobile menu after navigation
+      setIsMobileMenuOpen(false);
     }
   };
 
@@ -58,6 +91,7 @@ export function DashboardSidebar({
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "shared", label: "Shared with me", icon: Share2 },
     { id: "familyTree", label: "Family Tree", icon: GitBranch },
+    { id: "Submit issues", label: "Submit issues", icon: GitBranch },
     // { id: "timeline", label: "Timeline", icon: Clock },
     // { id: "recent", label: "Recent", icon: Clock },
     // { id: "starred", label: "Starred", icon: Star },
@@ -70,6 +104,26 @@ export function DashboardSidebar({
 
   return (
     <>
+      <SupportTicketModal 
+        isOpen={isSupportModalOpen} 
+        onClose={() => setSupportModalOpen(false)} 
+      />
+
+      <Joyride
+        steps={steps}
+        run={runTour}
+        continuous={true}
+        showSkipButton={true}
+        showProgress={true}
+        styles={{
+          options: {
+            primaryColor: '#3B35C3',
+            textColor: '#27272A',
+          },
+        }}
+        callback={handleJoyrideCallback}
+      />
+
       {/* Mobile Menu Button */}
       <Button
         variant="ghost"
@@ -184,22 +238,44 @@ export function DashboardSidebar({
           </div>
           <div className="relative z-10 h-full">
             <CardHeader>
-              <CardTitle className="text-zinc-800">
-                Upgrade Your Account
+              <CardTitle className="text-zinc-800 text-sm">
+                How Kinnected Works
               </CardTitle>
-              <CardDescription className="text-zinc-600">
-                In order to get advanced features
+              <CardDescription className="text-zinc-600 text-xs">
+                Watch a quick overview of our platform
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button
-                size="sm"
-                className="w-full bg-[#F0EFFF] text-[#3B35C3] hover:bg-[#E6E5FF] hover:text-[#3B35C3] border border-[#DDDDDD] border-[0.5px]"
-                onClick={() => handleNavigation("upgrade")}
-              >
-                <Crown size={16} className="mr-2" />
-                Upgrade
-              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button
+                    size="sm"
+                    className="w-full bg-[#F0EFFF] text-[#3B35C3] hover:bg-[#E6E5FF] hover:text-[#3B35C3] border border-[#DDDDDD] border-[0.5px] tour-how-it-works"
+                  >
+                    <Play size={16} className="mr-2" />
+                    How it works
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[800px] h-[600px]">
+                  <DialogHeader>
+                    <DialogTitle className="text-zinc-800">Welcome to Kinnected</DialogTitle>
+                    <DialogDescription className="text-zinc-600">
+                      Learn how Kinnected helps you connect with and preserve your family history.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="aspect-video mt-4">
+                    {/* Replace the src with your actual video URL */}
+                    <video 
+                      className="w-full h-full rounded-lg"
+                      controls
+                      poster="/dashboard/familyKick.png"
+                    >
+                      <source src="/path-to-your-video.mp4" type="video/mp4" />
+                      Your browser does not support the video tag.
+                    </video>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </CardContent>
           </div>
         </Card>

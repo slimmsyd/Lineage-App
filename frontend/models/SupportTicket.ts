@@ -1,42 +1,50 @@
 import mongoose from 'mongoose';
 
 const supportTicketSchema = new mongoose.Schema({
-  name: {
+  title: {
     type: String,
-    required: true
+    required: true,
   },
-  email: {
+  description: {
     type: String,
-    required: true
+    required: true,
   },
-  message: {
+  type: {
     type: String,
-    required: true
+    enum: ['BUG', 'FEATURE_REQUEST', 'IMPROVEMENT'],
+    required: true,
+  },
+  priority: {
+    type: String,
+    enum: ['LOW', 'MEDIUM', 'HIGH'],
+    default: 'MEDIUM',
   },
   status: {
     type: String,
-    enum: ['new', 'in_progress', 'resolved'],
-    default: 'new'
+    enum: ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'],
+    default: 'OPEN',
   },
-  userId: {
+  submittedBy: {
     type: String,
-    required: false
+    required: true,
   },
-  metadata: {
-    userAgent: String,
-    platform: String,
-    timestamp: Date
+  submitterName: {
+    type: String,
+    required: true,
   },
   createdAt: {
     type: Date,
-    default: Date.now
+    default: Date.now,
   },
   updatedAt: {
     type: Date,
-    default: Date.now
-  }
-}, {
-  timestamps: true
+    default: Date.now,
+  },
 });
 
-export default mongoose.models.SupportTicket || mongoose.model('SupportTicket', supportTicketSchema); 
+// Delete the model if it exists to force recompilation
+if (mongoose.models.SupportTicket) {
+  delete mongoose.models.SupportTicket;
+}
+
+export default mongoose.model('SupportTicket', supportTicketSchema); 
