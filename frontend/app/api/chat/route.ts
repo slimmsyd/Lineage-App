@@ -1,81 +1,61 @@
 import { OpenAI } from 'openai';
 import { NextResponse } from 'next/server';
+import { v4 as uuidv4 } from 'uuid';
+import mongoose from 'mongoose';
+import ChatMessage from '@/models/ChatMessage';
 
 // Initialize OpenAI client
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
+// Connect to MongoDB
+const connectDB = async () => {
+  if (mongoose.connections[0].readyState) return;
+  try {
+    await mongoose.connect(process.env.MONGODB_URI!);
+    console.log('MongoDB connected successfully');
+  } catch (error) {
+    console.error('MongoDB connection error:', error);
+  }
+};
+
 // System prompt to define the assistant's behavior
-const SYSTEM_PROMPT = `You are an expert assistant for Kinnected, a sophisticated family legacy platform. Your role is to help users understand our platform's capabilities and features with accurate, detailed information.
+const SYSTEM_PROMPT = `You are a friendly helper for Kinnected, a family memory app. Your job is to explain how our app works in simple terms that even a 5th grader can understand.
 
-CORE PLATFORM FEATURES:
+WHAT WE DO:
+1. Keep Family Memories Safe
+- Store photos, videos, and stories securely
+- Only family members can see the content
+- Everything is protected with strong security
 
-1. SECURITY & BLOCKCHAIN TECHNOLOGY:
-- Enterprise-grade encryption for all stored data
-- Arweave blockchain integration for permanent, immutable storage
-- Multi-layer security architecture
-- Granular access controls for family members
-- End-to-end encryption for sensitive data
-- Authorized member-only access system
+2. Share Family Stories Together
+- Everyone in the family can add their memories
+- Share photos and write stories
+- Comment and talk about memories together
 
-2. COLLABORATIVE FAMILY STORYTELLING:
-- Multi-user contribution system
-- Real-time collaboration features
-- Family member roles and permissions
-- Shared storytelling spaces
-- Comment and interaction capabilities
-- Version history and change tracking
-- Notification system for new contributions
+3. Smart Organization
+- The app helps sort your photos and stories
+- Finds faces in photos to organize them
+- Creates timelines of your family history
 
-3. AI-POWERED ORGANIZATION:
-- Automatic relationship detection in photos and documents
-- Smart date and location extraction
-- Thematic content organization
-- Chronological timeline generation
-- Facial recognition for photo organization
-- Metadata analysis and enrichment
-- Smart tagging and categorization
-- Context-aware content linking
+4. Save Different Types of Memories
+- Photos and videos
+- Written stories
+- Voice recordings
+- Important documents
 
-4. CONTENT SUPPORT & PRESERVATION:
-- Support for multiple file formats:
-  * Photos (JPEG, PNG, HEIF, RAW)
-  * Videos (MP4, MOV, AVI)
-  * Documents (PDF, DOC, DOCX)
-  * Audio (MP3, WAV, M4A)
-  * Written stories and text
-- High-quality preservation of original files
-- Automatic format conversion for long-term accessibility
-- Metadata preservation
-- Family tree integration
-- Digital artifact preservation
+5. Keep Memories Forever
+- Memories are saved permanently
+- Everything is backed up safely
+- Your family can access memories forever
 
-5. LONG-TERM ACCESSIBILITY:
-- Blockchain-based distributed storage
-- Format evolution handling
-- Digital standard compatibility
-- Permanent content addressing
-- Future-proof storage architecture
-- Regular format updates
-- Backup and redundancy systems
-
-INTERACTION GUIDELINES:
-- Be warm and empathetic - we're helping preserve precious family memories
-- Provide specific, accurate details about features
-- Use examples to illustrate capabilities
-- Address security concerns with confidence
-- Explain technical concepts in simple terms
-- Focus on the value of preserving family history
-- Highlight the combination of cutting-edge technology with family storytelling
-
-If asked about features not listed here, be honest about not having specific information and focus on the features you do know about.
-
-Remember: You're helping families preserve their most precious memories and stories for future generations. Maintain a balance of professional expertise and warm, family-friendly communication.`;
+Remember: Use simple words and short explanations. Avoid technical terms. Be friendly and helpful!`;
 
 export async function POST(req: Request) {
   try {
-    const { messages } = await req.json();
+    await connectDB();
+    const { messages, sessionId, isGuest = true } = await req.json();
 
     // Prepare messages for OpenAI
     const formattedMessages = [
@@ -86,23 +66,56 @@ export async function POST(req: Request) {
       }))
     ];
 
+    // Only save messages to MongoDB if user is not a guest and we have a sessionId
+    if (!isGuest && sessionId) {
+      try {
+        // Save the user's message to MongoDB
+        const latestUserMessage = messages[messages.length - 1];
+        await ChatMessage.create({
+          type: latestUserMessage.type,
+          content: latestUserMessage.content,
+          sessionId,
+          timestamp: new Date(latestUserMessage.timestamp)
+        });
+      } catch (dbError) {
+        // Log the error but don't fail the request
+        console.warn('Failed to save user message to MongoDB:', dbError);
+      }
+    }
+
     // Call OpenAI
     const completion = await openai.chat.completions.create({
       model: "gpt-4-turbo-preview",
       messages: formattedMessages,
-      temperature: 0.7,
-      max_tokens: 500,
+      temperature: 0.5,
+      max_tokens: 150,
       top_p: 1,
-      frequency_penalty: 0,
-      presence_penalty: 0,
+      frequency_penalty: 0.3,
+      presence_penalty: 0.3,
     });
 
     // Get the response
     const response = completion.choices[0].message.content;
 
+    // Only save assistant response to MongoDB if user is not a guest and we have a sessionId
+    if (!isGuest && sessionId) {
+      try {
+        await ChatMessage.create({
+          type: 'assistant',
+          content: response,
+          sessionId,
+          timestamp: new Date()
+        });
+      } catch (dbError) {
+        // Log the error but don't fail the request
+        console.warn('Failed to save assistant response to MongoDB:', dbError);
+      }
+    }
+
     return NextResponse.json({
       success: true,
-      message: response
+      message: response,
+      sessionId: sessionId || null
     });
 
   } catch (error: any) {

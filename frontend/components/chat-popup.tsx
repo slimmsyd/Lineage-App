@@ -15,6 +15,7 @@ export default function ChatPopup() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string>("");
   const [messages, setMessages] = useState<Message[]>([
     {
       type: "assistant",
@@ -46,12 +47,18 @@ export default function ChatPopup() {
     setIsLoading(true);
 
     try {
-      // Call our API with all messages for context
+      // Call our API with all messages for context and session ID
       const response = await axios.post("/api/chat", {
         messages: [...messages, userMessage],
+        sessionId, // Include the session ID if it exists
       });
 
       if (response.data.success) {
+        // Store the session ID if we receive one
+        if (response.data.sessionId && !sessionId) {
+          setSessionId(response.data.sessionId);
+        }
+
         setMessages((prev) => [
           ...prev,
           {
