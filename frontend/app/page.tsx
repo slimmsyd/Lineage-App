@@ -166,8 +166,11 @@ export default function Home() {
       text: "Create a unique family archive that reflects your heritage and values. Customize how you organize and present your family's story with flexible templates, tagging systems, and custom categories that make sense for your family's unique narrative.",
     },
     "Collaboration & Engagement": {
-      text: "Bring your family closer with AI-powered collaboration. Our technology intelligently connects the dots—identifying relationships, occupations, birthdays, and locations—to make your family tree more meaningful. Multiple family members can contribute photos, documents, and stories, creating a dynamic, ever-https://www.youtube.com/watch?v=yfB_fHCqwsQrowing archive enriched by each generation's input. ",
+      text: "Bring your family closer with AI-powered collaboration. Our technology intelligently connects the dots—identifying relationships, occupations, birthdays, and locations—to make your family tree more meaningful. Multiple family members can contribute photos, documents, and stories, creating a dynamic, ever-evolvingarchive enriched by each generation's input. ",
     },
+    "Dynamic Family Tree Visualization": {
+      text: "Build and explore an engaging, interactive map of your lineage that goes beyond static genealogy, fostering deep emotional and relational connections.. ",
+    },  
   };
 
   return (
@@ -245,8 +248,8 @@ export default function Home() {
                   Legacy Forever
                 </h1>
                 <p className="max-w-[600px] text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-4">
-                  Preserve, organize, and share your family's cherished memories, ensuring your legacy lasts for generations.
-                </p>
+                At Kinnected Life, we promise to safeguard and celebrate your family’s legacy by transforming your heritage into a secure, interactive, and ever-evolving digital narrative. 
+</p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 mt-6 w-full">
@@ -801,8 +804,9 @@ export default function Home() {
             {[
               "Valut",
               "Data Privacy & Control",
-              "Personalization",
+              // "Personalization",
               "Collaboration & Engagement",
+              "Dynamic Family Tree Visualization",
             ].map((tab) => (
               <div
                 key={tab}
