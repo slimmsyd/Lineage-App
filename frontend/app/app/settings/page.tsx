@@ -626,84 +626,85 @@ export default function Dashboard() {
       />
       {/* Main Content and Right Sidebar */}
       <ResizablePanelGroup direction="horizontal">
-        <ResizablePanel defaultSize={80} minSize={30}>
+        <ResizablePanel 
+          defaultSize={100} 
+          minSize={100}
+          className="w-full md:w-auto md:defaultSize-80 md:minSize-30"
+        >
           <div className="flex-1 flex flex-col bg-white h-screen pb-10">
-            <div className="p-6 border-b border-[#DDDDDD] bg-white flex justify-between items-center">
-              <div>
-                <h1 className="text-2xl font-semibold text-zinc-800">
-                  Account Settings
-                </h1>
-                <p className="text-sm text-zinc-500">
-                  Manage your personal information and preferences
-                </p>
+            <div className="p-4 md:p-6 border-b border-[#DDDDDD] bg-white">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                  <h1 className="text-xl md:text-2xl font-semibold text-zinc-800">
+                    Account Settings
+                  </h1>
+                  <p className="text-sm text-zinc-500">
+                    Manage your personal information and preferences
+                  </p>
+                </div>
+                {!isEditMode ? (
+                  <div className="flex flex-col md:flex-row gap-2 md:gap-4 w-full md:w-auto">
+                    <Button
+                      onClick={() => setIsEditMode(true)}
+                      className="w-full md:w-auto bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
+                    >
+                      Edit Profile
+                    </Button>
+                    <WalletMultiButton 
+                      className="w-full md:w-auto text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-4 md:px-6 py-2 md:py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                      style={{
+                        border: '0.5px solid black',
+                        background: 'transparent',
+                      }}
+                    >
+                      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                      <span className="!text-[12px] relative z-10 text-black font-medium truncate">
+                        {publicKey ? `${publicKey.toString().slice(0, 6)}...${publicKey.toString().slice(-4)}` : 'Connect Wallet'}
+                      </span>
+                      <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                    </WalletMultiButton>
+                    <Button
+                      variant="outline"
+                      onClick={() => signOut({ callbackUrl: "/" })}
+                      className="w-full md:w-auto text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
+                    >
+                      Log Out
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col md:flex-row gap-2 md:gap-4 w-full md:w-auto">
+                    <Button
+                      variant="outline"
+                      onClick={handleCancel}
+                      className="w-full md:w-auto border-none text-[#3B35C3] bg-transparent"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      onClick={handleSave}
+                      disabled={!hasChanges}
+                      className={`w-full md:w-auto ${
+                        hasChanges
+                          ? "bg-[#3B35C3] hover:bg-[#3B35C3]/90"
+                          : "bg-gray-300 cursor-not-allowed"
+                      } text-white transition-colors duration-200`}
+                    >
+                      Save Changes
+                    </Button>
+                  </div>
+                )}
               </div>
-              {!isEditMode ? (
-                <div className="flex gap-4">
-                  <Button
-                    onClick={() => setIsEditMode(true)}
-                    className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
-                  >
-                    Edit Profile
-                  </Button>
-                  <WalletMultiButton 
-                    className="text-sm font-medium transition-all duration-500 flex items-center gap-2 px-6 py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                    style={{
-                      border: '0.5px solid black',
-                      background: 'transparent',
-                    }}
-                  >
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                    <span className="!text-[12px] relative z-10 text-black font-medium">
-                      {publicKey ? `${publicKey.toString().slice(0, 6)}...${publicKey.toString().slice(-4)}` : 'Connect Wallet'}
-                    </span>
-                    <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
-                  </WalletMultiButton>
-                  <Button
-                    variant="outline"
-                    onClick={() => signOut({ callbackUrl: "/" })}
-                    className="text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
-                  >
-                    Log Out
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex gap-4">
-                  <Button
-                    variant="outline"
-                    onClick={handleCancel}
-                    className="border-none text-[#3B35C3] bg-transparent"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={handleSave}
-                    disabled={!hasChanges}
-                    className={`${
-                      hasChanges
-                        ? "bg-[#3B35C3] hover:bg-[#3B35C3]/90"
-                        : "bg-gray-300 cursor-not-allowed"
-                    } text-white transition-colors duration-200`}
-                  >
-                    Save Changes
-                  </Button>
-                </div>
-              )}
             </div>
 
             <div
-              className="flex-1 p-6 bg-[#F0EFFF]/[0.1] text-black overflow-y-auto"
+              className="flex-1 p-4 md:p-6 bg-[#F0EFFF]/[0.1] text-black overflow-y-auto"
               style={{
-                msOverflowStyle: "none", // IE and Edge
-                scrollbarWidth: "none", // Firefox
+                msOverflowStyle: "none",
+                scrollbarWidth: "none",
                 WebkitOverflowScrolling: "touch",
               }}
             >
-              <style jsx>{`
-                div::-webkit-scrollbar {
-                  display: none;
-                }
-              `}</style>
-              <div className="max-w-3xl space-y-6">
+              <div className="max-w-3xl mx-auto space-y-4 md:space-y-6">
                 {/* General Section */}
                 <div className="space-y-3">
                   <h2 className="text-lg font-medium text-zinc-800">General</h2>
@@ -1968,7 +1969,12 @@ export default function Dashboard() {
           className="bg-zinc-100 border-l border-r border-zinc-200"
         />
 
-        <ResizablePanel defaultSize={20} minSize={25} maxSize={30}>
+        <ResizablePanel 
+          defaultSize={0} 
+          minSize={0} 
+          maxSize={0}
+          className="md:min-w-[25%] md:max-w-[30%]"
+        >
           <RightDashboard
             userName={userDetails?.user?.name?.split(" ")[0] || "User"}
             userAvatar={userDetails?.user?.profileImage || ""}

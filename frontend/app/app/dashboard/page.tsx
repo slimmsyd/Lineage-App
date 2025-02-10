@@ -244,10 +244,10 @@ export default function Dashboard() {
       <ResizablePanelGroup direction="horizontal">
         <ResizablePanel defaultSize={80} minSize={30}>
           <div className="flex-1 flex flex-col bg-white">
-            <div className="p-4  border-zinc-200">
-              <div className="flex gap-4 mb-4">
+            <div className="p-2 md:p-4 border-zinc-200">
+              <div className="flex gap-2 md:gap-4 mb-4">
                 <div className="relative flex-1">
-                  <Search className="  absolute left-2 top-2.5 h-4 w-4 text-zinc-300" />
+                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-zinc-300" />
                   <Input
                     placeholder="Search your legacy"
                     className="pl-8 bg-white border-zinc-100 focus:ring-zinc-200 focus:border-zinc-200 text-zinc-500 placeholder:text-zinc-300"
@@ -255,17 +255,17 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-2 md:gap-4">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="outline"
                       size="default"
-                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800 "
+                      className="bg-white border-zinc-200 rounded-xl px-3 md:px-4 py-2 text-xs md:text-sm font-normal text-zinc-800"
                     >
-                      <FileText className="mr-2 h-4 w-4" />
-                      Type
-                      <ChevronDown className="ml-2 h-4 w-4" />
+                      <FileText className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+                      <span className="hidden md:inline">Type</span>
+                      <ChevronDown className="ml-1 md:ml-2 h-3 w-3 md:h-4 md:w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
@@ -280,11 +280,11 @@ export default function Dashboard() {
                     <Button
                       variant="outline"
                       size="default"
-                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800 "
+                      className="bg-white border-zinc-200 rounded-xl px-3 md:px-4 py-2 text-xs md:text-sm font-normal text-zinc-800"
                     >
-                      <Users className="mr-2 h-4 w-4" />
-                      People
-                      <ChevronDown className="ml-2 h-4 w-4" />
+                      <Users className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+                      <span className="hidden md:inline">People</span>
+                      <ChevronDown className="ml-1 md:ml-2 h-3 w-3 md:h-4 md:w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
@@ -298,11 +298,11 @@ export default function Dashboard() {
                     <Button
                       variant="outline"
                       size="default"
-                      className="bg-white border-zinc-200 rounded-xl px-4 py-2 text-sm font-normal text-zinc-800"
+                      className="bg-white border-zinc-200 rounded-xl px-3 md:px-4 py-2 text-xs md:text-sm font-normal text-zinc-800"
                     >
-                      <Folder className="mr-2 h-4 w-4" />
-                      Date
-                      <ChevronDown className="ml-2 h-4 w-4" />
+                      <Folder className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+                      <span className="hidden md:inline">Date</span>
+                      <ChevronDown className="ml-1 md:ml-2 h-3 w-3 md:h-4 md:w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
@@ -314,15 +314,15 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="flex-1 p-4 flex flex-col items-center justify-center text-center">
-              <h2 className="text-xl font-semibold mb-2 text-zinc-800">
+            <div className="flex-1 p-2 md:p-4 flex flex-col items-center justify-center text-center">
+              <h2 className="text-lg md:text-xl font-semibold mb-2 text-zinc-800">
                 Uh, Oh! Your Legacy is empty
               </h2>
               <div className="mb-4">
                 <img
                   src="/dashboard/Chest.png"
                   alt="Empty chest illustration"
-                  className="w-64 h-auto"
+                  className="w-48 md:w-64 h-auto"
                 />
               </div>
 
@@ -566,7 +566,15 @@ export default function Dashboard() {
           className="bg-zinc-100 border-l border-r border-zinc-200"
         />
 
-<ResizablePanel defaultSize={20} minSize={25} maxSize={30}>
+<ResizablePanel
+
+
+defaultSize={0} 
+minSize={0} 
+maxSize={0}
+className="md:min-w-[25%] md:max-w-[30%]"
+
+>
 <RightDashboard
             userName={userDetails?.user?.name?.split(" ")[0] || "User"}
             userAvatar={userDetails?.user?.profileImage || ""}
