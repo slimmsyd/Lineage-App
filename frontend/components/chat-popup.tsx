@@ -8,7 +8,46 @@ interface Message {
   type: "user" | "assistant";
   content: string;
   timestamp: Date;
+  userId?: string;
 }
+
+// Add the formatting function
+const formatMessage = (content: string) => {
+  // Split the content into sections based on numbers followed by dots
+  const sections = content.split(/(\d+\.\s)/);
+  
+  // Process bold text and create paragraphs
+  return sections.map((section, index) => {
+    // If it's a number prefix (e.g., "1. "), wrap it in a span
+    if (/^\d+\.\s$/.test(section)) {
+      return (
+        <span key={index} className="font-bold block mt-2">
+          {section}
+        </span>
+      );
+    }
+
+    // Process bold text (wrapped in **)
+    const parts = section.split(/(\*\*.*?\*\*)/g);
+    
+    return (
+      <span key={index}>
+        {parts.map((part, partIndex) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            // Remove ** and wrap in bold
+            return (
+              <span key={partIndex} className="font-semibold">
+                {part.slice(2, -2)}
+              </span>
+            );
+          }
+          // Add spacing after colons
+          return <span key={partIndex}>{part.replace(/:/g, ': ')}</span>;
+        })}
+      </span>
+    );
+  });
+};
 
 export default function ChatPopup() {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,6 +55,27 @@ export default function ChatPopup() {
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState<string>("");
+  const [userId, setUserId] = useState<string | null>(null);
+
+  // Add useEffect to get user session on component mount
+  useEffect(() => {
+    const getUserSession = async () => {
+      try {
+        const response = await axios.get('/api/auth/session');
+        if (response.data?.user?.id) {
+          setUserId(response.data.user.id);
+          // If we have a user, create a new session ID if none exists
+          if (!sessionId) {
+            setSessionId(crypto.randomUUID());
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user session:', error);
+      }
+    };
+    getUserSession();
+  }, []);
+
   const [messages, setMessages] = useState<Message[]>([
     {
       type: "assistant",
@@ -36,11 +96,12 @@ export default function ChatPopup() {
   const handleSendMessage = async () => {
     if (!message.trim() || isLoading) return;
 
-    // Add user message
+    // Add user message with userId if available
     const userMessage = {
       type: "user" as const,
       content: message,
       timestamp: new Date(),
+      userId: userId || undefined,
     };
     setMessages((prev) => [...prev, userMessage]);
     setMessage("");
@@ -50,7 +111,14 @@ export default function ChatPopup() {
       // Call our API with all messages for context and session ID
       const response = await axios.post("/api/chat", {
         messages: [...messages, userMessage],
-        sessionId, // Include the session ID if it exists
+        sessionId,
+        userId,
+        isGuest: !userId,
+        metadata: {
+          userAgent: navigator.userAgent,
+          timestamp: new Date().toISOString(),
+          platform: 'web',
+        }
       });
 
       if (response.data.success) {
@@ -59,12 +127,14 @@ export default function ChatPopup() {
           setSessionId(response.data.sessionId);
         }
 
+        // Add assistant response with session tracking
         setMessages((prev) => [
           ...prev,
           {
             type: "assistant",
             content: response.data.message,
             timestamp: new Date(),
+            userId: userId || undefined,
           },
         ]);
       } else {
@@ -79,6 +149,7 @@ export default function ChatPopup() {
           content:
             "I apologize, but I'm having trouble responding right now. Please try again later.",
           timestamp: new Date(),
+          userId: userId || undefined,
         },
       ]);
     } finally {
@@ -175,7 +246,11 @@ export default function ChatPopup() {
                             : "bg-gray-100 text-gray-900"
                         }`}
                       >
-                        <p className="text-sm">{msg.content}</p>
+                        <div className="text-sm">
+                          {msg.type === "assistant" 
+                            ? formatMessage(msg.content)
+                            : msg.content}
+                        </div>
                         <p className="text-xs mt-1 opacity-70">
                           {new Date(msg.timestamp).toLocaleTimeString([], {
                             hour: "2-digit",
