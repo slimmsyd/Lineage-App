@@ -89,7 +89,15 @@ Remember: You're helping families create a lasting legacy that will be cherished
 export async function POST(req: Request) {
   try {
     await connectDB();
-    const { messages, sessionId, isGuest = true } = await req.json();
+    const { messages, sessionId, userId, isGuest = true } = await req.json();
+    
+    console.log('Chat Request:', {
+      sessionId,
+      userId,
+      isGuest,
+      messageCount: messages.length,
+      lastMessage: messages[messages.length - 1]?.content.substring(0, 100) // Log first 100 chars of last message
+    });
 
     // Prepare messages for OpenAI
     const formattedMessages = [
@@ -100,24 +108,46 @@ export async function POST(req: Request) {
       }))
     ];
 
-    // Only save messages to MongoDB if user is not a guest and we have a sessionId
-    if (!isGuest && sessionId) {
-      try {
-        // Save the user's message to MongoDB
-        const latestUserMessage = messages[messages.length - 1];
-        await ChatMessage.create({
-          type: latestUserMessage.type,
-          content: latestUserMessage.content,
-          sessionId,
-          timestamp: new Date(latestUserMessage.timestamp)
-        });
-      } catch (dbError) {
-        // Log the error but don't fail the request
-        console.warn('Failed to save user message to MongoDB:', dbError);
+    // Always try to save messages, with better error handling
+    try {
+      const latestUserMessage = messages[messages.length - 1];
+      console.log('Attempting to save user message:', {
+        type: latestUserMessage.type,
+        sessionId,
+        userId,
+        isGuest,
+        timestamp: new Date(latestUserMessage.timestamp)
+      });
+
+      // Create a new chat message document
+      const chatMessage = new ChatMessage({
+        type: latestUserMessage.type,
+        content: latestUserMessage.content,
+        sessionId: sessionId || `guest_${Date.now()}`, // Fallback sessionId for guests
+        userId: userId || undefined,
+        isGuest,
+        timestamp: new Date(latestUserMessage.timestamp),
+        metadata: {
+          userAgent: req.headers.get('user-agent'),
+          ip: req.headers.get('x-forwarded-for') || 'unknown',
+          platform: 'web'
+        }
+      });
+
+      // Validate the document before saving
+      const validationError = chatMessage.validateSync();
+      if (validationError) {
+        console.error('Message validation failed:', validationError);
+      } else {
+        await chatMessage.save();
+        console.log('Successfully saved user message to database');
       }
+    } catch (dbError) {
+      console.error('Failed to save user message:', dbError);
     }
 
     // Call OpenAI
+    console.log('Calling OpenAI API...');
     const completion = await openai.chat.completions.create({
       model: "gpt-4-turbo-preview",
       messages: formattedMessages,
@@ -128,22 +158,42 @@ export async function POST(req: Request) {
       presence_penalty: 0.3,
     });
 
-    // Get the response
-    const response = completion.choices[0].message.content;
+    // Get the response and handle potential null
+    const response = completion.choices[0]?.message?.content;
+    if (!response) {
+      throw new Error('Failed to get response from OpenAI');
+    }
+    
+    console.log('Received OpenAI response:', response.substring(0, 100));
 
-    // Only save assistant response to MongoDB if user is not a guest and we have a sessionId
-    if (!isGuest && sessionId) {
-      try {
-        await ChatMessage.create({
-          type: 'assistant',
-          content: response,
-          sessionId,
-          timestamp: new Date()
-        });
-      } catch (dbError) {
-        // Log the error but don't fail the request
-        console.warn('Failed to save assistant response to MongoDB:', dbError);
+    // Save assistant response with better error handling
+    try {
+      console.log('Attempting to save assistant response');
+      const assistantMessage = new ChatMessage({
+        type: 'assistant',
+        content: response,
+        sessionId: sessionId || `guest_${Date.now()}`, // Fallback sessionId for guests
+        userId: userId || undefined,
+        isGuest,
+        timestamp: new Date(),
+        metadata: {
+          userAgent: req.headers.get('user-agent'),
+          ip: req.headers.get('x-forwarded-for') || 'unknown',
+          platform: 'web',
+          model: "gpt-4-turbo-preview"
+        }
+      });
+
+      // Validate the document before saving
+      const validationError = assistantMessage.validateSync();
+      if (validationError) {
+        console.error('Assistant message validation failed:', validationError);
+      } else {
+        await assistantMessage.save();
+        console.log('Successfully saved assistant response to database');
       }
+    } catch (dbError) {
+      console.error('Failed to save assistant response:', dbError);
     }
 
     return NextResponse.json({
@@ -153,7 +203,11 @@ export async function POST(req: Request) {
     });
 
   } catch (error: any) {
-    console.error('Chat API Error:', error);
+    console.error('Chat API Error:', {
+      error: error.message,
+      stack: error.stack,
+      name: error.name
+    });
     return NextResponse.json(
       {
         success: false,

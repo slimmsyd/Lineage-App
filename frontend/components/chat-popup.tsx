@@ -54,7 +54,7 @@ export default function ChatPopup() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [sessionId, setSessionId] = useState<string>("");
+  const [sessionId, setSessionId] = useState<string>(() => crypto.randomUUID());
   const [userId, setUserId] = useState<string | null>(null);
 
   // Add useEffect to get user session on component mount
@@ -64,10 +64,6 @@ export default function ChatPopup() {
         const response = await axios.get('/api/auth/session');
         if (response.data?.user?.id) {
           setUserId(response.data.user.id);
-          // If we have a user, create a new session ID if none exists
-          if (!sessionId) {
-            setSessionId(crypto.randomUUID());
-          }
         }
       } catch (error) {
         console.error('Error fetching user session:', error);
@@ -122,12 +118,6 @@ export default function ChatPopup() {
       });
 
       if (response.data.success) {
-        // Store the session ID if we receive one
-        if (response.data.sessionId && !sessionId) {
-          setSessionId(response.data.sessionId);
-        }
-
-        // Add assistant response with session tracking
         setMessages((prev) => [
           ...prev,
           {
