@@ -126,11 +126,11 @@ export default function Footer() {
             <h3 className="text-white font-semibold mb-4 sm:mb-6">
               Subscribe to stay up to date
             </h3>
-            <p className="text-sm mb-4">
+            <p className="text-sm mb-b">
               Want to stay up to date with news and updates about our team?
             </p>
 
-            <div className="space-y-4">
+            <div className="space-y-4 pt-4">
               <input
                 type="email"
                 placeholder="Enter your email here.."
