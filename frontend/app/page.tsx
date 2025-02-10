@@ -36,6 +36,7 @@ import Image from "next/image";
 import FooterWrapper from "@/components/footer-wrapper";
 import SalesVideo from "@/components/salesVideo";
 import FAQ from "@/components/faq";
+import ChatPopup from "@/components/chat-popup";
 
 export default function Home() {
 
@@ -1081,6 +1082,7 @@ export default function Home() {
       <section id="pricing">
         <Pricing />
       </section> */}
+      <ChatPopup />
     </>
   );
 }
