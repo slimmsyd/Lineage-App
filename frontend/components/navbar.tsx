@@ -113,7 +113,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      setIsScrolled(window.scrollY > 20);
     };
 
     window.addEventListener('scroll', handleScroll);
@@ -143,9 +143,19 @@ export default function Navbar() {
 
   return (
     <header className={cn(
-      "sticky top-0 z-50 w-full transition-all duration-300 ease-in-out",
-      isScrolled && "bg-white shadow-[0px_4px_20px_rgba(0,0,0,0.1)] "
+      "fixed top-0 z-50 w-full transition-all duration-300 ease-in-out bg-white/80 backdrop-blur-md"
     )}>
+      <div 
+        className={cn(
+          "absolute bottom-0 left-0 w-full transform transition-transform duration-300 ease-in-out",
+          isScrolled 
+            ? "border-b border-[#2020201a] translate-y-0 opacity-100" 
+            : "border-b border-transparent -translate-y-full opacity-0"
+        )}
+        style={{ 
+          transformOrigin: 'bottom'
+        }}
+      />
       <div className="flex h-16 items-center w-full md:px-[52px] px-8">
         <div className="mr-8 inline-flex items-center gap-2">
           <Link href="/" className="flex text-black items-center space-x-2">

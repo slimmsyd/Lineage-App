@@ -68,7 +68,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="w-full bg-[#161616] text-neutral-400 px-4 sm:px-10">
+    <footer className="w-full bg-white text-black px-4 sm:px-10 border-t border-[#2F2F2F]/[0.1]">
       <div className="py-8 sm:py-16 max-w-7xl mx-auto">
         {/* Logo Section */}
         <div className="mb-8 sm:mb-12">
@@ -81,7 +81,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-0">
           {/* Resources Column */}
           <div className="space-y-6 sm:space-y-0">
-            <h3 className="text-white font-semibold mb-4 sm:mb-6">Resources</h3>
+            <h3 className="text-black font-semibold mb-4 sm:mb-6">Resources</h3>
             <ul className="space-y-4">
               <li>
                 {/* <a
@@ -114,7 +114,7 @@ export default function Footer() {
 
           {/* Legal Column */}
           <div className="space-y-6 sm:space-y-0">
-            <h3 className="text-white font-semibold mb-4 sm:mb-6">Legal</h3>
+            <h3 className="text-black font-semibold mb-4 sm:mb-6">Legal</h3>
             <ul className="space-y-4">
               <li>
                 <a href="/terms" className="hover:text-white transition-colors">
@@ -134,7 +134,7 @@ export default function Footer() {
 
           {/* Company Column */}
           <div className="space-y-6 sm:space-y-0">
-            <h3 className="text-white font-semibold mb-4 sm:mb-6">Company</h3>
+            <h3 className="text-black font-semibold mb-4 sm:mb-6">Company</h3>
             <ul className="space-y-4">
               <li>
                 <a href="/terms" className="hover:text-white transition-colors">
@@ -163,7 +163,7 @@ export default function Footer() {
 
           {/* Subscribe Column */}
           <div className="space-y-6 sm:space-y-0">
-            <h3 className="text-white font-semibold mb-4 sm:mb-6">
+            <h3 className="text-black font-semibold mb-4 sm:mb-6">
               Subscribe to stay up to date
             </h3>
             <p className="text-sm mb-b">
@@ -176,7 +176,7 @@ export default function Footer() {
                 placeholder="Enter your email here.."
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-transparent border border-neutral-800 rounded px-3 py-2 
+                className="w-full bg-transparent border border-black rounded px-3 py-2 
                   focus:outline-none focus:border-neutral-600 transition-colors
                   hover:border-neutral-700"
                 disabled={isSubmitting}
@@ -184,9 +184,9 @@ export default function Footer() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className={`w-full px-4 py-2 rounded bg-white text-black font-medium
-                  transition-all duration-200 hover:bg-opacity-90
-                  ${isSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-opacity-90'}`}
+                className={`w-full px-4 py-2 rounded bg-black text-white font-medium
+                  transition-all duration-200 hover:bg-neutral-700
+                  ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 {isSubmitting ? 'Subscribing...' : 'Subscribe'}
               </button>
@@ -199,7 +199,7 @@ export default function Footer() {
         </div>
 
         {/* Social Links */}
-        <div className="flex justify-center sm:justify-start gap-4 mt-8 sm:mt-12 pt-8 border-t border-neutral-800">
+        <div className="flex justify-center sm:justify-start gap-4 mt-8 sm:mt-12 pt-8 border-t border-[#2F2F2F]/[0.05]">
           {/* <a
             href="https://github.com"
             className="hover:text-white transition-colors"
