@@ -130,6 +130,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
       if (data.success) {
         setWorkspaces(data.workspaces);
+        handleWorkspaceSwitch(data.workspaces[0]);
         console.log("Workspaces: HERE", data.workspaces);
         if (data.workspaces.length > 0) {
           fetchWorkspaceMembers(data.workspaces[0].workspaceId._id);
@@ -569,19 +570,24 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </CardHeader>
         <CardContent className="px-3 pb-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ">
               <span className="font-medium text-sm text-white">
                 {selectedWorkspace?.workspaceId.name}
               </span>
-              <span className="px-1.5 py-0.5 text-[10px] bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/20">
-                {selectedWorkspace?.role}
-              </span>
+           
             </div>
+            <div className="flex items-center gap-2 flex-col">
             {selectedWorkspace?.workspaceId._id === workspaces[0]?.workspaceId._id && (
               <span className="text-[10px] px-2 py-1 bg-emerald-500/20 text-emerald-300 rounded-full">
                 Primary Workspace
               </span>
             )}
+            <span className="px-1.5 py-0.5 text-[10px] bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/20">
+                {selectedWorkspace?.role}
+              </span>
+           
+            </div>
+           
           </div>
         </CardContent>
       </Card>
