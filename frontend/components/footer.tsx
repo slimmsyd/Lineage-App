@@ -2,8 +2,48 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+import axios from "axios";
+import { toast } from "sonner";
 
 export default function Footer() {
+  const [email, setEmail] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!email) {
+      toast.error("Please enter your email address");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      
+      const response = await axios.post("/api/newsletter", {
+        email,
+        // Adding these as optional fields since they're not collected in footer
+        name: undefined,
+        phoneNumber: undefined,
+        location: undefined,
+        gender: undefined,
+        age: undefined
+      });
+
+      if (response.data.success) {
+        toast.success("Successfully subscribed to newsletter!");
+        setEmail(""); // Clear the input
+      } else {
+        toast.error(response.data.message || "Failed to subscribe");
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Failed to subscribe");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleScroll = (
     e: React.MouseEvent<HTMLAnchorElement>,
     href: string
@@ -130,23 +170,37 @@ export default function Footer() {
               Want to stay up to date with news and updates about our team?
             </p>
 
-            <div className="space-y-4 pt-4">
+            <form onSubmit={handleSubmit} className="space-y-4 pt-4">
               <input
                 type="email"
                 placeholder="Enter your email here.."
-                className="w-full bg-transparent border border-neutral-800 rounded px-3 py-2 focus:outline-none focus:border-neutral-600"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-transparent border border-neutral-800 rounded px-3 py-2 
+                  focus:outline-none focus:border-neutral-600 transition-colors
+                  hover:border-neutral-700"
+                disabled={isSubmitting}
               />
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className={`w-full px-4 py-2 rounded bg-white text-black font-medium
+                  transition-all duration-200 hover:bg-opacity-90
+                  ${isSubmitting ? 'opacity-50 cursor-not-allowed' : 'hover:bg-opacity-90'}`}
+              >
+                {isSubmitting ? 'Subscribing...' : 'Subscribe'}
+              </button>
               <p className="text-xs text-neutral-500">
                 By subscribing to our newsletter you agree to our privacy policy
                 and will get commercial communication.
               </p>
-            </div>
+            </form>
           </div>
         </div>
 
         {/* Social Links */}
         <div className="flex justify-center sm:justify-start gap-4 mt-8 sm:mt-12 pt-8 border-t border-neutral-800">
-          <a
+          {/* <a
             href="https://github.com"
             className="hover:text-white transition-colors"
           >
@@ -161,9 +215,9 @@ export default function Footer() {
             <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
               <path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
             </svg>
-          </a>
+          </a> */}
           <a
-            href="https://twitter.com"
+            href="https://x.com/kinnectedlife"
             className="hover:text-white transition-colors"
           >
             <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">

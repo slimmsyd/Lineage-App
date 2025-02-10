@@ -1,7 +1,3 @@
-
-
-
-
 export type ResolvedAttestation = {
     name: string
     uid: string
@@ -10,7 +6,7 @@ export type ResolvedAttestation = {
   
   declare global {
     interface Window {
-      ethereum: any;
+      ethereum?: any;
     }
   }
   
