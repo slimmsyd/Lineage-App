@@ -984,50 +984,89 @@ export default function Home() {
             <p className="text-gray-500 text-sm md:text-base">The Future depends on the past</p>
           </div>
 
-          {/* Articles Grid - Images Only */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+          {/* Articles Container - Now in horizontal format */}
+          <div className="flex flex-col md:flex-row gap-6 md:gap-8">
             {/* Article 1 */}
-            <div className="group relative overflow-hidden rounded-xl md:rounded-2xl border border-gray-200 bg-white p-1 transition-all hover:shadow-lg">
-              <div className="aspect-[4/3] overflow-hidden rounded-lg md:rounded-xl">
-                <img
-                  src="/home/WomenSave.png"
-                  alt="Memories That Last for Generations"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
+            <div className="flex-1">
+              <div className="group relative overflow-hidden rounded-xl md:rounded-2xl border border-gray-200 bg-white p-1 transition-all hover:shadow-lg mb-4">
+                <div className="aspect-[4/3] overflow-hidden rounded-lg md:rounded-xl">
+                  <img
+                    src="/home/WomenSave.png"
+                    alt="Memories That Last for Generations"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+              </div>
+              <div className="p-3 md:p-4">
+                <h3 className="text-lg md:text-xl font-semibold text-black mb-2 md:mb-3">
+                  Memories That Last for Generations
+                </h3>
+                <p className="text-gray-600 text-sm md:text-base mb-4">
+                  Secure your cherished moments on the blockchain for future
+                  generations to cherish.
+                </p>
+                <Link
+                  href="/NewPillars.png"
+                  className="text-sm max-w-[145px] font-medium text-white transition-all duration-500 flex items-center gap-2 px-4 py-2 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                  style={{
+                    background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                    boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                  }}
+                >
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                  <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                    Read More
+                  </span>
+                  <ArrowRight className="h-3 w-3 md:h-4 md:w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
+                </Link>
               </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mt-4 md:mt-6">
-            {/* Text for Article 1 */}
-            <div className="p-3 md:p-4">
-              <h3 className="text-lg md:text-xl font-semibold text-black mb-2 md:mb-3">
-                Memories That Last for Generations
-              </h3>
-              <p className="text-gray-600 text-sm md:text-base mb-4">
-                Secure your cherished moments on the blockchain for future
-                generations to cherish.
-              </p>
-              <Link
-                href="/memoriesThatLastForGenerations"
-                className="text-sm max-w-[145px] font-medium text-white transition-all duration-500 flex items-center gap-2 px-4 py-2 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
-                  boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                }}
-              >
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                  Read More
-                </span>
-                <ArrowRight className="h-3 w-3 md:h-4 md:w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
-              </Link>
+            {/* You can add more articles here in the same format */}
+            {/* Article 2 */}
+            <div className="flex-1">
+              <div className="group relative overflow-hidden rounded-xl md:rounded-2xl border border-gray-200 bg-white p-1 transition-all hover:shadow-lg mb-4">
+                <div className="aspect-[4/3] overflow-hidden rounded-lg md:rounded-xl">
+                  <img
+                    src="/home/NewPillars.png"
+                    alt="Digital Family Archives"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+              </div>
+              <div className="p-3 md:p-4">
+                <h3 className="text-lg md:text-xl font-semibold text-black mb-2 md:mb-3">
+                  Digital Family Archives
+                </h3>
+                <p className="text-gray-600 text-sm md:text-base mb-4">
+                  Create and maintain digital archives that preserve your family's legacy
+                  for future generations.
+                </p>
+                <Link
+                  href="/buildingANewWorldOrder"
+                  className="text-sm max-w-[145px] font-medium text-white transition-all duration-500 flex items-center gap-2 px-4 py-2 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                  style={{
+                    background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                    boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                  }}
+                >
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                  <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                    Read More
+                  </span>
+                  <ArrowRight className="h-3 w-3 md:h-4 md:w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
+
+      
 
       {/* Footer - Mobile Optimization */}
       {/* <footer className="max-w-[900px] mx-auto px-3 md:px-4 py-8 md:py-12 mt-8 md:mt-12">
