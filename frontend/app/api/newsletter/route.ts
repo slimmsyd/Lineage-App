@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { db } from '@/app/api/lib/db'
+import dbConnect from '@/lib/dbConnect'
+import BetaSignup from '@/app/api/models/BetaSignup'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,9 +19,11 @@ export async function POST(req: Request) {
     const body = await req.json()
     const { email, name, phoneNumber, location, gender, age } = newsletterSchema.parse(body)
 
-    const existingUser = await db.betaSignup.findUnique({
-      where: { email },
-    })
+    // Connect to MongoDB using the existing utility
+    await dbConnect()
+
+    // Check for existing user
+    const existingUser = await BetaSignup.findOne({ email })
 
     if (existingUser) {
       return NextResponse.json(
@@ -29,15 +32,14 @@ export async function POST(req: Request) {
       )
     }
 
-    await db.betaSignup.create({
-      data: {
-        email,
-        name,
-        phoneNumber,
-        location,
-        gender,
-        age,
-      },
+    // Create new signup using Mongoose model
+    const result = await BetaSignup.create({
+      email,
+      name,
+      phoneNumber,
+      location,
+      gender,
+      age
     })
 
     return NextResponse.json(
@@ -72,9 +74,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const subscription = await db.betaSignup.findUnique({
-      where: { email },
-    })
+    await dbConnect()
+
+    // Find subscription using Mongoose model
+    const subscription = await BetaSignup.findOne({ email })
 
     return NextResponse.json({ success: true, data: subscription })
   } catch (error) {
