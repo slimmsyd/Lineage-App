@@ -26,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className}>
-        <GoogleTagManager gtmId="G-F3F86GSCB4" />
+        <GoogleTagManager gtmId="G-WD57CE4EK8" />
         <SessionWrapper>
           <Web3ModalProvider>
           <AuthProvider>
