@@ -896,8 +896,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                       </AvatarFallback>
                     </Avatar>
                     <div>
-                      <div className="font-medium !text-black">Hello, {userName?.split(" ")[0]}</div>
-                      <div className="text-sm !text-black">
+                      <div className="font-medium text-zinc-800">Hello, {userName?.split(" ")[0]}</div>
+                      <div className="text-sm text-zinc-600">
                         {userRole === 'pending' ? (
                           <span className="text-amber-600">Please select your family role</span>
                         ) : (
@@ -909,17 +909,17 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 </div>
 
                 {/* Workspaces Section */}
-                <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10">
+                <Card className="mb-4 bg-white border border-zinc-200">
                   <CardHeader className="py-2 px-3">
                     <CardTitle className="text-xs font-medium text-zinc-800 flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
                         Workspaces ({workspaces.length})
                       </div>
                       <Button 
                         size="sm" 
                         variant="ghost" 
-                        className="h-7 px-2 text-xs text-zinc-600 hover:bg-indigo-500/20"
+                        className="h-7 px-2 text-xs text-zinc-600 hover:bg-zinc-100"
                         onClick={handleWorkspaceCreation}
                       >
                         <Plus size={14} className="mr-1" />
@@ -935,17 +935,17 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                           className={cn(
                             "flex items-center justify-between p-2 rounded-md transition-colors",
                             selectedWorkspace && workspace.workspaceId._id === selectedWorkspace.workspaceId._id
-                              ? "bg-indigo-500/10"
-                              : "hover:bg-indigo-500/5"
+                              ? "bg-indigo-50 text-indigo-600"
+                              : "text-zinc-600 hover:bg-zinc-50"
                           )}
                           onClick={() => handleWorkspaceSwitch(workspace)}
                         >
                           <div className="flex items-center gap-2">
                             <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                            <span className="text-sm text-zinc-800">{workspace.workspaceId?.name}</span>
+                            <span className="text-sm">{workspace.workspaceId?.name}</span>
                           </div>
                           {selectedWorkspace && workspace.workspaceId._id === selectedWorkspace.workspaceId._id && (
-                            <span className="text-[10px] px-1.5 py-0.5 bg-indigo-500/20 text-indigo-600 rounded-full">
+                            <span className="text-[10px] px-1.5 py-0.5 bg-indigo-100 text-indigo-600 rounded-full">
                               Active
                             </span>
                           )}
@@ -956,11 +956,11 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 </Card>
 
                 {/* Family Members Section */}
-                <Card className="mb-4 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 border border-purple-400/10">
+                <Card className="mb-4 bg-white border border-zinc-200">
                   <CardHeader className="py-2 px-3">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />
                         Family Members
                       </CardTitle>
                       <InviteMemberDialog
@@ -969,7 +969,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                           <Button 
                             size="sm" 
                             variant="ghost"
-                            className="h-7 px-2 text-xs text-zinc-600 hover:bg-purple-500/20"
+                            className="h-7 px-2 text-xs text-zinc-600 hover:bg-zinc-100"
                           >
                             <Plus size={14} className="mr-1" />
                             Invite
@@ -981,18 +981,18 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                   <CardContent className="px-3 pb-3">
                     <div className="space-y-2">
                       {workspaceMembers.slice(0, visibleMemberCount).map((member) => (
-                        <div key={member.userId} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white/5 hover:bg-purple-500/5 transition-colors">
+                        <div key={member.userId} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white hover:bg-zinc-50 transition-colors">
                           <div className="flex items-center gap-2">
-                            <Avatar className="h-7 w-7 border border-purple-400/20">
+                            <Avatar className="h-7 w-7 border border-zinc-200">
                               <AvatarImage src={member.profileImage || "/dashboard/avatar.jpeg"} />
-                              <AvatarFallback className="text-xs bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
+                              <AvatarFallback className="text-xs bg-zinc-100 text-zinc-800">
                                 {getInitials(member.name)}
                               </AvatarFallback>
                             </Avatar>
                             <div>
                               <div className="font-medium text-sm text-zinc-800">{member.name}</div>
                               <div className="text-[10px] text-zinc-500 flex items-center gap-1">
-                                <span className="w-1 h-1 rounded-full bg-purple-400/50" />
+                                <span className="w-1 h-1 rounded-full bg-zinc-300" />
                                 {member.role}
                               </div>
                             </div>
@@ -1015,10 +1015,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
                 {/* Pending Requests Section */}
                 {relationshipRequests.length > 0 && (
-                  <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10">
+                  <Card className="mb-4 bg-white border border-zinc-200">
                     <CardHeader className="py-2 px-3">
                       <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-orange-400" />
                         Pending Requests ({relationshipRequests.length})
                       </CardTitle>
                     </CardHeader>
@@ -1065,46 +1065,46 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 )}
 
                 {/* Family Chat Section */}
-                <Card className="flex-1 min-h-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 flex flex-col">
-                  <CardHeader className="py-2 px-3 flex-shrink-0">
+                <Card className="flex-1 bg-white border border-zinc-200 flex flex-col">
+                  <CardHeader className="py-2 px-3">
                     <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                       Family Chat
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3 flex-1 min-h-0 flex flex-col">
-                    <div className="flex-1 min-h-0 rounded-md bg-white/5 p-2 overflow-y-auto">
-                      <div className="space-y-2">
-                        {messages.map((message) => (
-                          <div key={message.id} className={`flex items-start gap-2 ${message.isAI ? 'opacity-40' : ''}`}>
-                            <Avatar className="h-6 w-6 border border-purple-400/20">
-                              <AvatarFallback className="text-[10px] bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
-                                {message.isAI ? 'AI' : getInitials(message.sender)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1">
-                              <p className="text-[10px] text-zinc-500 mb-0.5">{message.sender}</p>
-                              <div className="inline-block rounded-lg bg-white/5 px-2 py-1 text-xs text-zinc-800">
-                                {message.text}
-                              </div>
+                  <CardContent className="p-3 flex-1 flex flex-col">
+                    {/* Chat Messages */}
+                    <div className="flex-1 space-y-2 overflow-y-auto mb-4">
+                      {messages.map((message) => (
+                        <div key={message.id} className={`flex items-start gap-2 ${message.isAI ? 'opacity-70' : ''}`}>
+                          <Avatar className="h-6 w-6 border border-zinc-200">
+                            <AvatarFallback className="text-[10px] bg-zinc-100 text-zinc-800">
+                              {message.isAI ? 'AI' : getInitials(message.sender)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1">
+                            <p className="text-[10px] text-zinc-500 mb-0.5">{message.sender}</p>
+                            <div className="inline-block rounded-lg bg-zinc-50 px-2 py-1 text-xs text-zinc-800">
+                              {message.text}
                             </div>
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ))}
                     </div>
-                    
-                    <div className="flex gap-2 flex-shrink-0 mt-3">
+
+                    {/* Chat Input */}
+                    <div className="flex gap-2 mt-auto">
                       <Input 
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                        className="flex-1 h-8 bg-white/5 border-purple-400/20 text-zinc-800 text-sm placeholder:text-zinc-500"
+                        className="flex-1 h-8 bg-zinc-50 border-zinc-200 text-zinc-800 text-sm placeholder:text-zinc-400"
                         placeholder="Type your message..."
                       />
                       <Button 
                         size="sm" 
                         onClick={handleSendMessage}
-                        className="h-8 px-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90"
+                        className="h-8 px-3 bg-indigo-600 text-white hover:bg-indigo-700"
                       >
                         Send
                       </Button>

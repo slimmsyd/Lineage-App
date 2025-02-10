@@ -118,7 +118,7 @@ export function DashboardSidebar({
           <DialogTrigger asChild>
             <Button
               size="sm"
-              className="mb-6 bg-[#F0EFFF] justify-start gap-2 border-[#BDBDBD] border-[0.5px] text-zinc-500 hover:bg-[#E6E5FF] hover:text-zinc-600"
+              className="mb-6 bg-[#F0EFFF] justify-start gap-2 border-[#BDBDBD] border-[0.5px] text-[#3B35C3] hover:bg-[#E6E5FF] hover:text-[#3B35C3]"
             >
               <Plus size={16} />
               Store
@@ -126,19 +126,11 @@ export function DashboardSidebar({
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Feature Coming Soon!</DialogTitle>
-              <DialogDescription>
-                This feature will be released soon in beta. For now, we encourage
-                you to invite as many family members as possible to start building
-                your family tree. The more members you have, the richer your
-                family legacy will be!
+              <DialogTitle className="text-zinc-800">Feature Coming Soon!</DialogTitle>
+              <DialogDescription className="text-zinc-600">
+                This feature will be released soon in beta.
               </DialogDescription>
             </DialogHeader>
-            <DialogFooter className="mt-4">
-              <DialogTrigger asChild>
-                <Button variant="outline">Close</Button>
-              </DialogTrigger>
-            </DialogFooter>
           </DialogContent>
         </Dialog>
 
@@ -148,8 +140,10 @@ export function DashboardSidebar({
             <Button
               key={item.id}
               variant="ghost"
-              className={`w-full text-[12px] justify-start gap-2 text-[#3B35C3] ${
-                activePage === item.id ? "bg-[#F0EFFF]" : ""
+              className={`w-full text-[12px] justify-start gap-2 ${
+                activePage === item.id 
+                  ? "bg-[#F0EFFF] text-[#3B35C3]" 
+                  : "text-[#3B35C3]"
               } hover:bg-[#F0EFFF] hover:text-[#3B35C3]`}
               onClick={() => handleNavigation(item.id)}
             >
@@ -165,8 +159,10 @@ export function DashboardSidebar({
               <Button
                 key={item.id}
                 variant="ghost"
-                className={`w-full text-[12px] justify-start gap-2 text-[#3B35C3] ${
-                  activePage === item.id ? "bg-[#F0EFFF]" : ""
+                className={`w-full text-[12px] justify-start gap-2 ${
+                  activePage === item.id 
+                    ? "bg-[#F0EFFF] text-[#3B35C3]" 
+                    : "text-[#3B35C3]"
                 } hover:bg-[#F0EFFF] hover:text-[#3B35C3]`}
                 onClick={() => handleNavigation(item.id)}
               >
@@ -177,7 +173,7 @@ export function DashboardSidebar({
           </div>
         </nav>
 
-        {/* Upgrade Card - Shown on all screens */}
+        {/* Upgrade Card */}
         <Card className="mt-auto relative border border-zinc-100 overflow-hidden h-[200px] md:h-[314px] bg-[#F0EFFF]/[0.53]">
           <div className="absolute bottom-0 right-0 -z-0">
             <img
@@ -188,10 +184,10 @@ export function DashboardSidebar({
           </div>
           <div className="relative z-10 h-full">
             <CardHeader>
-              <CardTitle className="text-sm text-zinc-500">
+              <CardTitle className="text-zinc-800">
                 Upgrade Your Account
               </CardTitle>
-              <CardDescription className="text-xs text-zinc-400">
+              <CardDescription className="text-zinc-600">
                 In order to get advanced features
               </CardDescription>
             </CardHeader>
