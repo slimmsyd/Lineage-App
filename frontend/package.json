@@ -5,10 +5,9 @@
   "scripts": {
     "generate": "node scripts/commands.mjs",
     "dev": "next dev",
-    "build": "next build && prisma generate",
+    "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "postinstall": "prisma generate",
     "generate-wallet": "ts-node --project scripts/tsconfig.json scripts/generate-wallet.ts",
     "test-wallet": "ts-node --project scripts/tsconfig.json scripts/test-wallet.ts"
   },
