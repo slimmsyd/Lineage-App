@@ -180,13 +180,16 @@ export default function Dashboard() {
     setSelectedRole(value);
     setCustomRole("");
     setSearchValue("");
+    handleInputChange("familyRole", value);
   };
 
   const handleCustomRoleSubmit = (value: string) => {
     if (value.trim()) {
-      setCustomRole(value.trim());
+      const trimmedValue = value.trim();
+      setCustomRole(trimmedValue);
       setSelectedRole("");
       setSearchValue("");
+      handleInputChange("familyRole", trimmedValue);
     }
   };
 
@@ -1659,7 +1662,8 @@ export default function Dashboard() {
                           <Search className="h-4 w-4 shrink-0 opacity-50 text-black" />
                           <input
                             placeholder={
-                              userDetails?.user?.familyRole ||
+                              formData.familyRole || 
+                              userDetails?.user?.familyRole || 
                               "Search role or type custom role..."
                             }
                             value={searchValue}
@@ -1667,7 +1671,6 @@ export default function Dashboard() {
                             onChange={(e) => {
                               setSearchValue(e.target.value);
                               setIsSearching(true);
-                              handleInputChange("familyRole", e.target.value);
                             }}
                             onFocus={() => isEditMode && setIsSearching(true)}
                             onKeyDown={(e) => {
@@ -1809,7 +1812,9 @@ export default function Dashboard() {
                                   </CommandItem>
                                 </CommandGroup>
                                 <CommandSeparator />
-                                <CommandGroup
+
+                                {/* Custom Roles for later */}
+                                {/* <CommandGroup
                                   heading="Common Custom Roles"
                                   className="text-zinc-600 bg-white"
                                 >
@@ -1883,7 +1888,7 @@ export default function Dashboard() {
                                   >
                                     Aunt/Uncle
                                   </CommandItem>
-                                </CommandGroup>
+                                </CommandGroup> */}
                               </CommandList>
                             </Command>
                           </div>
@@ -1892,22 +1897,22 @@ export default function Dashboard() {
 
                       <div className="mt-2 flex items-center justify-between">
                         <p className="text-sm text-zinc-500">
-                          {customRole
-                            ? `Custom role: ${customRole}`
-                            : `Selected role: ${
-                                selectedRole.charAt(0).toUpperCase() +
-                                selectedRole.slice(1)
-                              }`}
+                          {formData.familyRole ? 
+                            `Selected role: ${formData.familyRole.charAt(0).toUpperCase() + formData.familyRole.slice(1)}` : 
+                            userDetails?.user?.familyRole ? 
+                              `Current role: ${userDetails.user.familyRole}` : 
+                              'No role selected'}
                         </p>
-                        {(customRole || selectedRole) && (
+                        {(formData.familyRole || userDetails?.user?.familyRole) && (
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => {
-                              setSelectedRole("historian");
+                              setSelectedRole("");
                               setCustomRole("");
                               setSearchValue("");
                               setIsSearching(false);
+                              handleInputChange("familyRole", "");
                             }}
                             className="text-sm text-zinc-500 hover:text-zinc-800"
                           >

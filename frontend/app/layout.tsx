@@ -10,6 +10,7 @@ import FooterWrapper from '@/components/footer-wrapper';
 import { GoogleTagManager } from "@next/third-parties/google";
 import SessionWrapper from '@/app/ProvidersWrapper';
 import Web3ModalProvider from '@/app/contexts/Web3Modal';
+import { Toaster } from 'sonner';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
@@ -45,6 +46,7 @@ export default function RootLayout({
           </AuthProvider>
           </Web3ModalProvider>
         </SessionWrapper>
+        <Toaster position="top-right" />
       </body>
     </html>
   );

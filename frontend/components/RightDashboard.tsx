@@ -97,6 +97,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     relationship: string;
     timestamp: Date;
   }>>([]);
+  const [isAccepting, setIsAccepting] = useState<string | null>(null);
 
   const fetchCurrentUser = async () => {
     try {
@@ -291,14 +292,16 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   const handleAcceptRelationship = async (requestId: string, accept: boolean) => {
+    console.log("Accepting relationship:", requestId, accept);
     try {
+      setIsAccepting(requestId);
       const response = await fetch(`/api/users/${currentUser.id}/relationships/respond`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          requestId,
+          requestId: requestId,
           accept,
         }),
       });
@@ -312,6 +315,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsAccepting(null);
     }
   };
 
@@ -477,7 +482,13 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </Avatar>
         <div>
           <div className="font-medium !text-black">Hello, {userName?.split(' ')[0]}</div>
-          <div className="text-sm !text-black">{userRole || 'Family Member'}</div>
+          <div className="text-sm !text-black">
+            {userRole === 'pending' ? (
+              <span className="text-amber-600">Please select your family role</span>
+            ) : (
+              userRole || 'Family Member'
+            )}
+          </div>
         </div>
       </div>
 
@@ -650,7 +661,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                           <DialogTitle className="text-sm text-white">
                             {existingConnection ? `Update relationship with ${member.name}` : `Connect with ${member.name}`}
                           </DialogTitle>
-                          <p className="text-xs text-zinc-400">Select your relationship</p>
+                          <p className="text-xs text-zinc-400">Select your relationship | Who are you to them?</p>
                         </DialogHeader>
                         {error && (
                           <div className="text-xs text-red-400 bg-red-400/10 p-2 rounded-md mt-2">
@@ -686,6 +697,14 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                             </SelectContent>
                           </Select>
                         </div>
+                        <div className="mt-4 flex justify-end">
+                          <Button
+                            onClick={() => setIsSettingRelation(false)}
+                            className="text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300"
+                          >
+                            Invitation Sent ✓
+                          </Button>
+                        </div>
                       </DialogContent>
                     </Dialog>
                   )}
@@ -718,7 +737,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
             <div className="flex flex-col gap-2">
               {relationshipRequests.map((request) => (
                 <div 
-                  key={request.fromUserId} 
+                  key={request._id} 
                   className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10"
                 >
                   <div className="flex items-center gap-2">
@@ -734,15 +753,21 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => handleAcceptRelationship(request.fromUserId, true)}
+                      onClick={() => handleAcceptRelationship(request._id, true)}
                       className="h-6 px-2 text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
+                      disabled={isAccepting === request._id}
                     >
-                      Accept
+                      {isAccepting === request._id ? (
+                        <span className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
+                          Accepting...
+                        </span>
+                      ) : 'Accept'}
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => handleAcceptRelationship(request.fromUserId, false)}
+                      onClick={() => handleAcceptRelationship(request._id, false)}
                       className="h-6 px-2 text-[10px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20"
                     >
                       Decline
