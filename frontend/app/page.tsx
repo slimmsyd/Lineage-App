@@ -401,12 +401,12 @@ export default function Home() {
 
             <div className="w-full !mt-[120px]">
               <img
-                src="/home/HomePageBanner.png"
+                src="/home/HomePage.png"
                 alt="Family Legacy Platform Interface"
                 className="w-full rounded-lg"
                 style={{
-                  boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)",
-                  border: "0.5px solid #E5E5E5",
+                  boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)", 
+                  border: "0.5px solid #1F1F1F",
                   borderRadius: "8px",
                 }}
               />
