@@ -257,7 +257,7 @@ export default function SignUpPage() {
 
   return (
     <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
-      <div className="w-full max-w-[1200px] h-[700px] gap-[20px] flex rounded-3xl overflow-hidden bg-white">
+      <div className="w-full max-w-[1200px] h-[800px] gap-[20px] flex rounded-3xl overflow-hidden bg-white">
         {/* Left side - Form */}
         <div className="w-full md:w-1/2 bg-[#f3f3f38e] p-8 md:p-12 flex flex-col justify-center rounded-3xl">
           <div className="mb-8">
