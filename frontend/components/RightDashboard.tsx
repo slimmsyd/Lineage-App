@@ -45,6 +45,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 interface Workspace {
   workspaceId: {
@@ -154,35 +155,37 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         );
         setIsAdmin(currentUserMember?.role === 'admin');
 
+        // Filter out current user immediately
+        const otherMembers = data.workspace.members.filter((member: any) => {
+          const memberId = member.userId._id || member.userId;
+          return memberId !== currentUser?.id;
+        });
+
         const uniqueMembers = new Map<string, WorkspaceMember>();
         
-        data.workspace.members.forEach((member: any) => {
+        otherMembers.forEach((member: any) => {
           const memberId = member.userId._id || member.userId;
-          if (memberId !== currentUser?.id) {
-            // Filter out invalid family connections
-            const validFamilyConnections = member.userId.familyConnections?.filter(
-              (conn: any) => 
-                conn.relatedUserId && 
-                typeof conn.relatedUserId === 'object' &&
-                conn.relatedUserId._id &&
-                conn.confirmed
-            ) || [];
+          const validFamilyConnections = member.userId.familyConnections?.filter(
+            (conn: any) => 
+              conn.relatedUserId && 
+              typeof conn.relatedUserId === 'object' &&
+              conn.relatedUserId._id &&
+              conn.confirmed
+          ) || [];
 
-            uniqueMembers.set(memberId, {
-              userId: memberId,
-              name: member.userId.name || member.name,
-              email: member.userId.email || member.email,
-              profileImage: member.userId.profileImage || member.profileImage,
-              role: member.role || 'member',
-              familyConnections: validFamilyConnections,
-              joinedAt: member.joinedAt,
-            });
-          }
+          uniqueMembers.set(memberId, {
+            userId: memberId,
+            name: member.userId.name || member.name,
+            email: member.userId.email || member.email,
+            profileImage: member.userId.profileImage || member.profileImage,
+            role: member.role || 'member',
+            familyConnections: validFamilyConnections,
+            joinedAt: member.joinedAt,
+          });
         });
 
         const filteredMembers = Array.from(uniqueMembers.values());
         setWorkspaceMembers(filteredMembers);
-        console.log("Workspace members:", filteredMembers);
       }
     } catch (error) {
       console.error('Error fetching workspace members:', error);
@@ -346,12 +349,13 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     setNewMessage('');
   };
 
-  const handleWorkspaceClick = () => {
-    if (workspaces && workspaces.length > 0) {
-      setShowWorkspaceWarning(true);
-    } else {
-      setPendingWorkspaceCreation(true);
+  const handleWorkspaceCreation = async () => {
+    if (workspaces.length > 0) {
+      setError('Only one workspace is allowed per user at this time');
+      return;
     }
+    
+    setPendingWorkspaceCreation(true);
   };
 
   const handleWorkspaceSwitch = (workspace: Workspace) => {
@@ -407,11 +411,18 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
               Start by creating a workspace for your family. This will be your shared space for memories, milestones, and connections.
             </p>
             <Button 
-              className="w-full bg-[#3B35C3] text-[12px] text-white hover:bg-[#3B35C3]/90"
-              onClick={handleWorkspaceClick}
+              onClick={handleWorkspaceCreation}
+              disabled={workspaces.length > 0}
+              className={cn(
+                "h-8 px-3 text-xs",
+                workspaces.length > 0 
+                  ? "bg-gray-300 cursor-not-allowed" 
+                  : "bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90"
+              )}
             >
-              <Plus size={16} className="mr-2" />
-              Create Family Workspace
+              {workspaces.length > 0 
+                ? "One Workspace Limit" 
+                : "Create Workspace"}
             </Button>
             <Button 
               variant="outline" 
@@ -507,7 +518,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 size="sm" 
                 variant="ghost" 
                 className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white"
-                onClick={handleWorkspaceClick}
+                onClick={handleWorkspaceCreation}
               >
                 <Plus size={14} className="mr-1" />
                 New
