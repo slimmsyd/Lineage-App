@@ -91,37 +91,37 @@ export default function Home() {
   };
 
 
-  useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      direction: "vertical",
-      gestureDirection: "vertical",
-      smooth: true,
-      smoothTouch: false,
-      touchMultiplier: 2,
-      infinite: false,
-    } as any);
+  // useEffect(() => {
+  //   const lenis = new Lenis({
+  //     duration: 1.2,
+  //     easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+  //     direction: "vertical",
+  //     gestureDirection: "vertical",
+  //     smooth: true,
+  //     smoothTouch: false,
+  //     touchMultiplier: 2,
+  //     infinite: false,
+  //   } as any);
 
-    // Create the animation frame
-    function raf(time: number) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
+  //   // Create the animation frame
+  //   function raf(time: number) {
+  //     lenis.raf(time);
+  //     requestAnimationFrame(raf);
+  //   }
 
-    // Start the animation
-    requestAnimationFrame(raf);
+  //   // Start the animation
+  //   requestAnimationFrame(raf);
 
-    // Register lenis as the scroll source for ScrollTrigger
-    gsap.registerPlugin(ScrollTrigger);
-    ScrollTrigger.defaults({ scroller: document.documentElement });
+  //   // Register lenis as the scroll source for ScrollTrigger
+  //   gsap.registerPlugin(ScrollTrigger);
+  //   ScrollTrigger.defaults({ scroller: document.documentElement });
 
-    // Cleanup
-    return () => {
-      lenis.destroy();
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-    };
-  }, []);
+  //   // Cleanup
+  //   return () => {
+  //     lenis.destroy();
+  //     ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+  //   };
+  // }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
