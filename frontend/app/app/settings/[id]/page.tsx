@@ -57,7 +57,25 @@ export default function SettingsPage() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [formData, setFormData] = useState<Partial<UserData>>({});
+  const [currentUser, setCurrentUser] = useState<UserResponse | null>(null);
 
+  // Fetch current user's details for the sidebar
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      if (session?.user?.email) {
+        try {
+          const response = await fetch(`/api/users/email/${encodeURIComponent(session.user.email)}`);
+          const data = await response.json();
+          if (data.success) {
+            setCurrentUser(data);
+          }
+        } catch (error) {
+          console.error('Error fetching current user:', error);
+        }
+      }
+    };
+    fetchCurrentUser();
+  }, [session]);
 
   // Just fetch user details when component mounts or ID changes
   useEffect(() => {
@@ -78,8 +96,6 @@ export default function SettingsPage() {
     setFormData(prev => ({ ...prev, [field]: value }));
     setHasChanges(true);
   };
-
-
 
   const fetchUserDetails = async () => {
     if (!userId) {
@@ -191,8 +207,8 @@ export default function SettingsPage() {
       <DashboardSidebar 
         activePage="settings"
         onNavigate={handleNavigation}
-        userName={userDetails?.user?.name?.split(' ')[0] || "User"}
-        rewardPoints={userDetails?.user?.contributions?.length || 0}
+        userName={currentUser?.user?.name?.split(' ')[0] || session?.user?.name?.split(' ')[0] || "User"}
+        rewardPoints={currentUser?.user?.contributions?.length || 0}
       />
       <ResizablePanelGroup direction="horizontal">
         <ResizablePanel defaultSize={80} minSize={30}>
@@ -457,9 +473,9 @@ export default function SettingsPage() {
         
         <ResizablePanel defaultSize={20} minSize={15} maxSize={30}>
           <RightDashboard 
-            userName={userDetails?.user?.name?.split(' ')[0] || "User"}
-            userAvatar={userDetails?.user?.profileImage || ""}
-            userRole={userDetails?.user?.familyRole || "Member"}
+            userName={currentUser?.user?.name?.split(' ')[0] || session?.user?.name?.split(' ')[0] || "User"}
+            userAvatar={currentUser?.user?.profileImage || ""}
+            userRole={currentUser?.user?.familyRole || "Member"}
             familyMemberCount={0}
             onInvite={() => {}}
             onSendMessage={() => {}}
