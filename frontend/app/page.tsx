@@ -35,6 +35,7 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import FooterWrapper from "@/components/footer-wrapper";
 import SalesVideo from "@/components/salesVideo";
+import FAQ from "@/components/faq";
 
 export default function Home() {
 
@@ -1066,30 +1067,8 @@ export default function Home() {
         </div>
       </section>
 
-      
-
-      {/* Footer - Mobile Optimization */}
-      {/* <footer className="max-w-[900px] mx-auto px-3 md:px-4 py-8 md:py-12 mt-8 md:mt-12">
-        <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl md:rounded-2xl p-6 md:p-8 text-white">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 md:gap-6">
-            <div className="text-center md:text-left">
-              <h3 className="text-xl md:text-2xl font-bold mb-2">
-                Radically Simplify Your Family History
-              </h3>
-              <p className="text-blue-100 text-sm md:text-base">
-                Preserve your family's memories for generations to come.
-              </p>
-            </div>
-            <Dialog open={isOpen} onOpenChange={setIsOpen}>
-              <DialogTrigger asChild>
-                <button className="w-full md:w-auto bg-white text-blue-600 px-6 md:px-8 py-2.5 md:py-3 rounded-xl font-semibold hover:bg-blue-50 transition-colors text-sm md:text-base">
-                  Get Started
-                </button>
-              </DialogTrigger>
-            </Dialog>
-          </div>
-        </div>
-      </footer> */}
+      {/* FAQ Section */}
+      <FAQ />
 
       <FooterWrapper />
 
