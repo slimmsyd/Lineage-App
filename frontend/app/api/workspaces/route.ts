@@ -30,6 +30,21 @@ export async function POST(req: Request) {
       members 
     } = body;
 
+    // Check if user already has a workspace
+    const existingWorkspace = await Workspace.findOne({
+      $or: [
+        { ownerId },
+        { 'members.userId': ownerId }
+      ]
+    });
+
+    if (existingWorkspace) {
+      return NextResponse.json({
+        success: false,
+        error: 'Users are limited to one workspace at this time'
+      }, { status: 400 });
+    }
+
     // Add debug logging
     console.log("Received request body:", body);
 
