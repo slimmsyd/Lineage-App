@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
         model: Workspace,
         select: 'name'
       });
-      console.log("loggin the user", user);
+      // console.log("loggin the user", user);
 
     if (!user) {
       return NextResponse.json(

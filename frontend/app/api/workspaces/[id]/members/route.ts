@@ -63,10 +63,10 @@ export async function GET(
       }
     });
 
-    console.log('Cleaned workspace members:', workspace.members.map((m: any) => ({
-      name: m.userId.name,
-      connections: m.userId.familyConnections
-    })));
+    // console.log('Cleaned workspace members:', workspace.members.map((m: any) => ({
+    //   name: m.userId.name,
+    //   connections: m.userId.familyConnections
+    // })));
 
     return NextResponse.json({ success: true, workspace });
   } catch (error: any) {

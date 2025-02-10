@@ -41,7 +41,7 @@ interface Milestone {
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { userId: string } }
 ) {
   try {
     if (!process.env.MONGODB_URI) {
@@ -56,7 +56,9 @@ export async function GET(
       await mongoose.connect(process.env.MONGODB_URI);
     }
 
-    const user = await User.findById(params.id);
+    console.log("Attempting to find user with ID:", params.userId);
+    const user = await User.findById(params.userId);
+    console.log("Found user:", user);
 
     if (!user) {
       return NextResponse.json({
@@ -98,7 +100,7 @@ export async function GET(
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { userId: string } }
 ) {
   try {
     if (!process.env.MONGODB_URI) {
@@ -155,7 +157,7 @@ export async function PUT(
         
         // First, get current user data
         console.log('\nFetching current user data...');
-        const currentUser = await User.findById(params.id);
+        const currentUser = await User.findById(params.userId);
         if (!currentUser) {
           console.error('❌ User not found in database');
           throw new Error('User not found');
@@ -177,7 +179,7 @@ export async function PUT(
           description: newMilestone.description,
           date: milestoneDate.toISOString(),
           user: {
-            id: params.id,
+            id: params.userId,
             email: currentUser.email,
             name: currentUser.name
           },
@@ -236,7 +238,7 @@ export async function PUT(
           transaction.addTag('app', 'Kinnected');
           transaction.addTag('Content-Type', 'application/json');
           transaction.addTag('type', 'milestone');
-          transaction.addTag('userId', params.id);
+          transaction.addTag('userId', params.userId);
           transaction.addTag('userEmail', currentUser.email);
           transaction.addTag('userName', currentUser.name);
           transaction.addTag('App-Name', 'ArDrive-CLI');
@@ -331,7 +333,7 @@ export async function PUT(
     }
 
     const user = await User.findByIdAndUpdate(
-      params.id,
+      params.userId,
       updateOperation,
       { new: true, runValidators: true }
     );

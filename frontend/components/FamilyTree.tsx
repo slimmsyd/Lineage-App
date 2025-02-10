@@ -581,7 +581,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     const y = event.clientY - rect.top;
     
     setIsMenuFading(false);
-    setHoveredNode({ nodeId: d.id, x, y });
+    setHoveredNode({ nodeId: d.id, x, y, timer: undefined });
   };
 
   const handleNodeLeave = () => {
@@ -593,10 +593,27 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
       const timer = setTimeout(() => {
         setHoveredNode(null);
         setIsMenuFading(false);
-      }, 3000); // 3 seconds delay
+      }, 300); // Shorter delay for better UX
 
       setHoveredNode(prev => prev ? { ...prev, timer } : null);
     }
+  };
+
+  const handleMenuEnter = () => {
+    if (hoveredNode?.timer) {
+      clearTimeout(hoveredNode.timer);
+      setIsMenuFading(false);
+    }
+  };
+
+  const handleMenuLeave = () => {
+    const timer = setTimeout(() => {
+      setHoveredNode(null);
+      setIsMenuFading(false);
+    }, 300); // Shorter delay when leaving menu
+
+    setHoveredNode(prev => prev ? { ...prev, timer } : null);
+    setIsMenuFading(true);
   };
 
   if (isLoading) {
@@ -619,37 +636,44 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
             left: `${hoveredNode.x + 30}px`, 
             top: `${hoveredNode.y - 10}px`
           }}
-          onMouseEnter={() => {
-            // Clear fade timer when entering menu
-            if (hoveredNode.timer) {
-              clearTimeout(hoveredNode.timer);
-              setIsMenuFading(false);
-            }
-          }}
-          onMouseLeave={() => {
-            // Start fade when leaving menu
-            handleNodeLeave();
-          }}
+          onMouseEnter={handleMenuEnter}
+          onMouseLeave={handleMenuLeave}
         >
-          <button
-            onClick={(e) => {
-              // Clear any fade timer when clicking
-              if (hoveredNode.timer) {
-                clearTimeout(hoveredNode.timer);
-              }
-              handleMenuClick(e, hoveredNode.nodeId);
-            }}
-            className="bg-white rounded-full p-1 shadow-lg hover:bg-gray-50 transition-all duration-200 border border-gray-200 flex items-center justify-center w-8 h-8"
-          >
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              viewBox="0 0 24 24" 
-              fill="currentColor" 
-              className="w-4 h-4 text-gray-600"
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={(e) => {
+                // Clear any fade timer when clicking
+                if (hoveredNode.timer) {
+                  clearTimeout(hoveredNode.timer);
+                }
+                handleMenuClick(e, hoveredNode.nodeId);
+              }}
+              className="bg-white rounded-full p-1 shadow-lg hover:bg-gray-50 transition-all duration-200 border border-gray-200 flex items-center justify-center w-8 h-8"
             >
-              <path d="M4 12a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm6 0a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm8-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
-            </svg>
-          </button>
+              <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                viewBox="0 0 24 24" 
+                fill="currentColor" 
+                className="w-4 h-4 text-gray-600"
+              >
+                <path d="M4 12a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm6 0a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm8-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+              </svg>
+            </button>
+            <a
+              href={`/app/settings/${hoveredNode.nodeId}`}
+              className="bg-white rounded-lg py-1 px-3 shadow-lg hover:bg-gray-50 transition-all duration-200 border border-gray-200 text-sm text-gray-700 whitespace-nowrap flex items-center gap-2"
+            >
+              <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                viewBox="0 0 24 24" 
+                fill="currentColor" 
+                className="w-4 h-4"
+              >
+                <path d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+              </svg>
+              View Profile
+            </a>
+          </div>
         </div>
       )}
       

@@ -50,17 +50,20 @@ interface UserResponse {
 export default function SettingsPage() {
   const params = useParams();
   const router = useRouter();
-  const userId = params.id;
-  const isCurrentUser = userId === 'me';
-
+  const { data: session } = useSession();
+  const userId = params.id as string;
   const [isLoading, setIsLoading] = useState(false);
   const [userDetails, setUserDetails] = useState<UserResponse | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   const [formData, setFormData] = useState<Partial<UserData>>({});
 
+
+  // Just fetch user details when component mounts or ID changes
   useEffect(() => {
-    fetchUserDetails();
+    if (userId) {
+      fetchUserDetails();
+    }
   }, [userId]);
 
   const handleNavigation = (path: string) => {
@@ -76,65 +79,56 @@ export default function SettingsPage() {
     setHasChanges(true);
   };
 
-  const handleCancel = () => {
-    setIsEditMode(false);
-    setHasChanges(false);
-    setFormData({});
-    fetchUserDetails();
-  };
 
-  const handleSave = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch(`/api/users/${userId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        setUserDetails(data);
-        setIsEditMode(false);
-        setHasChanges(false);
-        setFormData({});
-      } else {
-        console.error('Failed to update user:', data.error);
-      }
-    } catch (error) {
-      console.error('Error updating user:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const fetchUserDetails = async () => {
+    if (!userId) {
+      console.log('No userId available');
+      return;
+    }
+
+    console.log("USER ID", userId)
+    
     setIsLoading(true);
     try {
-      let endpoint;
-      if (isCurrentUser) {
-        endpoint = `/api/users/email/${encodeURIComponent('ssanderss444@gmail.com')}`;
-      } else {
-        endpoint = `/api/users/${userId}`;
-      }
-
-      const response = await fetch(endpoint);
-      const data = await response.json();
+      const endpoint = `/api/users/${userId}`;
+      console.log("USER ID", userId)
+      console.log('Fetching user details from:', endpoint);
       
-      if (data.success) {
-        console.log("User details:", data);
-        setUserDetails(data);
+      const response = await fetch(endpoint);
+      const data: UserResponse = await response.json();
+      console.log('Received user data:', data);
+      
+      if (data.success && data.user) {
+        // Format dates and process data
+        const updatedUser = { ...data.user };
+        
+        if (updatedUser.birthDay) {
+          updatedUser.birthDay = new Date(updatedUser.birthDay).toISOString().split('T')[0];
+        }
+        
+        // Calculate age if birthDay exists
+        if (updatedUser.birthDay) {
+          const birthDate = new Date(updatedUser.birthDay);
+          const today = new Date();
+          let age = today.getFullYear() - birthDate.getFullYear();
+          const monthDiff = today.getMonth() - birthDate.getMonth();
+          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+            age--;
+          }
+          updatedUser.age = age.toString();
+        }
+
+        setUserDetails({ ...data, user: updatedUser });
       } else {
         console.error('Failed to fetch user:', data.error);
         setUserDetails({
           success: false,
-          error: data.error || 'Failed to fetch user',
-          user: { 
-            id: '', 
-            email: isCurrentUser ? 'ssanderss444@gmail.com' : '',
-            name: 'User',
+          error: data.error || 'Failed to fetch user data',
+          user: {
+            id: userId,
+            email: '',
+            name: 'User Not Found',
             profileImage: '',
             occupation: '',
             phoneNumber: '',
@@ -152,13 +146,45 @@ export default function SettingsPage() {
       }
     } catch (error) {
       console.error('Error fetching user:', error);
-      setUserDetails(null);
+      setUserDetails({
+        success: false,
+        error: 'Failed to fetch user data',
+        user: {
+          id: userId,
+          email: '',
+          name: 'Error Loading Profile',
+          profileImage: '',
+          occupation: '',
+          phoneNumber: '',
+          birthDay: '',
+          maritalStatus: '',
+          location: '',
+          bio: '',
+          interests: [],
+          milestones: [],
+          familyRole: '',
+          contributions: [],
+          settings: {}
+        }
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Check if current user is viewing their own profile based on email match
+  const isCurrentUser = userDetails?.user?.email === session?.user?.email;
   const canEdit = isCurrentUser;
+
+  // Add debug log for render
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#3B35C3]"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-white overflow-hidden">
@@ -166,7 +192,7 @@ export default function SettingsPage() {
         activePage="settings"
         onNavigate={handleNavigation}
         userName={userDetails?.user?.name?.split(' ')[0] || "User"}
-        rewardPoints={10}
+        rewardPoints={userDetails?.user?.contributions?.length || 0}
       />
       <ResizablePanelGroup direction="horizontal">
         <ResizablePanel defaultSize={80} minSize={30}>
@@ -179,49 +205,10 @@ export default function SettingsPage() {
                 <p className="text-sm text-zinc-500">
                   {isCurrentUser 
                     ? 'Manage your personal information and preferences'
-                    : 'View family member information'}
+                    : `Viewing family member profile${userDetails?.user?.familyRole ? ` • ${userDetails.user.familyRole}` : ''}`}
                 </p>
               </div>
-              <div className="flex gap-4">
-                {canEdit && !isEditMode ? (
-                   <div className="flex gap-4">
-                   <Button
-                     variant="outline"
-                     onClick={() => signOut({ callbackUrl: "/" })}
-                     className="text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
-                   >
-                     Log Out
-                   </Button>
-                   <Button
-                     onClick={() => setIsEditMode(true)}
-                     className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90 transition-colors duration-200"
-                   >
-                     Edit Profile
-                   </Button>
-                 </div>
-                ) : isEditMode ? (
-                  <div className="flex gap-4">
-                    <Button 
-                      variant="outline" 
-                      onClick={handleCancel}
-                      className="border-none text-[#3B35C3] bg-transparent"
-                    >
-                      Cancel
-                    </Button>
-                    <Button 
-                      onClick={handleSave}
-                      disabled={!hasChanges || isLoading}
-                      className={`${
-                        hasChanges && !isLoading
-                          ? 'bg-[#3B35C3] hover:bg-[#3B35C3]/90' 
-                          : 'bg-gray-300 cursor-not-allowed'
-                      } text-white transition-colors duration-200`}
-                    >
-                      {isLoading ? 'Saving...' : 'Save Changes'}
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
+         
             </div>
 
             <div 
