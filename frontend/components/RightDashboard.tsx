@@ -68,6 +68,14 @@ interface WorkspaceMember {
   joinedAt: string;
 }
 
+interface RelationshipRequest {
+  _id: string;
+  fromUserId: string;
+  fromUserName: string;
+  relationship: string;
+  timestamp: Date;
+}
+
 export function RightDashboard({ userName, userAvatar, userRole, familyMemberCount, onInvite, onSendMessage }: RightDashboardProps) {
   const { data: session } = useSession();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -91,12 +99,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [pendingWorkspaceCreation, setPendingWorkspaceCreation] = useState(false);
   const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [relationshipRequests, setRelationshipRequests] = useState<Array<{
-    fromUserId: string;
-    fromUserName: string;
-    relationship: string;
-    timestamp: Date;
-  }>>([]);
+  const [relationshipRequests, setRelationshipRequests] = useState<RelationshipRequest[]>([]);
   const [isAccepting, setIsAccepting] = useState<string | null>(null);
 
   const fetchCurrentUser = async () => {
