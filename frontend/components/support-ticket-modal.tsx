@@ -1,26 +1,8 @@
 "use client";
 
-import { useState } from 'react';
-import { useSession } from 'next-auth/react';
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/components/ui/use-toast";
-import { Bug, Lightbulb, ArrowUp, Loader2 } from 'lucide-react';
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Loader2, MessageSquare, Check, AlertCircle, Send } from "lucide-react";
 
 interface SupportTicketModalProps {
   isOpen: boolean;
@@ -28,27 +10,20 @@ interface SupportTicketModalProps {
 }
 
 export function SupportTicketModal({ isOpen, onClose }: SupportTicketModalProps) {
-  const { data: session } = useSession();
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     type: '',
     priority: 'MEDIUM'
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!session?.user) {
-      toast({
-        title: "Authentication required",
-        description: "Please sign in to submit a ticket.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setIsSubmitting(true);
+    setSubmitStatus('idle');
+
     try {
       const response = await fetch('/api/support', {
         method: 'POST',
@@ -58,137 +33,157 @@ export function SupportTicketModal({ isOpen, onClose }: SupportTicketModalProps)
         body: JSON.stringify(formData),
       });
 
-      if (!response.ok) throw new Error('Failed to submit ticket');
-
-      toast({
-        title: "Success!",
-        description: "Your ticket has been submitted successfully.",
-      });
-      onClose();
-      setFormData({ title: '', description: '', type: '', priority: 'MEDIUM' });
+      if (response.ok) {
+        setSubmitStatus('success');
+        setTimeout(() => {
+          onClose();
+          setFormData({ title: '', description: '', type: '', priority: 'MEDIUM' });
+          setSubmitStatus('idle');
+        }, 2000);
+      } else {
+        throw new Error('Failed to submit ticket');
+      }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to submit your ticket. Please try again.",
-        variant: "destructive",
-      });
+      console.error('Support ticket submission error:', error);
+      setSubmitStatus('error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-white">Submit a Ticket</DialogTitle>
-          <DialogDescription className="text-zinc-600">
-            Help us improve by submitting bugs, feature requests, or suggestions.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-6 mt-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-zinc-700">Type</label>
-              <Select
-                value={formData.type}
-                onValueChange={(value) => setFormData({ ...formData, type: value })}
-                required
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="relative w-full max-w-lg bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl p-8 overflow-hidden"
+          >
+            {/* Background gradient effects */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-indigo-50 via-white to-purple-50 opacity-80" />
+            <div className="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500 rounded-full opacity-10 blur-3xl" />
+            <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-purple-500 rounded-full opacity-10 blur-3xl" />
+            
+            {/* Content */}
+            <div className="relative">
+              <button
+                onClick={onClose}
+                className="absolute -right-2 -top-2 p-2 rounded-xl hover:bg-gray-100/80 transition-colors"
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="BUG">
-                    <div className="flex items-center gap-2">
-                      <Bug className="w-4 h-4" />
-                      <span>Bug Report</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="FEATURE_REQUEST">
-                    <div className="flex items-center gap-2">
-                      <Lightbulb className="w-4 h-4" />
-                      <span>Feature Request</span>
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="IMPROVEMENT">
-                    <div className="flex items-center gap-2">
-                      <ArrowUp className="w-4 h-4" />
-                      <span>Improvement</span>
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center">
+                  <MessageSquare className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-600">
+                    Submit Support Ticket
+                  </h3>
+                  <p className="text-gray-500">We're here to help you</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="space-y-4">
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-1 ml-1">
+                      Title
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.title}
+                      onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                      className="w-full px-4 py-3 bg-white/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 outline-none"
+                      placeholder="Brief description of the issue"
+                    />
+                  </div>
+
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-1 ml-1">
+                      Type
+                    </label>
+                    <select
+                      required
+                      value={formData.type}
+                      onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value }))}
+                      className="w-full px-4 py-3 bg-white/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 outline-none"
+                    >
+                      <option value="">Select issue type</option>
+                      <option value="BUG">Bug Report</option>
+                      <option value="FEATURE">Feature Request</option>
+                      <option value="QUESTION">Question</option>
+                      <option value="OTHER">Other</option>
+                    </select>
+                  </div>
+
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-1 ml-1">
+                      Priority
+                    </label>
+                    <select
+                      required
+                      value={formData.priority}
+                      onChange={(e) => setFormData(prev => ({ ...prev, priority: e.target.value }))}
+                      className="w-full px-4 py-3 bg-white/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 outline-none"
+                    >
+                      <option value="LOW">Low</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HIGH">High</option>
+                    </select>
+                  </div>
+
+                  <div className="relative">
+                    <label className="block text-sm font-medium text-gray-700 mb-1 ml-1">
+                      Description
+                    </label>
+                    <textarea
+                      required
+                      value={formData.description}
+                      onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                      className="w-full px-4 py-3 bg-white/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 outline-none min-h-[120px] resize-none"
+                      placeholder="Detailed description of your issue or request"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-3 px-4 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white rounded-xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 focus:ring-4 focus:ring-indigo-500/50 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2 font-medium"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : submitStatus === 'success' ? (
+                    <>
+                      <Check className="w-5 h-5" />
+                      <span>Ticket Submitted!</span>
+                    </>
+                  ) : submitStatus === 'error' ? (
+                    <>
+                      <AlertCircle className="w-5 h-5" />
+                      <span>Error - Try Again</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-5 h-5" />
+                      <span>Submit Ticket</span>
+                    </>
+                  )}
+                </button>
+              </form>
             </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-zinc-700">Priority</label>
-              <Select
-                value={formData.priority}
-                onValueChange={(value) => setFormData({ ...formData, priority: value })}
-                required
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="LOW">Low</SelectItem>
-                  <SelectItem value="MEDIUM">Medium</SelectItem>
-                  <SelectItem value="HIGH">High</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-zinc-700">Title</label>
-            <Input
-              placeholder="Brief summary of the issue or request"
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              required
-              className="w-full"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-zinc-700">Description</label>
-            <Textarea
-              placeholder="Provide detailed information about your request..."
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              required
-              className="min-h-[150px]"
-            />
-          </div>
-
-          <div className="flex justify-end gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              className="text-zinc-600"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-[#3B35C3] text-white hover:bg-[#2D2A9C]"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Submitting...
-                </>
-              ) : (
-                'Submit Ticket'
-              )}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 } 
