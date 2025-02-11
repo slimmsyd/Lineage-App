@@ -50,7 +50,7 @@ const formatMessage = (content: string) => {
 };
 
 export default function ChatPopup() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [isMinimized, setIsMinimized] = useState(false);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -88,6 +88,19 @@ export default function ChatPopup() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Add useEffect for auto-sending initial message
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMessages(prev => [...prev, {
+        type: "assistant",
+        content: "Hey guys! We are in Phase 1, which allows you to build your family tree. Remember: **The best time to plant a tree was 20 years ago. The second best time is now.** Let's start preserving your family legacy!",
+        timestamp: new Date()
+      }]);
+    }, 1000); // Wait 1 second before sending the message
+
+    return () => clearTimeout(timer);
+  }, []); // Run once when component mounts
 
   const handleSendMessage = async () => {
     if (!message.trim() || isLoading) return;
