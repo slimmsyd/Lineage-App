@@ -132,6 +132,7 @@
   "devDependencies": {
     "@composedb/devtools": "^0.6.0",
     "@composedb/devtools-node": "^0.6.0",
+    "sharp": "^0.33.5",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.3"
   }

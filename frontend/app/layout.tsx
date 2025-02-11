@@ -14,8 +14,45 @@ import { Toaster } from 'sonner';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Kinnected',
-  description: `Kinnected is a platform that allows you to create a family tree and share it with your loved ones.`,
+  title: 'Kinnected - Preserve Your Family Legacy Forever',
+  description: 'Preserve and share your family memories, stories, and connections for generations to come.',
+  openGraph: {
+    title: 'Kinnected - Family Legacy Platform',
+    description: 'Preserve and share your family memories, stories, and connections for generations to come.',
+    url: 'https://www.kinnected.life',
+    siteName: 'Kinnected',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Kinnected - Family Legacy Platform',
+      }
+    ],
+    locale: 'en_US',
+    type: 'website',
+  },
+  icons: {
+    icon: [
+      { url: '/favicon.ico' },
+      { url: '/icon.png' },
+    ],
+    apple: [
+      { url: '/apple-icon.png' },
+    ],
+    other: [
+      {
+        rel: 'apple-touch-icon-precomposed',
+        url: '/apple-touch-icon-precomposed.png',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Kinnected - Family Legacy Platform',
+    description: 'Preserve and share your family memories, stories, and connections for generations to come.',
+    images: ['/og-image.png'],
+  },
 };
 
 export default function RootLayout({
@@ -25,6 +62,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head />
       <body className={inter.className}>
         <GoogleTagManager gtmId="G-WD57CE4EK8" />
         <SessionWrapper>
