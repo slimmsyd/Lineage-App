@@ -227,82 +227,21 @@ export default function Navbar() {
                 <div className="mt-4 pt-4 border-t text-black">
                   
                   <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                    <DialogTrigger asChild>
-                      <button
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-2.5 rounded-full w-full relative overflow-hidden group"
-                        style={{
-                          background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
-                          boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                        }}
-                      >
-                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
-                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                        <span className="
-                        !text-[12px]
-                        relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                          Sign up for beta
-                        </span>
-                        <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
-                      </button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                      <DialogHeader>
-                        <DialogTitle className="text-2xl font-bold">
-                          Join the Beta Waitlist
-                        </DialogTitle>
-                        <DialogDescription className="text-gray-500 mt-2">
-                          Be among the first to experience the future of family legacy
-                          preservation. Get early access and help shape how future
-                          generations connect with their roots.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-                        <Input
-                          type="email"
-                          placeholder="Enter your email *"
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          required
-                          className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                        />
-                        
-                        <div className="grid grid-cols-2 gap-4">
-                          <Input
-                            type="text"
-                            placeholder="Location (Optional)"
-                            value={formData.location}
-                            onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                            className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                          />
-                          
-                          <Input
-                            type="tel"
-                            placeholder="Phone (Optional)"
-                            value={formData.phoneNumber}
-                            onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                            className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                          />
-                        </div>
+                      <Link href="/signup">
                         <button
-                          type="submit"
-                          className="w-full text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-2.5 rounded-full w-full relative overflow-hidden group"
                           style={{
                             background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
-                            boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-                            border: '1px solid rgba(255, 255, 255, 0.08)',
-                          }}
-                        >
+                          }}>
                           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
                           <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                          <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                            Join Waitlist
+                          <span className="!text-[12px] relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                            Sign up
                           </span>
                           <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
                         </button>
-                      </form>
-                    </DialogContent>
+                      </Link>
                   </Dialog>
 
                   <Dialog
@@ -363,7 +302,7 @@ export default function Navbar() {
             <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
           </WalletMultiButton>
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogTrigger asChild>
+            <Link href="/signup">
               <button
                 className="text-sm font-medium text-white transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
                 style={{
@@ -377,67 +316,11 @@ export default function Navbar() {
                 <span className="
                 !text-[12px]
                 relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                  Sign up for beta
+                  Sign up
                 </span>
                 <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
               </button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle className="text-2xl font-bold">
-                  Join the Beta Waitlist
-                </DialogTitle>
-                <DialogDescription className="text-gray-500 mt-2">
-                  Be among the first to experience the future of family legacy
-                  preservation. Get early access and help shape how future
-                  generations connect with their roots.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-                <Input
-                  type="email"
-                  placeholder="Enter your email *"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  required
-                  className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                />
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <Input
-                    type="text"
-                    placeholder="Location (Optional)"
-                    value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                  />
-                  
-                  <Input
-                    type="tel"
-                    placeholder="Phone (Optional)"
-                    value={formData.phoneNumber}
-                    onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                    className="w-full h-12 px-4 rounded-lg border border-gray-200 focus:border-black focus:ring-0 transition-all"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="w-full text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
-                    boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                  }}
-                >
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
-                  <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                  <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                    Join Waitlist
-                  </span>
-                  <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
-                </button>
-              </form>
-            </DialogContent>
+            </Link>
           </Dialog>
         </div>
       </div>
