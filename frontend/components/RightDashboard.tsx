@@ -17,6 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -48,6 +50,9 @@ import {
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { WorkspaceNameEditor } from "./workspace-name-editor";
+import KinnectedAsset from "@/public/dashboard/KinnectAsset1.png";
+import KinnectAsset1 from "@/public/dashboard/KinnectAsset3.png";
+import KinnectAsset2 from "@/public/dashboard/KinnectedAsset.png";
 
 interface Workspace {
   workspaceId: {
@@ -105,6 +110,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [relationshipRequests, setRelationshipRequests] = useState<RelationshipRequest[]>([]);
   const [isAccepting, setIsAccepting] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [mockWorkspace, setMockWorkspace] = useState<any>(null);
+  const [randomImage, setRandomImage] = useState("");
+  const [images, setImages] = useState<string[]>([]);
 
   const fetchCurrentUser = async () => {
     try {
@@ -220,7 +229,36 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       .toUpperCase();
   };
 
-  const handleWorkspaceCreated = (workspace?: any) => {
+  const handleWorkspaceCreation = async () => {
+    console.log("Workspaces:", workspaces);
+    // if (workspaces.length > 0) {
+    //   setError('Only one workspace is allowed per user at this time');
+    //   return;
+    // }
+    
+    // Select random image for the success dialog
+    const randomIndex = Math.floor(Math.random() * images.length);
+    setRandomImage(images[randomIndex]);
+    
+    setPendingWorkspaceCreation(true);
+  };
+
+  const handleWorkspaceCreated = (workspace: any) => {
+    console.log("Workspace created:", workspace);
+    setPendingWorkspaceCreation(false);
+    
+    // Set the created workspace data for the success dialog
+    setMockWorkspace({
+      _id: workspace._id,
+      name: workspace.name,
+      createdAt: workspace.createdAt,
+      members: workspace.members
+    });
+    
+    // Show the success dialog
+    setShowSuccessDialog(true);
+    
+    // Refresh the workspaces list
     fetchWorkspaces();
   };
 
@@ -352,15 +390,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     setNewMessage('');
   };
 
-  const handleWorkspaceCreation = async () => {
-    if (workspaces.length > 0) {
-      setError('Only one workspace is allowed per user at this time');
-      return;
-    }
-    
-    setPendingWorkspaceCreation(true);
-  };
-
   const handleWorkspaceSwitch = (workspace: Workspace) => {
     setSelectedWorkspace(workspace);
     fetchWorkspaceMembers(workspace.workspaceId._id);
@@ -387,6 +416,19 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       return () => clearInterval(interval);
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    // Load images
+    Promise.all([
+      import("@/public/dashboard/KinnectAsset1.png"),
+      import("@/public/dashboard/KinnectAsset3.png"),
+      import("@/public/dashboard/KinnectedAsset.png"),
+    ]).then((imports) => {
+      const imagePaths = imports.map((imported) => imported.default.src);
+      console.log("Loaded image paths:", imagePaths);
+      setImages(imagePaths);
+    });
+  }, []);
 
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
@@ -471,10 +513,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
         {pendingWorkspaceCreation && (
           <CreateWorkspaceDialog 
-            onWorkspaceCreated={(workspace) => {
-              handleWorkspaceCreated(workspace);
-              setPendingWorkspaceCreation(false);
-            }}
+            onWorkspaceCreated={handleWorkspaceCreated}
             onClose={() => setPendingWorkspaceCreation(false)}
             open={pendingWorkspaceCreation}
           />
@@ -525,7 +564,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </div>
 
         <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
-          <CardHeader className="py-2 px-3">
+          <CardHeader className="py-2 px-3"> 
             <CardTitle className="text-xs font-medium text-zinc-300 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
@@ -784,8 +823,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </CardContent>
         </Card>
 
-        {relationshipRequests.length > 0 && (
-          <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10">
+        <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10">
             <CardHeader className="py-2 px-3">
               <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" />
@@ -837,7 +875,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
               </div>
             </CardContent>
           </Card>
-        )}
 
         <Card className="flex-1 min-h-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm flex flex-col">
           <CardHeader className="py-2 px-3 flex-shrink-0">
@@ -1139,6 +1176,127 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </>
         )}
       </AnimatePresence>
+
+      {/* Add the CreateWorkspaceDialog here */}
+      {pendingWorkspaceCreation && (
+        <CreateWorkspaceDialog 
+          onWorkspaceCreated={handleWorkspaceCreated}
+          onClose={() => setPendingWorkspaceCreation(false)}
+          open={pendingWorkspaceCreation}
+        />
+      )}
+
+      {showSuccessDialog && (
+        <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
+          <DialogContent className="sm:max-w-[500px] bg-gradient-to-b from-white to-gray-50 border-0 p-0 overflow-hidden">
+            {/* Top Decorative Banner */}
+            <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full" />
+            
+            <div className="p-6">
+              <DialogHeader className="space-y-6">
+                {/* Logo Container */}
+                <div className="flex justify-center">
+                  <div 
+                    className="bg-white rounded-3xl p-6 shadow-2xl border border-gray-100 transform -translate-y-6 hover:scale-105 transition-transform duration-300"
+                  >
+                    <div className="relative">
+                      {/* Decorative background glow */}
+                      <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 blur-2xl rounded-full" />
+                      
+                      <motion.img 
+                        key={randomImage}
+                        src={randomImage}
+                        alt="Kinnected Logo" 
+                        className="h-32 w-auto object-contain relative z-10"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.3 }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Title & Description - adjust spacing */}
+                <div className="space-y-2 -mt-2">
+                  <DialogTitle className="text-center text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
+                    Welcome to Your Family Space! 🎉
+                  </DialogTitle>
+                  <DialogDescription className="text-center text-gray-600 text-base max-w-sm mx-auto">
+                    Your workspace has been created successfully. Let's start building your family's digital legacy together.
+                  </DialogDescription>
+                </div>
+              </DialogHeader>
+
+              <div className="mt-8 space-y-6">
+                {/* Workspace Info Card */}
+                <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 space-y-3">
+                  <h4 className="text-sm font-semibold text-gray-900 pb-2 border-b border-gray-100">
+                    Workspace Details
+                  </h4>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-gray-600">Workspace Name</span>
+                      <span className="text-sm font-medium text-gray-900 bg-gray-50 px-3 py-1 rounded-full">
+                        {mockWorkspace?.name}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-gray-600">Your Role</span>
+                      <span className="text-sm font-medium text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                        Workspace Admin
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-1 pt-2 border-t border-gray-100">
+                      <span className="text-xs text-gray-500">Workspace ID (Data Preservation Key)</span>
+                      <div className="flex items-center justify-between bg-gray-50 p-2 rounded-lg border border-gray-200">
+                        <code className="text-xs font-mono text-gray-600">
+                          {mockWorkspace?._id}
+                        </code>
+                        <span className="text-[10px] text-gray-400 bg-white px-2 py-1 rounded-full border border-gray-200">
+                          Secure Storage ID
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-gray-400 italic">
+                        This ID is crucial for data preservation and recovery | Save this ID for future reference
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Next Steps Card */}
+                <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
+                  <h4 className="text-sm font-semibold text-indigo-900 mb-3">
+                    🚀 Next Steps
+                  </h4>
+                  <ul className="space-y-2">
+                    {[
+                      'Invite your family members to join your workspace',
+                      'Start preserving your family memories',
+                      'Explore family tree visualization'
+                    ].map((step, index) => (
+                      <li key={index} className="flex items-center text-sm text-indigo-700">
+                        <div className="h-1.5 w-1.5 rounded-full bg-indigo-400 mr-2" />
+                        {step}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Action Button */}
+              <DialogFooter className="mt-8">
+                <Button
+                  type="button"
+                  className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 py-6 rounded-xl font-medium text-lg shadow-lg shadow-indigo-200 transition-all hover:shadow-xl"
+                  onClick={() => setShowSuccessDialog(false)}
+                >
+                  Get Started with Your Family Space
+                </Button>
+              </DialogFooter>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 } 

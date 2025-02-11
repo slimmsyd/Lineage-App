@@ -227,21 +227,21 @@ export default function Navbar() {
                 <div className="mt-4 pt-4 border-t text-black">
                   
                   <Dialog open={isOpen} onOpenChange={setIsOpen}>
-                      <Link href="/signup">
-                        <button
-                          onClick={() => setMobileMenuOpen(false)}
-                          className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-2.5 rounded-full w-full relative overflow-hidden group"
-                          style={{
-                            background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
-                          }}>
-                          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
-                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                          <span className="!text-[12px] relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                            Sign up
-                          </span>
-                          <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
-                        </button>
-                      </Link>
+                    <Link href={session ? "/app/dashboard" : "/signup"}>
+                      <button
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-2.5 rounded-full w-full relative overflow-hidden group"
+                        style={{
+                          background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                        }}>
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                        <span className="!text-[12px] relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                          {session ? "Go to app" : "Sign up"}
+                        </span>
+                        <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
+                      </button>
+                    </Link>
                   </Dialog>
 
                   <Dialog
@@ -302,7 +302,7 @@ export default function Navbar() {
             <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
           </WalletMultiButton>
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <Link href="/signup">
+            <Link href={session ? "/app/dashboard" : "/signup"}>
               <button
                 className="text-sm font-medium text-white transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
                 style={{
@@ -316,7 +316,7 @@ export default function Navbar() {
                 <span className="
                 !text-[12px]
                 relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                  Sign up
+                  {session ? "Go to app" : "Sign up"}
                 </span>
                 <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
               </button>
