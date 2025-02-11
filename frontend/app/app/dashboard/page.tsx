@@ -68,6 +68,7 @@ import { useUserDetails } from "@/hooks/useUserDetails";
 import { useUserImages } from "@/hooks/useUserImages";
 import { RightDashboard } from "@/components/RightDashboard";
 import { useSession } from "next-auth/react";
+import { AddTestMembersButton } from "@/components/AddTestMembersButton";
 interface TransactionDetails {
   id: string;
   status: string;
@@ -555,6 +556,8 @@ export default function Dashboard() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+              <AddTestMembersButton />
+
 
               
             </div>
