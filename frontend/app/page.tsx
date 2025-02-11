@@ -924,17 +924,164 @@ export default function Home() {
       {/* FAQ Section */}
       <FAQ />
 
-      <FooterWrapper />
+      {/* Timeline Section */}
+      <section className="w-full py-32 bg-gradient-to-b from-white via-[#F8F7FF] to-white overflow-hidden">
+        <div className="max-w-[1200px] mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 1, ease: [0.23, 1, 0.32, 1] }}
+            className="text-center mb-24"
+          >
+            <span className="inline-block text-[#3B35C3] font-medium mb-4 px-4 py-2 bg-[#F0EFFF] rounded-full text-sm">
+              Development Roadmap
+            </span>
+            <h2 className="text-4xl md:text-6xl font-bold text-black mb-6 bg-clip-text text-transparent bg-gradient-to-r from-black to-gray-600">
+              Our Journey Together
+            </h2>
+            <p className="text-gray-500 max-w-2xl mx-auto text-lg">
+              Building the future of family legacy preservation, one phase at a time
+            </p>
+          </motion.div>
 
-      {/* <section id="getstarted">
-        <GetStarted />
-      </section> */}
-      {/* <section id="getstarted">
-        <SalesVideo />
+          <div className="relative">
+            {/* Center line with gradient and glow */}
+            <div className="absolute left-1/2 transform -translate-x-1/2 h-full w-[2px] bg-gradient-to-b from-[#3B35C3] via-[#3B35C3]/50 to-transparent" 
+                 style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.2)' }} />
+
+            {/* Timeline Items */}
+            <div className="space-y-40">
+              {/* Phase 1 */}
+              <motion.div
+                initial={{ opacity: 0, x: -100, filter: 'blur(10px)' }}
+                whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+                className="relative flex items-center group"
+              >
+                <div className="w-1/2 pr-16 text-right">
+                  <span className="inline-block text-[#3B35C3] font-medium mb-2 px-3 py-1 bg-[#F0EFFF] rounded-full text-sm">
+                    Current Phase
+                  </span>
+                  <h3 className="text-3xl font-bold text-black mt-2 mb-4">Family Tree Building</h3>
+                  <p className="text-gray-600 text-lg leading-relaxed">
+                    Create and customize your digital family tree with our intuitive interface.
+                    Connect generations and preserve relationships.
+                  </p>
+                </div>
+                <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full border-4 border-[#3B35C3] bg-white shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
+                     style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.2)' }}>
+                  <div className="w-4 h-4 rounded-full bg-[#3B35C3]" />
+                </div>
+                <div className="w-1/2 pl-16" />
+              </motion.div>
+
+              {/* Phase 2 */}
+              <motion.div
+                initial={{ opacity: 0, x: 100, filter: 'blur(10px)' }}
+                whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+                className="relative flex items-center group"
+              >
+                <div className="w-1/2 pr-16" />
+                <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full border-4 border-[#3B35C3]/60 bg-white shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
+                     style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.1)' }}>
+                  <div className="w-4 h-4 rounded-full bg-[#3B35C3]/60" />
+                </div>
+                <div className="w-1/2 pl-16">
+                  <span className="inline-block text-[#3B35C3]/80 font-medium mb-2 px-3 py-1 bg-[#F0EFFF]/80 rounded-full text-sm">
+                    Coming Soon
+                  </span>
+                  <h3 className="text-3xl font-bold text-black mt-2 mb-4">Digital Asset Integration</h3>
+                  <p className="text-gray-600 text-lg leading-relaxed">
+                    Seamlessly integrate photos, documents, and memories into your family tree.
+                    Preserve your legacy with blockchain technology.
+                  </p>
+                </div>
+              </motion.div>
+
+              {/* Phase 3 */}
+              <motion.div
+                initial={{ opacity: 0, x: -100, filter: 'blur(10px)' }}
+                whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+                className="relative flex items-center group"
+              >
+                <div className="w-1/2 pr-16 text-right">
+                  <span className="inline-block text-[#3B35C3]/60 font-medium mb-2 px-3 py-1 bg-[#F0EFFF]/60 rounded-full text-sm">
+                    Future Phase
+                  </span>
+                  <h3 className="text-3xl font-bold text-black mt-2 mb-4">AI-Powered Insights</h3>
+                  <p className="text-gray-600 text-lg leading-relaxed">
+                    Discover hidden connections and patterns in your family history through
+                    advanced AI analysis and visualization.
+                  </p>
+                </div>
+                <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full border-4 border-[#3B35C3]/40 bg-white shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
+                     style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.05)' }}>
+                  <div className="w-4 h-4 rounded-full bg-[#3B35C3]/40" />
+                </div>
+                <div className="w-1/2 pl-16" />
+              </motion.div>
+
+              {/* Phase 4 */}
+              <motion.div
+                initial={{ opacity: 0, x: 100, filter: 'blur(10px)' }}
+                whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+                className="relative flex items-center group"
+              >
+                <div className="w-1/2 pr-16" />
+                <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full border-4 border-[#3B35C3]/20 bg-white shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
+                     style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.025)' }}>
+                  <div className="w-4 h-4 rounded-full bg-[#3B35C3]/20" />
+                </div>
+                <div className="w-1/2 pl-16">
+                  <span className="inline-block text-[#3B35C3]/40 font-medium mb-2 px-3 py-1 bg-[#F0EFFF]/40 rounded-full text-sm">
+                    Future Phase
+                  </span>
+                  <h3 className="text-3xl font-bold text-black mt-2 mb-4">Interactive Stories</h3>
+                  <p className="text-gray-600 text-lg leading-relaxed">
+                    Create immersive family stories with multimedia content and collaborative
+                    storytelling features.
+                  </p>
+                </div>
+              </motion.div>
+
+              {/* Phase 5 */}
+              <motion.div
+                initial={{ opacity: 0, x: -100, filter: 'blur(10px)' }}
+                whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+                className="relative flex items-center group"
+              >
+                <div className="w-1/2 pr-16 text-right">
+                  <span className="inline-block text-[#3B35C3]/20 font-medium mb-2 px-3 py-1 bg-[#F0EFFF]/20 rounded-full text-sm">
+                    Future Phase
+                  </span>
+                  <h3 className="text-3xl font-bold text-black mt-2 mb-4">Legacy Preservation</h3>
+                  <p className="text-gray-600 text-lg leading-relaxed">
+                    Ensure your family's story lives on with advanced preservation features
+                    and next-generation accessibility.
+                  </p>
+                </div>
+                <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full border-4 border-[#3B35C3]/10 bg-white shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
+                     style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.01)' }}>
+                  <div className="w-4 h-4 rounded-full bg-[#3B35C3]/10" />
+                </div>
+                <div className="w-1/2 pl-16" />
+              </motion.div>
+            </div>
+          </div>
+        </div>
       </section>
-      <section id="pricing">
-        <Pricing />
-      </section> */}
+
+      <FooterWrapper />
       <ChatPopup />
     </>
   );
