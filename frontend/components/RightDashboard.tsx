@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { WorkspaceNameEditor } from "./workspace-name-editor";
 
 interface Workspace {
   workspaceId: {
@@ -128,14 +129,13 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(session?.user?.email || '')}`);
       const data = await response.json();
 
-      console.log("Fetching workspaces hereeee", data);
-
       if (data.success) {
         setWorkspaces(data.workspaces);
-        handleWorkspaceSwitch(data.workspaces[0]);
-        console.log("Workspaces: HERE", data.workspaces);
-        if (data.workspaces.length > 0) {
-          fetchWorkspaceMembers(data.workspaces[0].workspaceId._id);
+        // Set the first workspace as selected if we have workspaces and no workspace is currently selected
+        if (data.workspaces.length > 0 && !selectedWorkspace) {
+          const firstWorkspace = data.workspaces[0];
+          setSelectedWorkspace(firstWorkspace);
+          fetchWorkspaceMembers(firstWorkspace.workspaceId._id);
         }
       } else {
         setError(data.error);
@@ -363,6 +363,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const handleWorkspaceSwitch = (workspace: Workspace) => {
     setSelectedWorkspace(workspace);
+    fetchWorkspaceMembers(workspace.workspaceId._id);
   };
 
   const fetchPendingRequests = async () => {
@@ -586,19 +587,41 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </CardHeader>
           <CardContent className="px-3 pb-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 ">
-                <span className="font-medium text-sm text-white">
-                  {selectedWorkspace?.workspaceId.name}
-                </span>
-               
+              <div className="flex items-center gap-2">
+                <WorkspaceNameEditor
+                  workspaceId={selectedWorkspace?.workspaceId._id || ''}
+                  initialName={selectedWorkspace?.workspaceId.name || ''}
+                  isAdmin={isAdmin}
+                  onUpdate={(newName) => {
+                    if (selectedWorkspace) {
+                      const updatedWorkspace = {
+                        ...selectedWorkspace,
+                        workspaceId: {
+                          ...selectedWorkspace.workspaceId,
+                          name: newName
+                        }
+                      };
+                      setSelectedWorkspace(updatedWorkspace);
+                      
+                      // Update the workspaces list
+                      setWorkspaces(prevWorkspaces => 
+                        prevWorkspaces.map(workspace => 
+                          workspace.workspaceId._id === selectedWorkspace.workspaceId._id
+                            ? updatedWorkspace
+                            : workspace
+                        )
+                      );
+                    }
+                  }}
+                />
               </div>
               <div className="flex items-center gap-2 flex-col">
               {selectedWorkspace?.workspaceId._id === workspaces[0]?.workspaceId._id && (
-                <span className="text-[10px] px-2 py-1 bg-emerald-500/20 text-emerald-300 rounded-full">
+                <span className="text-[8px] px-2 py-1 bg-emerald-500/20 text-emerald-300 rounded-full">
                   Primary Workspace
                 </span>
               )}
-              <span className="px-1.5 py-0.5 text-[10px] bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/20">
+              <span className="px-1.5 py-0.5 text-[8px] bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/20">
                   {selectedWorkspace?.role}
                 </span>
                

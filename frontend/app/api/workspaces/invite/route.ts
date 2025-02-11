@@ -10,13 +10,17 @@ import { sendEmail } from '@/lib/email';
 
 export async function POST(req: Request) {
   try {
-    // Log email config
+    // Get base URL with fallbacks
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
+                   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://www.kinnected.life');
+
+    // Log configuration for debugging
     console.log('Email Configuration:', {
       user: process.env.SMTP_USER,
       from: process.env.SMTP_FROM_EMAIL,
       host: process.env.SMTP_HOST,
       port: process.env.SMTP_PORT,
-      appUrl: process.env.NEXT_PUBLIC_APP_URL
+      baseUrl,
     });
 
     const session = await getServerSession(authOptions);
@@ -74,7 +78,7 @@ export async function POST(req: Request) {
       expiresAt
     });
 
-    const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL}/invite/accept/${token}`;
+    const inviteUrl = `${baseUrl}/invite/accept/${token}`;
     
     // Send invitation email using our utility
     const emailResult = await sendEmail({
@@ -82,7 +86,7 @@ export async function POST(req: Request) {
       subject: `You're invited to join ${workspace.name} on Kinnected`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb; border-radius: 8px;">
-          <img src="https://kinnected.life/assets/KinnectLogo.png" alt="Kinnected Logo" style="width: 150px; margin-bottom: 20px;">
+          <img src="${baseUrl}/assets/KinnectLogo.png" alt="Kinnected Logo" style="width: 150px; margin-bottom: 20px;">
           <h2 style="color: #111827; margin-bottom: 16px;">You're invited to join ${workspace.name}</h2>
           <p style="color: #4b5563; margin-bottom: 16px;">${currentUser.name} has invited you to join their family workspace on Kinnected.</p>
           ${message ? `
