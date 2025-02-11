@@ -181,7 +181,7 @@ export default function Home() {
           {/* Hero Banner Image - Visible on all devices */}
           <div className="w-full h-[150px] sm:h-[200px] md:h-[300px] relative mb-6 md:mb-8 overflow-hidden">
             <video
-              src="/home/LineageVideo.mp4"
+              src="https://teal-artistic-bonobo-612.mypinata.cloud/ipfs/bafybeie4peqsnsy34w3fbnynwagqabwqltrvdaahu4y3mv3e66pcb74sfi"
               autoPlay
               muted
               loop
@@ -190,7 +190,19 @@ export default function Home() {
               style={{
                 borderBottom: '0.5px solid #E5E5E5',
               }}
+              onError={(e) => {
+                console.error('Video failed to load:', e);
+                const target = e.target as HTMLVideoElement;
+                target.style.display = 'none';
+                // Fallback to static image if video fails
+                const img = document.createElement('img');
+                img.src = '/home/SearchRecords.png';
+                img.className = 'w-full h-full object-cover';
+                img.style.borderBottom = '0.5px solid #E5E5E5';
+                target.parentNode?.appendChild(img);
+              }}
             >
+              <source src="https://teal-artistic-bonobo-612.mypinata.cloud/ipfs/bafybeie4peqsnsy34w3fbnynwagqabwqltrvdaahu4y3mv3e66pcb74sfi" type="video/mp4" />
               Your browser does not support the video tag.
             </video>
           </div>
