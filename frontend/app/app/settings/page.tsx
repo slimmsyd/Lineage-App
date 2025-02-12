@@ -40,6 +40,7 @@ import {
   Check,
   RefreshCw,
   ArrowRight,
+  X,
 } from "lucide-react";
 import {
   ResizableHandle,
@@ -93,8 +94,8 @@ import { UserDetails, Milestone } from "@/types/user";
 import { useSession } from "next-auth/react";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { useWeb3Modal } from '@web3modal/wagmi/react'
+import { useAccount, useDisconnect } from 'wagmi'
 
 interface TransactionDetails {
   id: string;
@@ -118,7 +119,9 @@ const generateUniqueId = () => {
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
-  const { publicKey, disconnect: walletDisconnect } = useWallet();
+  const { open } = useWeb3Modal()
+  const { address, isConnected } = useAccount()
+  const { disconnect } = useDisconnect()
 
   const [dragActive, setDragActive] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -650,19 +653,37 @@ export default function Dashboard() {
                     >
                       Edit Profile
                     </Button>
-                    <WalletMultiButton 
-                      className="w-full md:w-auto text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-4 md:px-6 py-2 md:py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                      style={{
-                        border: '0.5px solid black',
-                        background: 'transparent',
-                      }}
-                    >
-                      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                      <span className="!text-[12px] relative z-10 text-black font-medium truncate">
-                        {publicKey ? `${publicKey.toString().slice(0, 6)}...${publicKey.toString().slice(-4)}` : 'Connect Wallet'}
-                      </span>
-                      <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
-                    </WalletMultiButton>
+                    {isConnected ? (
+                      <Button 
+                        onClick={() => disconnect()}
+                        className="w-full md:w-auto text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-4 md:px-6 py-2 md:py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                        style={{
+                          border: '0.5px solid black',
+                          background: 'transparent',
+                        }}
+                      >
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                        <span className="!text-[12px] relative z-10 text-black font-medium truncate">
+                          {`${address?.slice(0, 6)}...${address?.slice(-4)}`}
+                        </span>
+                        <X className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                      </Button>
+                    ) : (
+                      <Button 
+                        onClick={() => open()}
+                        className="w-full md:w-auto text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-4 md:px-6 py-2 md:py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                        style={{
+                          border: '0.5px solid black',
+                          background: 'transparent',
+                        }}
+                      >
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                        <span className="!text-[12px] relative z-10 text-black font-medium">
+                          Connect Wallet
+                        </span>
+                        <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       onClick={() => signOut({ callbackUrl: "/" })}
@@ -1032,24 +1053,42 @@ export default function Dashboard() {
                       <div className="mt-1.5 flex items-center justify-between gap-4">
                         <div className="flex-1">
                           <Input
-                            value={publicKey ? publicKey.toString() : 'No wallet connected'}
+                            value={address ? address : 'No wallet connected'}
                             disabled
                             className="border-[#DDDDDD] bg-gray-50 text-gray-500"
                           />
                         </div>
-                        <WalletMultiButton 
-                          className="text-sm font-medium transition-all duration-500 flex items-center gap-2 px-6 py-0.5  rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                          style={{
-                            border: '0.5px solid black',
-                            background: 'transparent',
-                          }}
-                        >
-                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                          <span className="!text-[12px] relative z-10 text-black font-medium">
-                            {publicKey ? `${publicKey.toString().slice(0, 6)}...${publicKey.toString().slice(-4)}` : 'Connect Wallet'}
-                          </span>
-                          <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
-                        </WalletMultiButton>
+                        {isConnected ? (
+                          <Button 
+                            onClick={() => disconnect()}
+                            className="text-sm font-medium transition-all duration-500 flex items-center gap-2 px-6 py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                            style={{
+                              border: '0.5px solid black',
+                              background: 'transparent',
+                            }}
+                          >
+                            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                            <span className="!text-[12px] relative z-10 text-black font-medium">
+                              Disconnect
+                            </span>
+                            <X className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                          </Button>
+                        ) : (
+                          <Button 
+                            onClick={() => open()}
+                            className="text-sm font-medium transition-all duration-500 flex items-center gap-2 px-6 py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                            style={{
+                              border: '0.5px solid black',
+                              background: 'transparent',
+                            }}
+                          >
+                            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                            <span className="!text-[12px] relative z-10 text-black font-medium">
+                              Connect Wallet
+                            </span>
+                            <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                          </Button>
+                        )}
                       </div>
                     </div>
 
@@ -1062,9 +1101,9 @@ export default function Dashboard() {
                           onChange={(e) => handleInputChange("primaryWallet", e.target.value)}
                           className="flex-1 border-[#DDDDDD] bg-white text-black disabled:bg-gray-50 disabled:text-gray-500"
                         />
-                        {isEditMode && publicKey && (
+                        {isEditMode && isConnected && (
                           <Button
-                            onClick={() => handleInputChange("primaryWallet", publicKey.toString())}
+                            onClick={() => handleInputChange("primaryWallet", address!)}
                             className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
                           >
                             Use Connected Wallet

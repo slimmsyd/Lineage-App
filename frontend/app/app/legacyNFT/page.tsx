@@ -50,6 +50,11 @@ import NFTCapsuleImage from "@/public/dashboard/NFTCapsule.png";
 import { fetchUserDetails } from "@/lib/user";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
+import { ethers } from 'ethers';
+import LineageNFT from '@/contracts/LineageNFT.json';
+import { uploadFileToIPFS, uploadToIPFS } from '@/utils/ipfs';
+import { getContract, checkNetwork, connectWallet } from '@/utils/contract';
+import { toast } from 'sonner';
 
 interface NFTCapsule {
   id: string;
@@ -75,6 +80,8 @@ export default function LegacyNFTPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [capsules, setCapsules] = useState<NFTCapsule[]>([
     {
       id: "1",
@@ -165,6 +172,100 @@ export default function LegacyNFTPage() {
 
   const handleNavigation = (page: string) => {
     router.push(`/app/${page}`);
+  };
+
+  const mintNFTCapsule = async (
+    file: File,
+    title: string,
+    description: string,
+    artifactDate: Date
+  ) => {
+    try {
+      setIsUploading(true);
+
+      // 1. Check network and connect wallet
+      const isCorrectNetwork = await checkNetwork();
+      if (!isCorrectNetwork) {
+        toast.error('Please connect to Polygon zkEVM Testnet');
+        return;
+      }
+      await connectWallet();
+
+      // 2. Upload the file to IPFS
+      toast.loading('Uploading file to IPFS...');
+      const mediaUrl = await uploadFileToIPFS(file);
+      
+      // 3. Determine media type
+      const mediaType = file.type.startsWith('image/') 
+        ? 'image' 
+        : file.type.startsWith('video/') 
+          ? 'video' 
+          : file.type.startsWith('audio/') 
+            ? 'audio' 
+            : 'document';
+
+      // 4. Create metadata
+      const metadata = {
+        title,
+        description,
+        mediaUrl,
+        mediaType,
+        artifactDate: artifactDate.getTime()
+      };
+
+      // 5. Upload metadata to IPFS
+      toast.loading('Preparing metadata...');
+      const tokenURI = await uploadToIPFS(metadata);
+
+      // 6. Get contract with signer
+      const contract = await getContract(true);
+
+      // 7. Mint NFT
+      toast.loading('Minting NFT...');
+      const tx = await contract.mintNFT(
+        await contract.signer.getAddress(), 
+        tokenURI,
+        metadata.title,
+        metadata.description,
+        metadata.mediaUrl,
+        metadata.mediaType,
+        metadata.artifactDate
+      );
+
+      // 8. Wait for transaction
+      toast.loading('Confirming transaction...');
+      const receipt = await tx.wait();
+      
+      // 9. Get token ID from event
+      const event = receipt.events?.find((e: any) => e.event === 'NFTMinted');
+      const tokenId = event?.args?.tokenId;
+
+      // 10. Add to local state
+      setCapsules(prev => [...prev, {
+        id: tokenId.toString(),
+        title,
+        description,
+        mediaUrl,
+        type: mediaType,
+        status: 'minted',
+        date: new Date().toISOString()
+      }]);
+
+      setIsUploading(false);
+      toast.success('NFT minted successfully!');
+      
+      // Optional: Clear form
+      setTitle('');
+      setDescription('');
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setArtifactDate(null);
+
+    } catch (error: any) {
+      console.error('Error minting NFT:', error);
+      setIsUploading(false);
+      toast.error(error.message || 'Failed to mint NFT');
+    }
   };
 
   return (
@@ -340,6 +441,8 @@ export default function LegacyNFTPage() {
                                 id="title"
                                 placeholder="e.g., Grandma's 90th Birthday"
                                 className="mt-1.5 border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
                               />
                             </div>
                             <div>
@@ -350,6 +453,8 @@ export default function LegacyNFTPage() {
                                 id="description"
                                 className="w-full min-h-[150px] mt-1.5 p-3 rounded-md border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500"
                                 placeholder="Share the story behind this memory..."
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
                               />
                             </div>
 
@@ -417,20 +522,27 @@ export default function LegacyNFTPage() {
 
                           {/* Action Buttons */}
                           <div className="flex flex-col gap-3 pt-4">
-                            <Button
-                              onClick={() => {/* Handle minting */}}
-                              disabled={!selectedFile || isUploading}
-                              className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed py-4"
-                            >
-                              {isUploading ? (
-                                <span className="flex items-center justify-center gap-2">
-                                  <Loader2 className="w-5 h-5 animate-spin" />
-                                  Minting...
-                                </span>
-                              ) : (
-                                'Mint NFT'
-                              )}
-                            </Button>
+                            <DialogFooter>
+                              <Button
+                                onClick={() => mintNFTCapsule(
+                                  selectedFile!,
+                                  title,
+                                  description,
+                                  artifactDate || new Date()
+                                )}
+                                disabled={!selectedFile || isUploading}
+                                className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed py-4"
+                              >
+                                {isUploading ? (
+                                  <span className="flex items-center justify-center gap-2">
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                    Minting...
+                                  </span>
+                                ) : (
+                                  'Mint NFT'
+                                )}
+                              </Button>
+                            </DialogFooter>
                             <Button
                               variant="outline"
                               className="w-full border-gray-200 hover:bg-gray-50"
