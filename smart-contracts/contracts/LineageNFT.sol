@@ -6,12 +6,16 @@ import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
 
+/// @title LineageNFT
+/// @author Lineage Protocol
+/// @notice This contract manages the creation and verification of family memory NFTs
+/// @dev Implements ERC721 with additional metadata storage and verification features
 contract LineageNFT is ERC721URIStorage, Ownable {
     using Strings for uint256;
     
     uint256 private _tokenIds;
     
-    // Struct to hold NFT metadata
+    /// @notice Struct to hold NFT metadata
     struct NFTMetadata {
         string title;
         string description;

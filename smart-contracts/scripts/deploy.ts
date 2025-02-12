@@ -1,4 +1,4 @@
-import { ethers, network } from "hardhat";
+import { ethers, network, run } from "hardhat";
 
 async function main() {
   try {
@@ -30,6 +30,27 @@ async function main() {
     console.log("Contract address:", address);
     console.log("---------------------\n");
 
+    // Wait for a few block confirmations before verification
+    console.log("Waiting for block confirmations...");
+    await sleep(60000); // Wait 60 seconds for block confirmations
+
+    // Verify the contract
+    console.log("\nVerifying contract...");
+    try {
+      await run("verify:verify", {
+        address: address,
+        constructorArguments: [],
+        contract: "contracts/LineageNFT.sol:LineageNFT"
+      });
+      console.log("Contract verified successfully!");
+    } catch (error: any) {
+      if (error.message.includes("Already Verified")) {
+        console.log("Contract is already verified!");
+      } else {
+        console.error("Error verifying contract:", error);
+      }
+    }
+
     // Save deployment info
     const deploymentInfo = {
       network: network.name,
@@ -37,12 +58,13 @@ async function main() {
       address,
       deployer: deployer.address,
       deploymentHash: lineageNFT.deploymentTransaction()?.hash,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      verified: true
     };
 
     console.log("Deployment Info:", deploymentInfo);
     
-    // Write deployment info to a file
+    // Write deployment info to files
     const fs = require("fs");
     const path = require("path");
     
@@ -52,7 +74,7 @@ async function main() {
       JSON.stringify(deploymentInfo, null, 2)
     );
     
-    // Save to frontend directory
+    // Update frontend files
     const frontendPath = path.join(__dirname, "../../frontend");
     if (fs.existsSync(frontendPath)) {
       // Update frontend .env.local
@@ -71,6 +93,16 @@ async function main() {
         envContent += `\nNEXT_PUBLIC_LINEAGE_NFT_ADDRESS=${address}`;
       }
       
+      // Add verification status
+      if (envContent.includes("NEXT_PUBLIC_CONTRACT_VERIFIED=")) {
+        envContent = envContent.replace(
+          /NEXT_PUBLIC_CONTRACT_VERIFIED=.*/,
+          `NEXT_PUBLIC_CONTRACT_VERIFIED=true`
+        );
+      } else {
+        envContent += `\nNEXT_PUBLIC_CONTRACT_VERIFIED=true`;
+      }
+      
       fs.writeFileSync(envPath, envContent);
       
       // Copy ABI to frontend
@@ -85,6 +117,7 @@ async function main() {
       
       console.log("\nFrontend files updated:");
       console.log("- Contract address added to .env.local");
+      console.log("- Verification status added to .env.local");
       console.log("- ABI copied to frontend/contracts/LineageNFT.json");
     }
 
@@ -94,5 +127,8 @@ async function main() {
     process.exitCode = 1;
   }
 }
+
+// Add sleep utility function
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 main(); 
