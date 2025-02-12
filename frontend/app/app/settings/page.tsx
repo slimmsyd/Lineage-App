@@ -95,7 +95,8 @@ import { useSession } from "next-auth/react";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { useWeb3Modal } from '@web3modal/wagmi/react'
-import { useAccount, useDisconnect } from 'wagmi'
+import { useAccount, useDisconnect, useChainId } from 'wagmi'
+import { polygonZkEvmTestnet, polygonAmoy } from "../../../lib/networks"
 
 interface TransactionDetails {
   id: string;
@@ -122,6 +123,7 @@ export default function Dashboard() {
   const { open } = useWeb3Modal()
   const { address, isConnected } = useAccount()
   const { disconnect } = useDisconnect()
+  const chainId = useChainId()
 
   const [dragActive, setDragActive] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -644,6 +646,23 @@ export default function Dashboard() {
                   <p className="text-sm text-zinc-500">
                     Manage your personal information and preferences
                   </p>
+                  {/* Add Wallet Connection Status */}
+                  {isConnected && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+                      <p className="text-sm font-medium text-green-600">
+                        Wallet Connected: {address?.slice(0, 6)}...{address?.slice(-4)}
+                      </p>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => disconnect()}
+                        className="text-red-500 hover:text-red-600 hover:bg-red-50 p-1 h-auto"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 {!isEditMode ? (
                   <div className="flex flex-col md:flex-row gap-2 md:gap-4 w-full md:w-auto">
@@ -1049,13 +1068,23 @@ export default function Dashboard() {
                   </h2>
                   <Card className="p-6 border border-[#DDDDDD] border-[0.5px] bg-white shadow-none rounded-xl space-y-4">
                     <div>
+                      <Label className="text-zinc-600">Connection Status</Label>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className={`h-2.5 w-2.5 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-gray-300'}`} />
+                        <span className={`text-sm font-medium ${isConnected ? 'text-green-600' : 'text-gray-500'}`}>
+                          {isConnected ? 'Connected' : 'Not Connected'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
                       <Label className="text-zinc-600">Connected Wallet</Label>
                       <div className="mt-1.5 flex items-center justify-between gap-4">
                         <div className="flex-1">
                           <Input
-                            value={address ? address : 'No wallet connected'}
+                            value={isConnected ? address : 'No wallet connected'}
                             disabled
-                            className="border-[#DDDDDD] bg-gray-50 text-gray-500"
+                            className="border-[#DDDDDD] bg-gray-50 text-gray-500 font-mono text-sm"
                           />
                         </div>
                         {isConnected ? (
@@ -1090,6 +1119,11 @@ export default function Dashboard() {
                           </Button>
                         )}
                       </div>
+                      {isConnected && (
+                        <p className="mt-2 text-xs text-gray-500">
+                          Connected to {chainId === polygonZkEvmTestnet.id ? 'Polygon zkEVM Testnet' : 'Polygon Amoy Testnet'}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -1099,7 +1133,7 @@ export default function Dashboard() {
                           value={userDetails?.user?.primaryWallet || 'No primary wallet set'}
                           disabled={!isEditMode}
                           onChange={(e) => handleInputChange("primaryWallet", e.target.value)}
-                          className="flex-1 border-[#DDDDDD] bg-white text-black disabled:bg-gray-50 disabled:text-gray-500"
+                          className="flex-1 border-[#DDDDDD] bg-white text-black disabled:bg-gray-50 disabled:text-gray-500 font-mono text-sm"
                         />
                         {isEditMode && isConnected && (
                           <Button

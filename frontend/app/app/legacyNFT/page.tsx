@@ -52,7 +52,7 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { ethers } from 'ethers';
 import LineageNFT from '@/contracts/LineageNFT.json';
-import { uploadFileToIPFS, uploadToIPFS } from '@/utils/ipfs';
+import { uploadFileToArweave, uploadMetadataToArweave } from '@/utils/arweave';
 import { getContract, checkNetwork, connectWallet } from '@/utils/contract';
 import { toast } from 'sonner';
 
@@ -181,21 +181,31 @@ export default function LegacyNFTPage() {
     artifactDate: Date
   ) => {
     try {
+      console.log('🚀 Starting NFT minting process...');
+      console.log('File:', { name: file.name, type: file.type, size: file.size });
+      console.log('Metadata:', { title, description, artifactDate: artifactDate.toISOString() });
+      
       setIsUploading(true);
 
       // 1. Check network and connect wallet
+      console.log('Step 1: Checking network and connecting wallet');
       const isCorrectNetwork = await checkNetwork();
       if (!isCorrectNetwork) {
-        toast.error('Please connect to Polygon zkEVM Testnet');
+        console.error('❌ Network check failed');
+        toast.error('Please connect to Polygon Amoy network');
         return;
       }
-      await connectWallet();
+      const account = await connectWallet();
+      console.log('Connected account:', account);
 
-      // 2. Upload the file to IPFS
-      toast.loading('Uploading file to IPFS...');
-      const mediaUrl = await uploadFileToIPFS(file);
+      // 2. Upload the file to Arweave
+      console.log('Step 2: Uploading file to Arweave');
+      toast.loading('Uploading file to Arweave...');
+      const mediaUrl = await uploadFileToArweave(file);
+      console.log('File uploaded to Arweave:', mediaUrl);
       
       // 3. Determine media type
+      console.log('Step 3: Determining media type');
       const mediaType = file.type.startsWith('image/') 
         ? 'image' 
         : file.type.startsWith('video/') 
@@ -203,27 +213,65 @@ export default function LegacyNFTPage() {
           : file.type.startsWith('audio/') 
             ? 'audio' 
             : 'document';
+      console.log('Media type determined:', mediaType);
 
       // 4. Create metadata
+      console.log('Step 4: Creating metadata');
       const metadata = {
         title,
         description,
         mediaUrl,
         mediaType,
-        artifactDate: artifactDate.getTime()
+        artifactDate: artifactDate.getTime(),
+        type: "LegacyNFT",
+        version: "1.0",
+        attributes: [
+          {
+            trait_type: "NFT Type",
+            value: "LegacyNFT"
+          },
+          {
+            trait_type: "Media Type",
+            value: mediaType
+          },
+          {
+            trait_type: "Creation Date",
+            value: new Date().toISOString()
+          },
+          {
+            trait_type: "Artifact Date",
+            value: artifactDate.toISOString()
+          }
+        ]
       };
+      console.log('Metadata created:', metadata);
 
-      // 5. Upload metadata to IPFS
+      // 5. Upload metadata to Arweave
+      console.log('Step 5: Uploading metadata to Arweave');
       toast.loading('Preparing metadata...');
-      const tokenURI = await uploadToIPFS(metadata);
+      const tokenURI = await uploadMetadataToArweave(metadata);
+      console.log('Metadata uploaded to Arweave:', tokenURI);
 
       // 6. Get contract with signer
+      console.log('Step 6: Getting contract with signer');
       const contract = await getContract(true);
+      console.log('Contract instance obtained');
 
       // 7. Mint NFT
+      console.log('Step 7: Minting NFT');
       toast.loading('Minting NFT...');
+      console.log('Mint parameters:', {
+        account,
+        tokenURI,
+        title: metadata.title,
+        description: metadata.description,
+        mediaUrl: metadata.mediaUrl,
+        mediaType: metadata.mediaType,
+        artifactDate: metadata.artifactDate
+      });
+      
       const tx = await contract.mintNFT(
-        await contract.signer.getAddress(), 
+        account,
         tokenURI,
         metadata.title,
         metadata.description,
@@ -231,16 +279,32 @@ export default function LegacyNFTPage() {
         metadata.mediaType,
         metadata.artifactDate
       );
+      console.log('Mint transaction submitted:', tx.hash);
 
       // 8. Wait for transaction
+      console.log('Step 8: Waiting for transaction confirmation');
       toast.loading('Confirming transaction...');
       const receipt = await tx.wait();
+      if (!receipt) {
+        throw new Error('Failed to get transaction receipt');
+      }
+      console.log('Transaction confirmed:', receipt);
       
       // 9. Get token ID from event
-      const event = receipt.events?.find((e: any) => e.event === 'NFTMinted');
-      const tokenId = event?.args?.tokenId;
+      console.log('Step 9: Extracting token ID from event');
+      const event = receipt.logs.find(
+        (log: any) => log.fragment?.name === 'NFTMinted'
+      ) as ethers.EventLog | undefined;
+      
+      if (!event || !event.args) {
+        throw new Error('Failed to get NFTMinted event');
+      }
+      
+      const tokenId = event.args[1];
+      console.log('Token ID:', tokenId?.toString());
 
       // 10. Add to local state
+      console.log('Step 10: Updating local state');
       setCapsules(prev => [...prev, {
         id: tokenId.toString(),
         title,
@@ -252,9 +316,10 @@ export default function LegacyNFTPage() {
       }]);
 
       setIsUploading(false);
+      console.log('✅ NFT minting process completed successfully!');
       toast.success('NFT minted successfully!');
       
-      // Optional: Clear form
+      // Clear form
       setTitle('');
       setDescription('');
       setSelectedFile(null);
@@ -262,7 +327,13 @@ export default function LegacyNFTPage() {
       setArtifactDate(null);
 
     } catch (error: any) {
-      console.error('Error minting NFT:', error);
+      console.error('❌ Error in minting process:', error);
+      console.error('Error details:', {
+        message: error.message,
+        code: error.code,
+        data: error.data,
+        stack: error.stack
+      });
       setIsUploading(false);
       toast.error(error.message || 'Failed to mint NFT');
     }

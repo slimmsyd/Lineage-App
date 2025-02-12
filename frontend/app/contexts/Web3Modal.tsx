@@ -11,31 +11,12 @@ import {
   PhantomWalletAdapter,
   SolflareWalletAdapter,
 } from '@solana/wallet-adapter-wallets';
-import { polygonZkEvmTestnet, Chain } from 'viem/chains';
+import { polygonZkEvmTestnet } from '@/lib/networks';
 
 require('@solana/wallet-adapter-react-ui/styles.css');
 
 // Setup queryClient
 const queryClient = new QueryClient();
-
-// Define Polygon Amoy testnet
-const polygonAmoy: Chain = {
-  id: 80_001,
-  name: 'Polygon Amoy',
-  nativeCurrency: {
-    decimals: 18,
-    name: 'MATIC',
-    symbol: 'MATIC',
-  },
-  rpcUrls: {
-    default: { http: ['https://rpc-amoy.polygon.technology'] },
-    public: { http: ['https://rpc-amoy.polygon.technology'] },
-  },
-  blockExplorers: {
-    default: { name: 'PolygonScan', url: 'https://www.oklink.com/amoy' },
-  },
-  testnet: true,
-};
 
 if (!projectId) throw new Error("Project ID is not defined");
 
@@ -46,6 +27,9 @@ const metadata = {
   url: 'https://www.kinnected.life', 
   icons: ['https://www.kinnected.life/icon.png']
 };
+
+// Import the network configurations from our networks.ts file
+import { polygonAmoy } from '@/lib/networks';
 
 // Create wagmi config with both testnets
 const wagmiConfig = defaultWagmiConfig({

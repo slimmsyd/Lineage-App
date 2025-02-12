@@ -1,83 +1,125 @@
 import { ethers } from 'ethers';
 import LineageNFT from '@/contracts/LineageNFT.json';
 
-export const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_LINEAGE_NFT_ADDRESS;
+const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_LINEAGE_NFT_ADDRESS || '0x306121D36cCFcDE9BecBc9C20323Ec793324ca0b';
+const AMOY_CHAIN_ID = 80002;
+const AMOY_RPC_URL = `https://polygon-amoy.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_IPFS_PROJECT_ID}`;
 
-export async function getContract(withSigner = false) {
-  if (!window.ethereum) {
-    throw new Error('Please install MetaMask to interact with this feature');
-  }
+type LineageNFTContract = ethers.Contract & {
+  mintNFT: (
+    recipient: string,
+    uri: string,
+    title: string,
+    description: string,
+    mediaUrl: string,
+    mediaType: string,
+    artifactDate: number
+  ) => Promise<ethers.ContractTransactionResponse>
+};
 
-  const provider = new ethers.BrowserProvider(window.ethereum);
-  
-  if (withSigner) {
-    const signer = await provider.getSigner();
-    return new ethers.Contract(CONTRACT_ADDRESS!, LineageNFT.abi, signer);
-  }
-
-  return new ethers.Contract(CONTRACT_ADDRESS!, LineageNFT.abi, provider);
-}
-
-export async function connectWallet() {
-  if (!window.ethereum) {
-    throw new Error('Please install MetaMask to interact with this feature');
-  }
-
-  const provider = new ethers.BrowserProvider(window.ethereum);
-  await provider.send('eth_requestAccounts', []);
-  const signer = await provider.getSigner();
-  return signer.address;
-}
-
-export async function checkNetwork() {
-  if (!window.ethereum) return false;
-
-  try {
-    const chainId = await window.ethereum.request({ method: 'eth_chainId' });
-    // Polygon zkEVM Testnet
-    if (chainId !== '0x98c') {
-      const switched = await switchToZkEVMTestnet();
-      return switched;
-    }
-    return true;
-  } catch (error) {
-    console.error('Error checking network:', error);
+export const checkNetwork = async () => {
+  console.log('🔍 Checking network configuration...');
+  if (typeof window === 'undefined' || !window.ethereum) {
+    console.error('❌ No ethereum object found');
     return false;
   }
-}
-
-export async function switchToZkEVMTestnet() {
+  
   try {
-    await window.ethereum.request({
-      method: 'wallet_switchEthereumChain',
-      params: [{ chainId: '0x98c' }], // 2442 in hex
-    });
-    return true;
-  } catch (switchError: any) {
-    // This error code indicates that the chain has not been added to MetaMask
-    if (switchError.code === 4902) {
+    const chainId = await window.ethereum.request({ method: 'eth_chainId' });
+    console.log('Current Chain ID:', parseInt(chainId), 'Expected:', AMOY_CHAIN_ID);
+    
+    if (parseInt(chainId) !== AMOY_CHAIN_ID) {
+      console.log('⚠️ Wrong network detected. Attempting to switch...');
       try {
         await window.ethereum.request({
-          method: 'wallet_addEthereumChain',
-          params: [{
-            chainId: '0x98c',
-            chainName: 'Polygon zkEVM Testnet',
-            nativeCurrency: {
-              name: 'ETH',
-              symbol: 'ETH',
-              decimals: 18
-            },
-            rpcUrls: ['https://rpc.cardona.zkevm-rpc.com'],
-            blockExplorerUrls: ['https://testnet-zkevm.polygonscan.com']
-          }]
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: `0x${AMOY_CHAIN_ID.toString(16)}` }],
         });
+        console.log('✅ Successfully switched to AMOY network');
         return true;
-      } catch (addError) {
-        console.error('Error adding network:', addError);
+      } catch (error: any) {
+        if (error.code === 4902) {
+          try {
+            await window.ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [
+                {
+                  chainId: `0x${AMOY_CHAIN_ID.toString(16)}`,
+                  chainName: 'Polygon Amoy',
+                  nativeCurrency: {
+                    name: 'MATIC',
+                    symbol: 'MATIC',
+                    decimals: 18,
+                  },
+                  rpcUrls: [AMOY_RPC_URL],
+                  blockExplorerUrls: ['https://www.oklink.com/amoy'],
+                },
+              ],
+            });
+            return true;
+          } catch (addError: any) {
+            console.error('❌ Failed to add network:', addError.message);
+            return false;
+          }
+        }
+        console.error('❌ Failed to switch network:', error.message);
         return false;
       }
     }
-    console.error('Error switching network:', switchError);
+    console.log('✅ Already on correct network');
+    return true;
+  } catch (error: any) {
+    console.error('❌ Error checking network:', error.message);
     return false;
   }
-} 
+};
+
+export const connectWallet = async () => {
+  console.log('🔑 Attempting to connect wallet...');
+  if (typeof window === 'undefined' || !window.ethereum) {
+    console.error('❌ No ethereum object found');
+    throw new Error('Please install MetaMask or another web3 wallet');
+  }
+
+  try {
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    console.log('✅ Wallet connected:', accounts[0]);
+    return accounts[0];
+  } catch (error: any) {
+    console.error('❌ Error connecting wallet:', error.message);
+    throw error;
+  }
+};
+
+export const getContract = async (withSigner = false): Promise<LineageNFTContract> => {
+  console.log('📄 Getting contract instance...');
+  console.log('Contract address:', CONTRACT_ADDRESS);
+  
+  if (typeof window === 'undefined' || !window.ethereum) {
+    console.error('❌ No ethereum object found');
+    throw new Error('Please install MetaMask or another web3 wallet');
+  }
+
+  try {
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    console.log('✅ Provider initialized');
+    
+    const contract = new ethers.Contract(
+      CONTRACT_ADDRESS, 
+      LineageNFT.abi, 
+      provider
+    ) as unknown as LineageNFTContract;
+    
+    if (withSigner) {
+      console.log('🔏 Getting signer...');
+      const signer = await provider.getSigner();
+      console.log('✅ Signer obtained:', await signer.getAddress());
+      return contract.connect(signer) as unknown as LineageNFTContract;
+    }
+
+    return contract;
+  } catch (error: any) {
+    console.error('❌ Error getting contract:', error.message);
+    throw error;
+  }
+}; 
