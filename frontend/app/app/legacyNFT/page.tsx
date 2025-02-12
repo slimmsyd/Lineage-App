@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -47,6 +47,9 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import NFTCapsuleImage from "@/public/dashboard/NFTCapsule.png";
+import { fetchUserDetails } from "@/lib/user";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 interface NFTCapsule {
   id: string;
@@ -56,6 +59,14 @@ interface NFTCapsule {
   type: "image" | "video" | "audio" | "document";
   status: "draft" | "minting" | "minted";
   date: string;
+}
+
+interface UserState {
+  name: string;
+  avatar: string;
+  rewardPoints: number;
+  role: string;
+  familyRole: string;
 }
 
 export default function LegacyNFTPage() {
@@ -76,6 +87,35 @@ export default function LegacyNFTPage() {
     },
     // Add more sample capsules as needed
   ]);
+  const [userDetails, setUserDetails] = useState<UserState>({
+    name: "User",
+    avatar: "/dashboard/avatar.jpeg",
+    rewardPoints: 10,
+    role: "member",
+    familyRole: "Member"
+  });
+  const [artifactDate, setArtifactDate] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const loadUserDetails = async () => {
+      try {
+        const details = await fetchUserDetails();
+        console.log("User details in the Legacy NFT page:", details);
+
+        setUserDetails({
+          name: details.name || "User",
+          avatar: details.profileImage || details.avatar || "/dashboard/avatar.jpeg",
+          rewardPoints: details.rewardPoints || 0,
+          role: details.role || "member",
+          familyRole: details.familyRole || "Member"
+        });
+      } catch (error) {
+        console.error('Error loading user details:', error);
+      }
+    };
+
+    loadUserDetails();
+  }, []);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -132,9 +172,9 @@ export default function LegacyNFTPage() {
       <DashboardSidebar
         activePage="legacyNFT"
         onNavigate={handleNavigation}
-        userName="User"
-        userAvatar="/dashboard/avatar.jpeg"
-        rewardPoints={10}
+        userName={userDetails.name}
+        userAvatar={userDetails.avatar}
+        rewardPoints={userDetails.rewardPoints}
       />
 
       <ResizablePanelGroup direction="horizontal">
@@ -312,6 +352,67 @@ export default function LegacyNFTPage() {
                                 placeholder="Share the story behind this memory..."
                               />
                             </div>
+
+                            {/* Date Fields */}
+                            <div className="space-y-4 pt-4 border-t border-gray-100">
+                              {/* Current Timestamp Display */}
+                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <Calendar className="w-4 h-4 text-indigo-500" />
+                                <span>Current Date: {new Date().toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'long',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit'
+                                })}</span>
+                              </div>
+
+                              {/* Optional Artifact Creation Date */}
+                              <div>
+                                <Label 
+                                  htmlFor="artifactDate" 
+                                  className="text-sm font-medium text-gray-900 flex items-center gap-2"
+                                >
+                                  Original artifact date
+                                  <span className="text-xs text-gray-500">(optional)</span>
+                                </Label>
+                                <div className="mt-1.5 relative">
+                                  <div className="relative">
+                                    <DatePicker
+                                      selected={artifactDate}
+                                      onChange={(date: Date | null) => setArtifactDate(date)}
+                                      showTimeSelect
+                                      timeFormat="HH:mm"
+                                      timeIntervals={15}
+                                      dateFormat="MMMM d, yyyy h:mm aa"
+                                      placeholderText="Select date and time"
+                                      className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500"
+                                      calendarClassName="bg-white shadow-xl border border-gray-100 rounded-lg"
+                                      customInput={
+                                        <div className="relative flex items-center">
+                                          <Input
+                                            value={artifactDate ? artifactDate.toLocaleDateString('en-US', {
+                                              year: 'numeric',
+                                              month: 'long',
+                                              day: 'numeric',
+                                              hour: '2-digit',
+                                              minute: '2-digit'
+                                            }) : ''}
+                                            placeholder="Select date and time"
+                                            className="w-full pr-10 border-gray-200 bg-gray-50 text-gray-900 focus:border-indigo-500 focus:ring-indigo-500"
+                                            readOnly
+                                          />
+                                          <Calendar className="absolute right-3 w-4 h-4 text-gray-500" />
+                                        </div>
+                                      }
+                                    />
+                                  </div>
+                                </div>
+                                <p className="mt-1 text-xs text-gray-500">
+                                  Specify when this memory or artifact was originally created
+                                </p>
+                              </div>
+                            </div>
                           </div>
 
                           {/* Action Buttons */}
@@ -442,11 +543,18 @@ export default function LegacyNFTPage() {
 
         <ResizableHandle withHandle />
 
-        <ResizablePanel defaultSize={25} minSize={20}>
+        <ResizablePanel
+     defaultSize={0} 
+     minSize={0} 
+     maxSize={0}
+     className="md:min-w-[25%] md:max-w-[30%]"        
+        
+        
+        >
           <RightDashboard
-            userName="User"
-            userAvatar="/dashboard/avatar.jpeg"
-            userRole="Member"
+            userName={userDetails.name}
+            userAvatar={userDetails.avatar}
+            userRole={userDetails.familyRole}
             familyMemberCount={0}
             onInvite={() => {}}
             onSendMessage={() => {}}
