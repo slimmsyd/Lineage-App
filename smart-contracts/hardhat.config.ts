@@ -15,28 +15,14 @@ const config: HardhatUserConfig = {
     }
   },
   networks: {
-    // Latest Polygon zkEVM Testnet
     polygonZkEvmTestnet: {
-      url: process.env.ZKEVM_TESTNET_URL || "https://rpc.public.zkevm-test.net",
+      url: process.env.ZKEVM_TESTNET_URL || "https://rpc.cardona.zkevm-rpc.com",
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      chainId: 1442,
-    },
-    // Polygon Amoy Testnet
-    polygonAmoy: {
-      url: process.env.AMOY_TESTNET_URL || "https://rpc.public.zkevm-test.net",
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      chainId: 80002,
-    },
-    // Legacy Mumbai (kept for backward compatibility)
-    mumbai: {
-      url: process.env.MUMBAI_RPC_URL || "",
-      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
-      chainId: 80001,
+      chainId: 2442,
     }
   },
   etherscan: {
     apiKey: {
-      polygonMumbai: process.env.POLYGONSCAN_API_KEY || "",
       polygonZkEvmTestnet: process.env.ZKEVM_POLYGONSCAN_API_KEY || ""
     }
   }
