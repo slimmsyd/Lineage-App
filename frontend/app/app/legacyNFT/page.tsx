@@ -78,6 +78,17 @@ interface UserState {
   rewardPoints: number;
   role: string;
   familyRole: string;
+  email?: string;
+  workspaces?: Array<{
+    workspaceId: string;
+    role: string;
+    relationshipToInviter: string | null;
+    joinedAt: string;
+    entityId: string;
+    entityName: string;
+    metadataTxId: string;
+    type: string;
+  }>;
 }
 
 export default function LegacyNFTPage() {
@@ -95,7 +106,9 @@ export default function LegacyNFTPage() {
     avatar: "/dashboard/avatar.jpeg",
     rewardPoints: 10,
     role: "member",
-    familyRole: "Member"
+    familyRole: "Member",
+    email: "",
+    workspaces: []
   });
   const [artifactDate, setArtifactDate] = useState<Date | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
@@ -112,8 +125,18 @@ export default function LegacyNFTPage() {
           avatar: details.profileImage || details.avatar || "/dashboard/avatar.jpeg",
           rewardPoints: details.rewardPoints || 0,
           role: details.role || "member",
-          familyRole: details.familyRole || "Member"
+          familyRole: details.familyRole || "Member",
+          email: details.email,
+          workspaces: details.workspaces || []
         });
+
+
+        // Log workspace information
+        if (details.workspaces && details.workspaces.length > 0) {
+          console.log("User's workspaces:", details.workspaces);
+          const primaryWorkspace = details.workspaces[0]; // Assuming first workspace is primary
+          console.log("Primary workspace:", primaryWorkspace);
+        }
       } catch (error) {
         console.error('Error loading user details:', error);
       }
@@ -321,6 +344,18 @@ export default function LegacyNFTPage() {
         type: "LegacyNFT",
         version: "1.0",
         storage,
+        creator: {
+          email: userDetails.email,
+          name: userDetails.name,
+          familyRole: userDetails.familyRole,
+          workspace: userDetails.workspaces?.[0] ? {
+            id: userDetails.workspaces[0].workspaceId,
+            entityId: userDetails.workspaces[0].entityId,
+            entityName: userDetails.workspaces[0].entityName,
+            role: userDetails.workspaces[0].role,
+            type: userDetails.workspaces[0].type
+          } : null
+        },
         attributes: [
           {
             trait_type: "NFT Type",
@@ -341,6 +376,22 @@ export default function LegacyNFTPage() {
           {
             trait_type: "Artifact Date",
             value: artifactDate.toISOString()
+          },
+          {
+            trait_type: "Creator Role",
+            value: userDetails.familyRole || "Member"
+          },
+          {
+            trait_type: "Creator Email",
+            value: userDetails.email || "Unknown"
+          },
+          {
+            trait_type: "Workspace",
+            value: userDetails.workspaces?.[0]?.entityName || "None"
+          },
+          {
+            trait_type: "Workspace Entity ID",
+            value: userDetails.workspaces?.[0]?.entityId || "None"
           }
         ]
       };

@@ -7,6 +7,16 @@ interface UserDetails {
   rewardPoints: number;
   role: string;
   familyRole: string;
+  workspaces?: Array<{
+    workspaceId: string;
+    role: string;
+    relationshipToInviter: string | null;
+    joinedAt: string;
+    entityId: string;
+    entityName: string;
+    metadataTxId: string;
+    type: string;
+  }>;
   workspaceId?: string;
   bio?: string;
   phoneNumber?: string;
@@ -30,12 +40,15 @@ export async function fetchUserDetails(): Promise<UserDetails> {
     }
 
     const data = await response.json();
+    console.log("User details in the user.ts file:", data);
     return {
       ...data,
       createdAt: new Date(data.createdAt),
       updatedAt: new Date(data.updatedAt),
       familyRole: data.familyRole || 'Member',
-      role: data.role || 'member'
+      role: data.role || 'member',
+      email: data.email || '',
+      workspaces: data.workspaces || []
     };
   } catch (error) {
     console.error('Error fetching user details:', error);

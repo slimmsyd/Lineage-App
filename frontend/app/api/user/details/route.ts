@@ -28,12 +28,13 @@ export async function GET() {
           profileImage: 1,
           rewardPoints: 1,
           role: 1,
-          workspaceId: 1,
+          workspaces: 1,
           bio: 1,
           phoneNumber: 1,
           address: 1,
           createdAt: 1,
-          updatedAt: 1
+          updatedAt: 1,
+          familyRole: 1
         }
       }
     );
@@ -53,7 +54,8 @@ export async function GET() {
       avatar: user.profileImage || session.user.image || '/dashboard/avatar.jpeg',
       rewardPoints: user.rewardPoints || 0,
       role: user.role || 'member',
-      workspaceId: user.workspaceId || null,
+      familyRole: user.familyRole || 'Member',
+      workspaces: user.workspaces || [],
       bio: user.bio || '',
       phoneNumber: user.phoneNumber || '',
       address: user.address || '',
