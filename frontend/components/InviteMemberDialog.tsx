@@ -14,7 +14,10 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, X, Loader2, Mail, Users, Heart } from "lucide-react";
+import { motion } from "framer-motion";
+import Image from "next/image";
+import InviteFamilyImage from "@/public/dashboard/JoinForAncestors.png"; // You'll need to add this asset
 
 interface InviteMemberDialogProps {
   workspaceId: string;
@@ -88,65 +91,143 @@ export function InviteMemberDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10 backdrop-blur-sm">
-        {!showSuccess ? (
-          <>
-            <DialogHeader>
-              <DialogTitle className="text-white">Invite Family Member</DialogTitle>
-              <DialogDescription className="text-zinc-400">
-                Send an invitation to join your family workspace. They'll receive an email with instructions to join.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Input
-                  type="email"
-                  placeholder="Enter email address"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="bg-black/20 border-purple-400/20 text-white placeholder:text-zinc-500"
-                />
-              </div>
+      <DialogContent className="sm:max-w-[900px] p-0 bg-gradient-to-b from-white to-gray-50 border-0 overflow-hidden">
+        {/* Top Decorative Banner */}
+        <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full" />
+        
+        {/* Close Button */}
+        <button
+          onClick={handleClose}
+          className="absolute right-4 top-4 p-2 rounded-full hover:bg-gray-100 transition-colors z-50"
+        >
+          <X className="h-4 w-4 text-gray-500" />
+        </button>
 
-              <div className="grid gap-2">
-                <Textarea
-                  placeholder="Add a personal message (optional)"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className="bg-black/20 border-purple-400/20 text-white placeholder:text-zinc-500 min-h-[100px]"
-                />
-
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                onClick={handleInvite}
-                disabled={!email.trim() || isLoading}
-                className={`w-full ${
-                  email.trim() && !isLoading
-                    ? 'bg-[#3B35C3] hover:bg-[#3B35C3]/90'
-                    : 'bg-gray-300 cursor-not-allowed'
-                } text-white transition-colors duration-200`}
-              >
-                {isLoading ? 'Sending...' : 'Send Invitation'}
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
-          <div className="py-6 text-center">
-            <CheckCircle2 className="w-12 h-12 mx-auto mb-4 text-green-500" />
-            <DialogTitle className="text-white mb-2">Invitation Sent!</DialogTitle>
-            <DialogDescription className="text-zinc-400 mb-6">
-              We've sent an invitation email to {email}
-            </DialogDescription>
-            <Button
-              onClick={handleClose}
-              className="bg-[#3B35C3] hover:bg-[#3B35C3]/90 text-white"
-            >
-              Done
-            </Button>
+        <div className="flex">
+          {/* Left Column - Image */}
+          <div className="w-[400px] relative hidden md:block">
+            <Image
+              src={InviteFamilyImage}
+              alt="Invite Family"
+              fill
+              className="relative z-10 object-cover"
+              priority
+            />
           </div>
-        )}
+
+          {/* Right Column - Content */}
+          <div className="flex-1 p-6">
+            {!showSuccess ? (
+              <>
+                <DialogHeader className="space-y-4">
+                  <div className="space-y-2">
+                    <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
+                      Invite Family Member
+                    </DialogTitle>
+                    <DialogDescription className="text-gray-600 text-base">
+                      Grow your family tree by inviting members to join your digital legacy space.
+                    </DialogDescription>
+                  </div>
+                </DialogHeader>
+
+                <div className="mt-6 space-y-6">
+                  {/* Input Card */}
+                  <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 space-y-4">
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-900">
+                          Email Address
+                        </label>
+                        <Input
+                          type="email"
+                          placeholder="family.member@example.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 h-12"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-900">
+                          Personal Message
+                        </label>
+                        <Textarea
+                          placeholder="Add a warm welcome message..."
+                          value={message}
+                          onChange={(e) => setMessage(e.target.value)}
+                          className="border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 min-h-[100px]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Info Card */}
+                  <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
+                    <h4 className="text-sm font-semibold text-indigo-900 mb-3">
+                      What they'll get:
+                    </h4>
+                    <ul className="space-y-3">
+                      {[
+                        'Access to family tree visualization',
+                        'Ability to add relationships',
+                        'Share family memories',
+                      ].map((feature, index) => (
+                        <li key={index} className="flex items-center gap-3 text-sm text-indigo-700">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100">
+                            <div className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                          </div>
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Action Button */}
+                <DialogFooter className="mt-6">
+                  <Button
+                    onClick={handleInvite}
+                    disabled={!email.trim() || isLoading}
+                    className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 py-6 rounded-xl font-medium text-lg shadow-lg shadow-indigo-200 transition-all hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isLoading ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Sending Invitation...
+                      </span>
+                    ) : (
+                      'Send Invitation'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </>
+            ) : (
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="py-6 text-center space-y-6"
+              >
+                <div className="w-16 h-16 mx-auto bg-green-100 rounded-full flex items-center justify-center">
+                  <CheckCircle2 className="w-8 h-8 text-green-500" />
+                </div>
+                <div className="space-y-2">
+                  <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
+                    Invitation Sent!
+                  </DialogTitle>
+                  <DialogDescription className="text-gray-600 text-base">
+                    We've sent an invitation email to <span className="font-medium text-gray-900">{email}</span>
+                  </DialogDescription>
+                </div>
+                <Button
+                  onClick={handleClose}
+                  className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 py-6 rounded-xl font-medium text-lg shadow-lg shadow-indigo-200 transition-all hover:shadow-xl"
+                >
+                  Done
+                </Button>
+              </motion.div>
+            )}
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );
