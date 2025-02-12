@@ -30,15 +30,15 @@ const workspaceSchema = new mongoose.Schema({
   },
   entityId: {
     type: String,
-    required: true
+    required: false
   },
   entityName: {
     type: String,
-    required: true
+    required: false
   },
   metadataTxId: {
     type: String,
-    required: true
+    required: false
   },
   type: {
     type: String,
