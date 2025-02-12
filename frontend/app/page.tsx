@@ -703,7 +703,7 @@ export default function Home() {
                 className="w-full h-full object-cover rounded-lg"
                 style={{
                   boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)",
-                  maxHeight: "500px",
+                  maxHeight: "700px",
                 }}
                 onError={(e) => {
                   console.error("Video failed to load:", e);
@@ -713,7 +713,7 @@ export default function Home() {
                   if (fallback) fallback.style.display = 'flex';
                 }}
               >
-                <source src="https://teal-artistic-bonobo-612.mypinata.cloud/files/bafybeida4so6z2ubgittevewjq7jo4wtfzfhcmhcumnp5ryxcgqrbraj4y?X-Algorithm=PINATA1&X-Date=1737075360&X-Expires=30&X-Method=GET&X-Signature=d59989d9b145d460a617e7c963b369bbdda11473fef3a4c9c81147715fd8ef79" type="video/mp4" />
+                <source src="https://teal-artistic-bonobo-612.mypinata.cloud/ipfs/bafybeifhghpgxqg3xozitdsseaewvrvwqbcrv7jqvvop7ttdqumh664fea" type="video/mp4" />
                 Your browser does not support the video tag.
               </video>
               {/* Fallback content */}
