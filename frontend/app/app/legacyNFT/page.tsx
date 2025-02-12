@@ -82,18 +82,8 @@ export default function LegacyNFTPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [capsules, setCapsules] = useState<NFTCapsule[]>([
-    {
-      id: "1",
-      title: "First Family Photo",
-      description: "Our first family photo after moving to the new house",
-      mediaUrl: "/placeholder-image.jpg",
-      type: "image",
-      status: "minted",
-      date: "2024-03-15",
-    },
-    // Add more sample capsules as needed
-  ]);
+  const [capsules, setCapsules] = useState<NFTCapsule[]>([]);
+ 
   const [userDetails, setUserDetails] = useState<UserState>({
     name: "User",
     avatar: "/dashboard/avatar.jpeg",
@@ -201,8 +191,8 @@ export default function LegacyNFTPage() {
       // 2. Upload the file to Arweave
       console.log('Step 2: Uploading file to Arweave');
       toast.loading('Uploading file to Arweave...');
-      const mediaUrl = await uploadFileToArweave(file);
-      console.log('File uploaded to Arweave:', mediaUrl);
+      const { arweaveUrl, arweaveId, storage } = await uploadFileToArweave(file);
+      console.log('File uploaded:', { arweaveUrl, arweaveId, storage });
       
       // 3. Determine media type
       console.log('Step 3: Determining media type');
@@ -220,11 +210,12 @@ export default function LegacyNFTPage() {
       const metadata = {
         title,
         description,
-        mediaUrl,
+        mediaUrl: arweaveUrl,
         mediaType,
         artifactDate: artifactDate.getTime(),
         type: "LegacyNFT",
         version: "1.0",
+        storage,
         attributes: [
           {
             trait_type: "NFT Type",
@@ -233,6 +224,10 @@ export default function LegacyNFTPage() {
           {
             trait_type: "Media Type",
             value: mediaType
+          },
+          {
+            trait_type: "Storage",
+            value: storage
           },
           {
             trait_type: "Creation Date",
@@ -249,8 +244,8 @@ export default function LegacyNFTPage() {
       // 5. Upload metadata to Arweave
       console.log('Step 5: Uploading metadata to Arweave');
       toast.loading('Preparing metadata...');
-      const tokenURI = await uploadMetadataToArweave(metadata);
-      console.log('Metadata uploaded to Arweave:', tokenURI);
+      const { arweaveUrl: tokenURI, arweaveId: metadataId } = await uploadMetadataToArweave(metadata);
+      console.log('Metadata uploaded to Arweave:', { tokenURI, metadataId });
 
       // 6. Get contract with signer
       console.log('Step 6: Getting contract with signer');
@@ -275,7 +270,7 @@ export default function LegacyNFTPage() {
         tokenURI,
         metadata.title,
         metadata.description,
-        metadata.mediaUrl,
+        arweaveUrl,
         metadata.mediaType,
         metadata.artifactDate
       );
@@ -303,13 +298,41 @@ export default function LegacyNFTPage() {
       const tokenId = event.args[1];
       console.log('Token ID:', tokenId?.toString());
 
-      // 10. Add to local state
-      console.log('Step 10: Updating local state');
+      // 10. Save NFT metadata to MongoDB
+      console.log('Step 10: Saving NFT metadata to MongoDB');
+      const response = await fetch(`/api/nft/${account}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title,
+          description,
+          mediaUrl: arweaveUrl,
+          mediaType,
+          tokenId: tokenId.toString(),
+          tokenURI,
+          transactionHash: tx.hash,
+          arweaveId,
+          artifactDate: artifactDate.toISOString()
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(`Failed to save NFT metadata: ${error.message}`);
+      }
+
+      const { nftId } = await response.json();
+      console.log('NFT metadata saved:', nftId);
+
+      // 11. Add to local state
+      console.log('Step 11: Updating local state');
       setCapsules(prev => [...prev, {
         id: tokenId.toString(),
         title,
         description,
-        mediaUrl,
+        mediaUrl: arweaveUrl,
         type: mediaType,
         status: 'minted',
         date: new Date().toISOString()

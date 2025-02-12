@@ -1,6 +1,6 @@
 import Arweave from 'arweave';
 
-// Initialize Arweave
+// Initialize Arweave (for querying only)
 const arweave = new Arweave({
   host: process.env.NEXT_PUBLIC_ARWEAVE_HOST || 'arweave.net',
   port: Number(process.env.NEXT_PUBLIC_ARWEAVE_PORT) || 443,
@@ -60,8 +60,8 @@ export async function createArDrive(driveName: string): Promise<ArDriveResponse>
   }
 }
 
-// Function to upload file to Arweave
-export async function uploadFileToArweave(file: File): Promise<string> {
+// Function to upload file to Arweave via API
+export async function uploadFileToArweave(file: File): Promise<{ arweaveUrl: string; arweaveId: string; storage: 'arweave' | 'pinata' }> {
   try {
     console.log('📤 Uploading file to Arweave:', {
       name: file.name,
@@ -69,55 +69,90 @@ export async function uploadFileToArweave(file: File): Promise<string> {
       size: file.size
     });
 
-    // Convert file to buffer
-    const buffer = await file.arrayBuffer();
-    const transaction = await arweave.createTransaction({ data: buffer });
-    
-    // Add file metadata tags
-    transaction.addTag('Content-Type', file.type);
-    transaction.addTag('App-Name', 'Lineage-NFT');
-    transaction.addTag('Type', 'NFT-Media');
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', 'media');
 
-    // Sign and post the transaction
-    await arweave.transactions.sign(transaction);
-    const response = await arweave.transactions.post(transaction);
-
-    if (response.status !== 200 && response.status !== 202) {
-      throw new Error(`Failed to upload to Arweave: ${response.statusText}`);
+    // Get user info from session if available
+    let userInfo = {};
+    try {
+      const session = await fetch('/api/auth/session').then(res => res.json());
+      if (session?.user) {
+        userInfo = {
+          userId: session.user.id,
+          userEmail: session.user.email,
+          userName: session.user.name
+        };
+      }
+    } catch (error) {
+      console.warn('Could not fetch user session:', error);
     }
 
-    const arweaveUrl = `https://arweave.net/${transaction.id}`;
-    console.log('✅ File uploaded to Arweave:', arweaveUrl);
-    return arweaveUrl;
+    // Add user info to formData if available
+    Object.entries(userInfo).forEach(([key, value]) => {
+      if (value) formData.append(key, value as string);
+    });
+
+    const response = await fetch('/api/arweave/upload', {
+      method: 'POST',
+      body: formData
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to upload to Arweave');
+    }
+
+    const data = await response.json();
+    console.log('✅ File uploaded:', data);
+    return {
+      arweaveUrl: data.arweaveUrl,
+      arweaveId: data.arweaveId,
+      storage: data.storage
+    };
   } catch (error: any) {
     console.error('❌ Error uploading to Arweave:', error);
     throw new Error(`Failed to upload to Arweave: ${error.message}`);
   }
 }
 
-// Function to upload metadata to Arweave
-export async function uploadMetadataToArweave(metadata: any): Promise<string> {
+// Function to upload metadata to Arweave via API
+export async function uploadMetadataToArweave(metadata: any): Promise<{ arweaveUrl: string; arweaveId: string }> {
   try {
     console.log('📤 Uploading metadata to Arweave');
     
-    const transaction = await arweave.createTransaction({
-      data: JSON.stringify(metadata)
-    });
+    const formData = new FormData();
+    formData.append('metadata', JSON.stringify(metadata));
+    formData.append('type', 'metadata');
 
-    transaction.addTag('Content-Type', 'application/json');
-    transaction.addTag('App-Name', 'Lineage-NFT');
-    transaction.addTag('Type', 'NFT-Metadata');
-
-    await arweave.transactions.sign(transaction);
-    const response = await arweave.transactions.post(transaction);
-
-    if (response.status !== 200 && response.status !== 202) {
-      throw new Error(`Failed to upload metadata: ${response.statusText}`);
+    // Get user info from session if available
+    try {
+      const session = await fetch('/api/auth/session').then(res => res.json());
+      if (session?.user) {
+        formData.append('userId', session.user.id);
+        formData.append('userEmail', session.user.email);
+        formData.append('userName', session.user.name);
+      }
+    } catch (error) {
+      console.warn('Could not fetch user session:', error);
     }
 
-    const arweaveUrl = `https://arweave.net/${transaction.id}`;
-    console.log('✅ Metadata uploaded to Arweave:', arweaveUrl);
-    return arweaveUrl;
+    const response = await fetch('/api/arweave/upload', {
+      method: 'POST',
+      body: formData
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to upload metadata to Arweave');
+    }
+
+    const data = await response.json();
+    console.log('✅ Metadata uploaded to Arweave:', data);
+    return {
+      arweaveUrl: data.arweaveUrl,
+      arweaveId: data.arweaveId
+    };
   } catch (error: any) {
     console.error('❌ Error uploading metadata:', error);
     throw new Error(`Failed to upload metadata: ${error.message}`);
