@@ -597,11 +597,11 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                   >
                     {workspaces.map((workspace) => (
                       <DropdownMenuItem
-                        key={workspace.workspaceId?._id || null}
+                        key={workspace.workspaceId?._id || 'default'}
                         onClick={() => handleWorkspaceSwitch(workspace)}
                         className={`
                           text-sm py-2 px-3 cursor-pointer
-                          ${selectedWorkspace && selectedWorkspace.workspaceId._id === workspace.workspaceId._id
+                          ${selectedWorkspace?.workspaceId?._id === workspace.workspaceId?._id
                             ? 'bg-indigo-500/20 text-white'
                             : 'text-zinc-300 hover:bg-indigo-500/10 hover:text-white'
                           }
@@ -610,9 +610,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                         <div className="flex items-center justify-between w-full">
                           <div className="flex items-center gap-2">
                             <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                            <span>{workspace.workspaceId?.name || null}</span>
+                            <span>{workspace.workspaceId?.name || 'Unnamed Workspace'}</span>
                           </div>
-                          {selectedWorkspace && workspace.workspaceId && workspace.workspaceId._id === selectedWorkspace.workspaceId._id ? (
+                          {selectedWorkspace?.workspaceId?._id === workspace.workspaceId?._id ? (
                             <span className="text-[10px] px-1.5 py-0.5 bg-indigo-500/20 rounded-full">
                               Active
                             </span>
