@@ -37,6 +37,7 @@ import FooterWrapper from "@/components/footer-wrapper";
 import SalesVideo from "@/components/salesVideo";
 import FAQ from "@/components/faq";
 import ChatPopup from "@/components/chat-popup";
+import { useSession } from "next-auth/react";
 
 export default function Home() {
 
@@ -62,6 +63,9 @@ export default function Home() {
     name: ""
   });
   const [activeSlide, setActiveSlide] = useState(0);
+
+  // Add session check
+  const { data: session } = useSession();
 
   const slides = [
     {
@@ -267,23 +271,65 @@ export default function Home() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 mt-6 w-full">
-                <Link href="/signup">
-                  <button
-                    className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
-                    style={{
-                      background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
-                      boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                    }}
-                  >
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                    <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                      Sign up
-                    </span>
-                    <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
-                  </button>
-                </Link>
+                {session ? (
+                  <>
+                    <Link href="/app/dashboard">
+                      <button
+                        className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
+                        style={{
+                          background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                          boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                          border: '1px solid rgba(255, 255, 255, 0.08)',
+                        }}
+                      >
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                        <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                          Go to App
+                        </span>
+                        <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
+                      </button>
+                    </Link>
+                    <button
+                      onClick={() => {
+                        // You can customize this to use your preferred sharing method
+                        navigator.share({
+                          title: 'Kinnected Life',
+                          text: 'Join me on Kinnected Life - preserve your family legacy forever!',
+                          url: window.location.origin
+                        }).catch(err => {
+                          // Fallback for browsers that don't support native sharing
+                          navigator.clipboard.writeText(window.location.origin);
+                          toast.success('Link copied to clipboard!');
+                        });
+                      }}
+                      className="text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto hover:bg-gray-50 border border-gray-200"
+                    >
+                      <span className="relative z-10 text-gray-700">
+                        Share with Friends
+                      </span>
+                      <LucideLink className="h-4 w-4 relative z-10 text-gray-700" />
+                    </button>
+                  </>
+                ) : (
+                  <Link href="/signup">
+                    <button
+                      className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                        boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                      }}
+                    >
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                      <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                        Sign up
+                      </span>
+                      <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
+                    </button>
+                  </Link>
+                )}
               </div>
 
               <Dialog

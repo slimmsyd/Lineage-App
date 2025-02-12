@@ -238,14 +238,14 @@ export default function Dashboard() {
         onNavigate={handleNavigation}
         userName={userDetails?.user?.name?.split(" ")[0] || "User"}
         userAvatar={userDetails?.user?.profileImage || "/dashboard/avatar.jpeg"}
-        rewardPoints={10}
+        rewardPoints={0}
       />
       {/* Main Content and Right Sidebar */}
       <ResizablePanelGroup direction="horizontal">
         <ResizablePanel defaultSize={80} minSize={30}>
           <div className="flex-1 flex flex-col bg-white">
             <div className="p-4  border-zinc-200">
-              <div className="flex gap-4 mb-4">
+              {/* <div className="flex gap-4 mb-4">
                 <div className="relative flex-1">
                   <Search className="  absolute left-2 top-2.5 h-4 w-4 text-zinc-300" />
                   <Input
@@ -253,7 +253,7 @@ export default function Dashboard() {
                     className="pl-8 bg-white border-zinc-100 focus:ring-zinc-200 focus:border-zinc-200 text-zinc-500 placeholder:text-zinc-300"
                   />
                 </div>
-              </div>
+              </div> */}
 
               <div className="flex gap-4">
                 <DropdownMenu>

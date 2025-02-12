@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, ChevronDown, List, Menu, X } from "lucide-react";
+import { Plus, ChevronDown, List, Menu, X, ChevronUp } from "lucide-react";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { RightDashboardProps } from '@/types/user';
 import { InviteMemberDialog } from './InviteMemberDialog';
@@ -93,7 +93,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [selectedMember, setSelectedMember] = useState<WorkspaceMember | null>(null);
   const [isSettingRelation, setIsSettingRelation] = useState(false);
-  const [visibleMemberCount, setVisibleMemberCount] = useState(5); // Show initial 5 members
+  const [visibleMemberCount, setVisibleMemberCount] = useState(3);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState<Array<{id: string; sender: string; text: string; isAI?: boolean}>>([
     {
       id: '1',
@@ -205,7 +206,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   const handleViewMore = () => {
-    setVisibleMemberCount(prev => prev + 5); // Show 5 more members
+    setIsExpanded(!isExpanded);
+    setVisibleMemberCount(prev => isExpanded ? 3 : workspaceMembers.length);
   };
 
   useEffect(() => {
@@ -811,13 +813,17 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 );
               })}
               
-              {workspaceMembers.length > visibleMemberCount && (
+              {workspaceMembers.length > 3 && (
                 <Button
                   onClick={handleViewMore}
                   variant="ghost"
                   className="w-full h-8 text-xs text-zinc-400 hover:text-white hover:bg-purple-500/20"
                 >
-                  View More ({workspaceMembers.length - visibleMemberCount} remaining)
+                  {isExpanded ? (
+                    <>Show Less <ChevronUp size={14} className="ml-1" /></>
+                  ) : (
+                    <>View More ({workspaceMembers.length - 3} remaining) <ChevronDown size={14} className="ml-1" /></>
+                  )}
                 </Button>
               )}
             </div>
@@ -1061,13 +1067,17 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                         </div>
                       ))}
                       
-                      {workspaceMembers.length > visibleMemberCount && (
+                      {workspaceMembers.length > 3 && (
                         <Button
                           onClick={handleViewMore}
                           variant="ghost"
                           className="w-full h-8 text-xs text-zinc-500 hover:text-zinc-800 hover:bg-purple-500/10"
                         >
-                          View More ({workspaceMembers.length - visibleMemberCount} remaining)
+                          {isExpanded ? (
+                            <>Show Less <ChevronUp size={14} className="ml-1" /></>
+                          ) : (
+                            <>View More ({workspaceMembers.length - 3} remaining) <ChevronDown size={14} className="ml-1" /></>
+                          )}
                         </Button>
                       )}
                     </div>

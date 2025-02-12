@@ -152,9 +152,20 @@ export function DashboardSidebar({
               {userName}
             </AvatarFallback>
           </Avatar>
-          <div>
-            {/* <h3 className="!font-[14px] text-zinc-800">Contribution Score</h3> */}
-            {/* <p className="text-sm text-[#3B35C3]">Reward Points | {}</p> */}
+          <div className="flex flex-col">
+            <h3 className="text-sm font-medium text-zinc-800">{userName}</h3>
+            <div className="flex items-center gap-1.5">
+              <Crown className="h-4 w-4 text-amber-500" />
+              <span className="text-sm font-medium text-[#3B35C3]">
+                {rewardPoints} Mana
+              </span>
+            </div>
+            <div className="w-full h-1.5 bg-zinc-100 rounded-full mt-1">
+              <div 
+                className="h-full bg-[#3B35C3] rounded-full transition-all duration-300"
+                style={{ width: `${Math.min((rewardPoints / 1000) * 100, 100)}%` }}
+              />
+            </div>
           </div>
         </div>
 

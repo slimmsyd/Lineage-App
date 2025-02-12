@@ -137,7 +137,7 @@ export default function FamilyTreePage() {
         onNavigate={handleNavigation}
         userName={userDetails?.user?.name?.split(" ")[0] || "User"}
         userAvatar={userDetails?.user?.profileImage || "/dashboard/avatar.jpeg"}
-        rewardPoints={10}
+        rewardPoints={0}
       />
       <ResizablePanelGroup direction="horizontal">
         <ResizablePanel defaultSize={80} minSize={30}>
