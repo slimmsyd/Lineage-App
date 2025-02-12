@@ -11,9 +11,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Plus } from 'lucide-react';
+import { Plus, Users, Loader2, X } from 'lucide-react';
 import { useSession } from "next-auth/react";
 import { createArDrive } from '@/utils/arweave';
+import { motion } from "framer-motion";
+import CreateFuture from "@/public/dashboard/CreateFuture.png";
+import Image from "next/image";
 
 interface CreateWorkspaceDialogProps {
   onWorkspaceCreated: (workspace?: any) => void;
@@ -143,43 +146,125 @@ export function CreateWorkspaceDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Create New Family Workspace</DialogTitle>
-          <DialogDescription>
-            Create a new workspace to connect and share with your family members.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label htmlFor="name">Workspace Name</Label>
-            <Input
-              id="name"
-              placeholder="Enter family workspace name"
-              value={workspaceName}
-              onChange={(e) => setWorkspaceName(e.target.value)}
-              className="border-[#DDDDDD] bg-white text-black"
-            />
-          </div>
-          {error && (
-            <div className="text-sm text-red-500">
-              {error}
+      <DialogContent className="sm:max-w-[500px] bg-gradient-to-b from-white to-gray-50 border-0 p-0 overflow-hidden">
+        {/* Top Decorative Banner */}
+        <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full" />
+        
+        {/* Close Button */}
+        <button
+          onClick={() => handleClose()}
+          className="absolute right-4 top-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
+        >
+          <X className="h-4 w-4 text-gray-500" />
+        </button>
+        
+        <div className="p-6">
+          <DialogHeader className="space-y-6">
+            {/* Logo Container */}
+            <div className="flex justify-center w-full">
+              <div className="w-full max-w-[200px]">
+                <div className="relative">
+                  {/* Decorative background glow */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 blur-2xl rounded-full" />
+                  <div className="relative z-10 p-4">
+                    <Image
+                      src={CreateFuture}
+                      alt="Create The Future"
+                      width={60}
+                      height={60}
+                      className="w-full h-auto object-contain"
+                      priority
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-          )}
+
+            {/* Title & Description */}
+            <div className="space-y-2 text-center">
+              <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
+                Create Your Family Space
+              </DialogTitle>
+              <DialogDescription className="text-gray-600 text-base max-w-sm mx-auto">
+                Build your family's digital legacy. Create a space where memories live forever.
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+
+          <div className="mt-8 space-y-6">
+            {/* Input Card */}
+            <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 space-y-4">
+              <div className="space-y-4">
+                <Label 
+                  htmlFor="name" 
+                  className="text-sm font-medium text-gray-900"
+                >
+                  What should we call your family space?
+                </Label>
+                <Input
+                  id="name"
+                  placeholder="e.g., The Smith Family Legacy"
+                  value={workspaceName}
+                  onChange={(e) => setWorkspaceName(e.target.value)}
+                  className="border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 h-12"
+                />
+                {error && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-3 rounded-lg bg-red-50 border border-red-200"
+                  >
+                    <p className="text-sm text-red-600 flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                      {error}
+                    </p>
+                  </motion.div>
+                )}
+              </div>
+            </div>
+
+            {/* Info Card */}
+            <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
+              <h4 className="text-sm font-semibold text-indigo-900 mb-3 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                Your workspace includes
+              </h4>
+              <p className="text-xs text-indigo-600 mb-3 italic">
+                Phase 1: Currently focused on family tree creation and management. More features coming soon!
+              </p>
+              <ul className="space-y-3">
+                {[
+                  'Family tree visualization',
+                ].map((feature, index) => (
+                  <li key={index} className="flex items-center gap-3 text-sm text-indigo-700">
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100">
+                      <div className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                    </div>
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Action Button */}
+          <DialogFooter className="mt-8">
+            <Button
+              onClick={handleCreate}
+              disabled={!workspaceName.trim() || isLoading}
+              className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 py-6 rounded-xl font-medium text-lg shadow-lg shadow-indigo-200 transition-all hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Creating Your Space...
+                </span>
+              ) : (
+                'Create Family Space'
+              )}
+            </Button>
+          </DialogFooter>
         </div>
-        <DialogFooter>
-          <Button
-            onClick={handleCreate}
-            disabled={!workspaceName.trim() || isLoading}
-            className={`${
-              workspaceName.trim() && !isLoading
-                ? 'bg-[#3B35C3] hover:bg-[#3B35C3]/90'
-                : 'bg-gray-300 cursor-not-allowed'
-            } text-white transition-colors duration-200`}
-          >
-            {isLoading ? 'Creating...' : 'Create Workspace'}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

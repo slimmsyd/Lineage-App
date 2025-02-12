@@ -230,11 +230,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   const handleWorkspaceCreation = async () => {
-    console.log("Workspaces:", workspaces);
-    // if (workspaces.length > 0) {
-    //   setError('Only one workspace is allowed per user at this time');
-    //   return;
-    // }
+    if (workspaces.length > 0) {
+      setError('Only one workspace is allowed per user at this time');
+      return;
+    }
     
     // Select random image for the success dialog
     const randomIndex = Math.floor(Math.random() * images.length);
@@ -252,7 +251,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       _id: workspace._id,
       name: workspace.name,
       createdAt: workspace.createdAt,
-      members: workspace.members
+      members: workspace.members,
+      entityId: workspace.entityId,
+      metadataTxId: workspace.metadataTxId
     });
     
     // Show the success dialog
@@ -1247,17 +1248,28 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                       </span>
                     </div>
                     <div className="flex flex-col gap-1 pt-2 border-t border-gray-100">
-                      <span className="text-xs text-gray-500">Workspace ID (Data Preservation Key)</span>
+                      <span className="text-xs text-gray-500">Arweave Entity ID (Primary Storage ID)</span>
                       <div className="flex items-center justify-between bg-gray-50 p-2 rounded-lg border border-gray-200">
                         <code className="text-xs font-mono text-gray-600">
-                          {mockWorkspace?._id}
+                          {mockWorkspace?.entityId}
                         </code>
                         <span className="text-[10px] text-gray-400 bg-white px-2 py-1 rounded-full border border-gray-200">
-                          Secure Storage ID
+                          Primary ID
                         </span>
                       </div>
-                      <span className="text-[10px] text-gray-400 italic">
-                        This ID is crucial for data preservation and recovery | Save this ID for future reference
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-gray-500">Metadata Transaction ID</span>
+                      <div className="flex items-center justify-between bg-gray-50 p-2 rounded-lg border border-gray-200">
+                        <code className="text-xs font-mono text-gray-600">
+                          {mockWorkspace?.metadataTxId}
+                        </code>
+                        <span className="text-[10px] text-gray-400 bg-white px-2 py-1 rounded-full border border-gray-200">
+                          Metadata ID
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-gray-400 italic mt-1">
+                        Save both IDs for data recovery and future reference
                       </span>
                     </div>
                   </div>
