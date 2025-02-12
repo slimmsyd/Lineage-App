@@ -113,6 +113,7 @@ export default function LegacyNFTPage() {
   const [artifactDate, setArtifactDate] = useState<Date | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [selectedCapsule, setSelectedCapsule] = useState<NFTCapsule | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     const loadUserDetails = async () => {
@@ -148,41 +149,64 @@ export default function LegacyNFTPage() {
   // Function to fetch NFTs for a wallet
   const fetchUserNFTs = async (address: string) => {
     try {
-      console.log('Fetching NFTs for address:', address);
+      setIsLoading(true);
+      console.log('🔍 Starting NFT fetch for address:', address);
       
-      // 1. Get contract instance
-      const contract = await getContract(false);
-      
-      // 2. Fetch NFTs from MongoDB API
-      const response = await fetch(`/api/nft/${address}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch NFTs from database');
+      let contract;
+      try {
+        contract = await getContract(false);
+        
+        // Get balance
+        const balance = await contract.balanceOf(address);
+        console.log('✅ NFT Balance:', balance);
+
+        if (Number(balance) === 0) {
+          console.log('No NFTs found for this address');
+          setIsLoading(false);
+          return;
+        }
+
+        // Array to store NFTs
+        const nfts = [];
+        
+        // Iterate through potential token IDs
+        for (let tokenId = 1; tokenId <= 100; tokenId++) {
+          try {
+            const owner = await contract.ownerOf(tokenId);
+            if (owner.toLowerCase() === address.toLowerCase()) {
+              const metadata = await contract.getNFTMetadata(tokenId);
+              nfts.push({
+                id: tokenId.toString(),
+                title: metadata[0],
+                description: metadata[1],
+                mediaUrl: metadata[2],
+                type: metadata[3],
+                status: "minted",
+                date: new Date(Number(metadata[4])).toISOString()
+              });
+            }
+          } catch (error) {
+            continue;
+          }
+        }
+        
+        if (nfts.length > 0) {
+          console.log('✅ Successfully fetched NFTs:', nfts);
+          setCapsules(nfts);
+          setIsLoading(false);
+          return;
+        }
+        
+      } catch (error: any) {
+        console.error('❌ Contract error:', error);
+        console.log('Falling back to MongoDB...');
       }
       
-      const data = await response.json();
-      console.log('Fetched NFTs from database:', data);
-      
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to fetch NFTs');
-      }
-      
-      // 3. Transform the data to match our NFTCapsule interface
-      const nfts = data.nfts.map((nft: any) => ({
-        id: nft.tokenId,
-        title: nft.title,
-        description: nft.description,
-        mediaUrl: nft.mediaUrl,
-        type: nft.mediaType as "image" | "video" | "audio" | "document",
-        status: "minted" as const,
-        date: nft.artifactDate || nft.mintedAt
-      }));
-      
-      console.log('Transformed NFTs:', nfts);
-      setCapsules(nfts);
-      
-    } catch (error) {
-      console.error('Error fetching NFTs:', error);
-      toast.error('Failed to load your NFTs');
+      setIsLoading(false);
+    } catch (error: any) {
+      setIsLoading(false);
+      console.error('❌ Fatal error in fetchUserNFTs:', error);
+      toast.error(`Failed to load your NFTs: ${error.message}`);
     }
   };
 
@@ -1042,93 +1066,102 @@ export default function LegacyNFTPage() {
 
             {/* Main Content */}
             <div className="flex-1 overflow-auto p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-[1400px] mx-auto">
-                {capsules.map((capsule) => (
-                  <Card 
-                    key={capsule.id} 
-                    className="group relative overflow-hidden rounded-xl bg-white border-0 shadow-lg shadow-indigo-100/10 hover:shadow-xl hover:shadow-indigo-200/20 transition-all duration-300 cursor-pointer"
-                    onClick={() => setSelectedCapsule(capsule)}
-                  >
-                    {/* Media Container with Gradient Overlay */}
-                    <div className="aspect-square relative overflow-hidden rounded-t-xl">
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-black/10 to-transparent z-10" />
-                      <Image
-                        src={capsule.mediaUrl}
-                        alt={capsule.title}
-                        fill
-                        className="object-cover transform group-hover:scale-105 transition-transform duration-500"
-                      />
-                      
-                      {/* Status Badge - Updated styling */}
-                      <div className="absolute top-4 right-4 z-20">
-                        <div className={cn(
-                          "px-4 py-2 rounded-full text-xs font-medium backdrop-blur-md transition-colors duration-200",
-                          capsule.status === "minted" 
-                            ? "bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-white border border-white/20" 
-                            : capsule.status === "minting" 
-                            ? "bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-white border border-white/20"
-                            : "bg-white/90 text-gray-700 border border-gray-200/20"
-                        )}>
-                          <div className="flex items-center gap-2">
-                            {capsule.status === "minted" && <Lock className="w-3.5 h-3.5" />}
-                            {capsule.status === "minting" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                            {capsule.status === "draft" && <FileText className="w-3.5 h-3.5" />}
-                            {capsule.status.charAt(0).toUpperCase() + capsule.status.slice(1)}
+              {isLoading ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="flex flex-col items-center gap-4">
+                    <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+                    <p className="text-sm text-gray-500">Loading your NFT capsules...</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-[1400px] mx-auto">
+                  {capsules.map((capsule) => (
+                    <Card 
+                      key={capsule.id} 
+                      className="group relative overflow-hidden rounded-xl bg-white border-0 shadow-lg shadow-indigo-100/10 hover:shadow-xl hover:shadow-indigo-200/20 transition-all duration-300 cursor-pointer"
+                      onClick={() => setSelectedCapsule(capsule)}
+                    >
+                      {/* Media Container with Gradient Overlay */}
+                      <div className="aspect-square relative overflow-hidden rounded-t-xl">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-black/10 to-transparent z-10" />
+                        <Image
+                          src={capsule.mediaUrl}
+                          alt={capsule.title}
+                          fill
+                          className="object-cover transform group-hover:scale-105 transition-transform duration-500"
+                        />
+                        
+                        {/* Status Badge - Updated styling */}
+                        <div className="absolute top-4 right-4 z-20">
+                          <div className={cn(
+                            "px-4 py-2 rounded-full text-xs font-medium backdrop-blur-md transition-colors duration-200",
+                            capsule.status === "minted" 
+                              ? "bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-white border border-white/20" 
+                              : capsule.status === "minting" 
+                              ? "bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-white border border-white/20"
+                              : "bg-white/90 text-gray-700 border border-gray-200/20"
+                          )}>
+                            <div className="flex items-center gap-2">
+                              {capsule.status === "minted" && <Lock className="w-3.5 h-3.5" />}
+                              {capsule.status === "minting" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                              {capsule.status === "draft" && <FileText className="w-3.5 h-3.5" />}
+                              {capsule.status.charAt(0).toUpperCase() + capsule.status.slice(1)}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Type Badge - Updated styling */}
+                        <div className="absolute top-4 left-4 z-20">
+                          <div className="px-4 py-2 rounded-full text-xs font-medium bg-white/95 text-gray-700 shadow-lg backdrop-blur-md border border-gray-100 flex items-center gap-2">
+                            {capsule.type === "image" && <ImageIcon className="w-3.5 h-3.5" />}
+                            {capsule.type === "video" && <Film className="w-3.5 h-3.5" />}
+                            {capsule.type === "audio" && <Music className="w-3.5 h-3.5" />}
+                            {capsule.type === "document" && <FileText className="w-3.5 h-3.5" />}
+                            {capsule.type.charAt(0).toUpperCase() + capsule.type.slice(1)}
                           </div>
                         </div>
                       </div>
 
-                      {/* Type Badge - Updated styling */}
-                      <div className="absolute top-4 left-4 z-20">
-                        <div className="px-4 py-2 rounded-full text-xs font-medium bg-white/95 text-gray-700 shadow-lg backdrop-blur-md border border-gray-100 flex items-center gap-2">
-                          {capsule.type === "image" && <ImageIcon className="w-3.5 h-3.5" />}
-                          {capsule.type === "video" && <Film className="w-3.5 h-3.5" />}
-                          {capsule.type === "audio" && <Music className="w-3.5 h-3.5" />}
-                          {capsule.type === "document" && <FileText className="w-3.5 h-3.5" />}
-                          {capsule.type.charAt(0).toUpperCase() + capsule.type.slice(1)}
+                      {/* Content - Updated styling */}
+                      <div className="p-6 space-y-4">
+                        <div className="space-y-2">
+                          <CardTitle className="text-xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent line-clamp-1">
+                            {capsule.title}
+                          </CardTitle>
+                          <CardDescription className="text-sm text-gray-600 line-clamp-2">
+                            {capsule.description}
+                          </CardDescription>
                         </div>
-                      </div>
-                    </div>
 
-                    {/* Content - Updated styling */}
-                    <div className="p-6 space-y-4">
-                      <div className="space-y-2">
-                        <CardTitle className="text-xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent line-clamp-1">
-                          {capsule.title}
-                        </CardTitle>
-                        <CardDescription className="text-sm text-gray-600 line-clamp-2">
-                          {capsule.description}
-                        </CardDescription>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                        <div className="flex items-center gap-2 text-sm text-gray-500">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100">
-                            <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                          <div className="flex items-center gap-2 text-sm text-gray-500">
+                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100">
+                              <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                            </div>
+                            {new Date(capsule.date).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric'
+                            })}
                           </div>
-                          {new Date(capsule.date).toLocaleDateString('en-US', {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric'
-                          })}
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            className="font-medium text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                            onClick={() => setSelectedCapsule(capsule)}
+                          >
+                            View Details
+                            <ArrowRight className="w-4 h-4 ml-1.5" />
+                          </Button>
                         </div>
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          className="font-medium text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                          onClick={() => setSelectedCapsule(capsule)}
-                        >
-                          View Details
-                          <ArrowRight className="w-4 h-4 ml-1.5" />
-                        </Button>
                       </div>
-                    </div>
 
-                    {/* Hover Overlay - Updated styling */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-indigo-500/5 via-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  </Card>
-                ))}
-              </div>
+                      {/* Hover Overlay - Updated styling */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-indigo-500/5 via-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    </Card>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </ResizablePanel>

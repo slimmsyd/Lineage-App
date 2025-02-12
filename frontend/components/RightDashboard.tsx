@@ -428,7 +428,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       import("@/public/dashboard/KinnectedAsset.png"),
     ]).then((imports) => {
       const imagePaths = imports.map((imported) => imported.default.src);
-      console.log("Loaded image paths:", imagePaths);
+      // console.log("Loaded image paths:", imagePaths);
       setImages(imagePaths);
     });
   }, []);

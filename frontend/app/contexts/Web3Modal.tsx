@@ -11,7 +11,7 @@ import {
   PhantomWalletAdapter,
   SolflareWalletAdapter,
 } from '@solana/wallet-adapter-wallets';
-import { polygonZkEvmTestnet } from '@/lib/networks';
+import { polygonZkEvmTestnet, polygonAmoy, ethereumMainnet, polygonMainnet } from '@/lib/networks';
 
 require('@solana/wallet-adapter-react-ui/styles.css');
 
@@ -28,12 +28,9 @@ const metadata = {
   icons: ['https://www.kinnected.life/icon.png']
 };
 
-// Import the network configurations from our networks.ts file
-import { polygonAmoy } from '@/lib/networks';
-
-// Create wagmi config with both testnets
+// Create wagmi config with both mainnets and testnets
 const wagmiConfig = defaultWagmiConfig({
-  chains: [polygonZkEvmTestnet, polygonAmoy], 
+  chains: [ethereumMainnet, polygonMainnet, polygonZkEvmTestnet, polygonAmoy], 
   projectId,
   metadata,
   enableWalletConnect: true,
@@ -42,7 +39,7 @@ const wagmiConfig = defaultWagmiConfig({
   enableCoinbase: true,
 });
 
-// Create modal
+// Create modal with updated theme
 createWeb3Modal({
   wagmiConfig,
   projectId,
@@ -52,6 +49,13 @@ createWeb3Modal({
   themeVariables: {
     '--w3m-accent': '#3B35C3',
     '--w3m-border-radius-master': '0.5rem',
+    '--w3m-z-index': 1000,
+  },
+  chainImages: {
+    [ethereumMainnet.id]: '/chains/ethereum.svg',
+    [polygonMainnet.id]: '/chains/polygon.svg',
+    [polygonZkEvmTestnet.id]: '/chains/polygon-zkevm.svg',
+    [polygonAmoy.id]: '/chains/polygon.svg',
   },
 });
 

@@ -40,7 +40,6 @@ export async function fetchUserDetails(): Promise<UserDetails> {
     }
 
     const data = await response.json();
-    console.log("User details in the user.ts file:", data);
     return {
       ...data,
       createdAt: new Date(data.createdAt),
@@ -54,4 +53,4 @@ export async function fetchUserDetails(): Promise<UserDetails> {
     console.error('Error fetching user details:', error);
     throw error;
   }
-} 
+}  

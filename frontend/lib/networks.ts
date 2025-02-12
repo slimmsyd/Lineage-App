@@ -1,11 +1,19 @@
-import { Chain } from 'wagmi/chains'
+import { Chain } from 'viem';
+import { mainnet, polygon } from 'viem/chains';
+
+// Export Ethereum mainnet
+export const ethereumMainnet = mainnet;
+
+// Export Polygon mainnet
+export const polygonMainnet = polygon;
 
 // Define zkEVM testnet configuration
 export const polygonZkEvmTestnet: Chain = {
-  id: 1422,
+  id: 1442,
   name: 'Polygon zkEVM Testnet',
+  network: 'polygon-zkevm-testnet',
   nativeCurrency: {
-    name: 'ETH',
+    name: 'Ethereum',
     symbol: 'ETH',
     decimals: 18,
   },
@@ -19,35 +27,36 @@ export const polygonZkEvmTestnet: Chain = {
   },
   blockExplorers: {
     default: {
-      name: 'PolygonScan',
-      url: 'https://testnet-zkevm.polygonscan.com',
+      name: 'Explorer',
+      url: 'https://explorer.public.zkevm-test.net',
     },
   },
   testnet: true,
-} as const;
+};
 
 // Define Amoy testnet configuration
 export const polygonAmoy: Chain = {
   id: 80002,
-  name: 'Amoy',
+  name: 'Polygon Amoy Testnet',
+  network: 'polygon-amoy',
   nativeCurrency: {
-    name: 'POL',
-    symbol: 'POL',
+    name: 'MATIC',
+    symbol: 'MATIC',
     decimals: 18,
   },
   rpcUrls: {
     default: {
-      http: ['https://rpc-amoy.polygon.technology'],
+      http: ['https://rpc.amoy.network'],
     },
     public: {
-      http: ['https://rpc-amoy.polygon.technology'],
-    }
+      http: ['https://rpc.amoy.network'],
+    },
   },
   blockExplorers: {
     default: {
       name: 'PolygonScan',
-      url: 'https://amoy.polygonscan.com',
+      url: 'https://www.oklink.com/amoy',
     },
   },
   testnet: true,
-} as const; 
+}; 

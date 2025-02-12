@@ -96,7 +96,7 @@ import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { useWeb3Modal } from '@web3modal/wagmi/react'
 import { useAccount, useDisconnect, useChainId } from 'wagmi'
-import { polygonZkEvmTestnet, polygonAmoy } from "../../../lib/networks"
+import { polygonZkEvmTestnet, polygonAmoy, ethereumMainnet, polygonMainnet } from "../../../lib/networks"
 
 interface TransactionDetails {
   id: string;
@@ -172,6 +172,18 @@ export default function Dashboard() {
     deleteImage,
     canUploadMore,
   } = useUserImages(userDetails?.user?.id || "");
+
+ 
+
+  // Add this useEffect to handle initial wallet state
+  useEffect(() => {
+    // If we have a connected wallet but it's on the wrong chain,
+    // we can handle that here
+    if (isConnected && chainId !== polygonZkEvmTestnet.id && chainId !== polygonAmoy.id) {
+      console.log("Connected to unsupported network");
+      // Optionally show a warning or handle network switch
+    }
+  }, [isConnected, chainId]);
 
   const handleNodeClick = (nodeId: string) => {
     router.push(`/app/familyTree/${nodeId}`);
@@ -617,6 +629,42 @@ export default function Dashboard() {
     });
 
     setHasChanges(true);
+  };
+
+  const handleUpdatePrimaryWallet = async () => {
+    if (!userDetails || !address) return;
+
+    try {
+      const response = await fetch(`/api/users/${userDetails.user.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          primaryWallet: address,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Update local state
+        setUserDetails({
+          ...userDetails,
+          user: {
+            ...userDetails.user,
+            primaryWallet: address,
+          },
+        });
+        
+        // Show success message (you might want to add a toast notification here)
+        console.log("Primary wallet updated successfully");
+      } else {
+        console.error("Failed to update primary wallet:", data.error);
+      }
+    } catch (error) {
+      console.error("Error updating primary wallet:", error);
+    }
   };
 
   return (
@@ -1068,16 +1116,6 @@ export default function Dashboard() {
                   </h2>
                   <Card className="p-6 border border-[#DDDDDD] border-[0.5px] bg-white shadow-none rounded-xl space-y-4">
                     <div>
-                      <Label className="text-zinc-600">Connection Status</Label>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <div className={`h-2.5 w-2.5 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-gray-300'}`} />
-                        <span className={`text-sm font-medium ${isConnected ? 'text-green-600' : 'text-gray-500'}`}>
-                          {isConnected ? 'Connected' : 'Not Connected'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div>
                       <Label className="text-zinc-600">Connected Wallet</Label>
                       <div className="mt-1.5 flex items-center justify-between gap-4">
                         <div className="flex-1">
@@ -1121,7 +1159,13 @@ export default function Dashboard() {
                       </div>
                       {isConnected && (
                         <p className="mt-2 text-xs text-gray-500">
-                          Connected to {chainId === polygonZkEvmTestnet.id ? 'Polygon zkEVM Testnet' : 'Polygon Amoy Testnet'}
+                          Connected to {
+                            chainId === ethereumMainnet.id ? 'Ethereum Mainnet' :
+                            chainId === polygonMainnet.id ? 'Polygon Mainnet' :
+                            chainId === polygonZkEvmTestnet.id ? 'Polygon zkEVM Testnet' :
+                            chainId === polygonAmoy.id ? 'Polygon Amoy Testnet' :
+                            'Unsupported Network'
+                          }
                         </p>
                       )}
                     </div>
@@ -1131,21 +1175,26 @@ export default function Dashboard() {
                       <div className="mt-1.5 flex items-center justify-between gap-4">
                         <Input
                           value={userDetails?.user?.primaryWallet || 'No primary wallet set'}
-                          disabled={!isEditMode}
-                          onChange={(e) => handleInputChange("primaryWallet", e.target.value)}
-                          className="flex-1 border-[#DDDDDD] bg-white text-black disabled:bg-gray-50 disabled:text-gray-500 font-mono text-sm"
+                          disabled
+                          className="flex-1 border-[#DDDDDD] bg-gray-50 text-gray-500 font-mono text-sm"
                         />
-                        {isEditMode && isConnected && (
+                        {isConnected && address !== userDetails?.user?.primaryWallet && (
                           <Button
-                            onClick={() => handleInputChange("primaryWallet", address!)}
+                            onClick={handleUpdatePrimaryWallet}
                             className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
                           >
-                            Use Connected Wallet
+                            Set as Primary
                           </Button>
                         )}
                       </div>
                       <p className="mt-2 text-sm text-zinc-500">
-                        This wallet will be used as your primary wallet for transactions and verifications.
+                        {isConnected ? (
+                          address === userDetails?.user?.primaryWallet ? 
+                            "✓ Connected wallet is set as your primary wallet" :
+                            "Click 'Set as Primary' to use this wallet as your primary wallet for transactions"
+                        ) : (
+                          "Connect a wallet to set it as your primary wallet"
+                        )}
                       </p>
                     </div>
                   </Card>
