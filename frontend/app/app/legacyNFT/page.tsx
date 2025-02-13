@@ -1478,7 +1478,7 @@ export default function LegacyNFTPage() {
                               {/* Format & Language Group */}
                               <div className="space-y-4">
                                 <div>
-                                  <Label htmlFor="format" className="text-sm font-medium flex items-center gap-2">
+                                  <Label htmlFor="format" className="text-sm font-medium flex items-center gap-2 text-gray-900">
                                     Format
                                     <span className="text-xs text-gray-400">(Detected)</span>
                                   </Label>
@@ -1497,13 +1497,13 @@ export default function LegacyNFTPage() {
                                 </div>
 
                                 <div>
-                                  <Label htmlFor="language" className="text-sm font-medium">Language</Label>
+                                  <Label htmlFor="language" className="text-sm font-medium text-gray-900">Language</Label>
                                   <div className="relative mt-1.5">
                                     <select
                                       id="language"
                                       value={language}
                                       onChange={(e) => setLanguage(e.target.value)}
-                                      className="w-full pl-9 py-2 bg-gray-50 border border-gray-200 rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                      className="w-full pl-9 text-gray-900 py-2 bg-gray-50 border border-gray-200 rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                     >
                                       <option value="English">English</option>
                                       <option value="Spanish">Spanish</option>
@@ -1524,14 +1524,14 @@ export default function LegacyNFTPage() {
                               {/* Original Source & Access Rights Group */}
                               <div className="space-y-4">
                                 <div>
-                                  <Label htmlFor="originalSource" className="text-sm font-medium">Original Source</Label>
+                                  <Label htmlFor="originalSource" className="text-sm font-medium text-gray-900 ">Original Source</Label>
                                   <div className="relative mt-1.5">
                                     <Input
                                       id="originalSource"
                                       value={originalSource}
                                       onChange={(e) => setOriginalSource(e.target.value)}
                                       placeholder="e.g., Family Album, Oral Interview"
-                                      className="pl-9 bg-gray-50"
+                                      className="pl-9 bg-gray-50 text-gray-900"
                                     />
                                     <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
                                       <BookOpen className="w-4 h-4 text-gray-400" />
@@ -1540,13 +1540,13 @@ export default function LegacyNFTPage() {
                                 </div>
 
                                 <div>
-                                  <Label htmlFor="accessRights" className="text-sm font-medium">Access Rights</Label>
+                                  <Label htmlFor="accessRights" className="text-sm font-medium text-gray-900">Access Rights</Label>
                                   <div className="relative mt-1.5">
                                     <select
                                       id="accessRights"
                                       value={accessRights}
                                       onChange={(e) => setAccessRights(e.target.value)}
-                                      className="w-full pl-9 py-2 bg-gray-50 border border-gray-200 rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                      className="w-full pl-9 text-gray-900 py-2 bg-gray-50 border border-gray-200 rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                     >
                                       <option value="Family Members">Family Members Only</option>
                                       <option value="Extended Family">Extended Family</option>
@@ -1574,7 +1574,7 @@ export default function LegacyNFTPage() {
                                     value={subjectInput}
                                     onChange={(e) => setSubjectInput(e.target.value)}
                                     placeholder="e.g., War Stories, Civil Rights, Family History"
-                                    className="pl-9 pr-24 bg-gray-50"
+                                    className="pl-9 pr-24 bg-gray-50 text-gray-900"
                                     onKeyPress={(e) => {
                                       if (e.key === 'Enter' && subjectInput.trim()) {
                                         setSubjects([...subjects, subjectInput.trim()]);
