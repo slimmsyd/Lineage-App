@@ -13,8 +13,38 @@ type LineageNFTContract = ethers.Contract & {
     description: string,
     mediaUrl: string,
     mediaType: string,
-    artifactDate: number
-  ) => Promise<ethers.ContractTransactionResponse>
+    format: string,
+    language: string,
+    creator: string,
+    creatorRole: string,
+    artifactDate: number,
+    subjects: string[],
+    originalSource: string,
+    accessRights: string,
+    contentHash: string
+  ) => Promise<ethers.ContractTransactionResponse>;
+
+  getNFTMetadata: (tokenId: number) => Promise<[
+    string,  // title
+    string,  // description
+    string,  // mediaUrl
+    string,  // mediaType
+    string,  // format
+    string,  // language
+    string,  // creator
+    string,  // creatorRole
+    number,  // creationTimestamp
+    number,  // artifactDate
+    string,  // originalSource
+    string,  // accessRights
+    string   // contentHash
+  ]>;
+
+  getSubjects: (tokenId: number) => Promise<string[]>;
+  getChainOfCustody: (tokenId: number) => Promise<string[]>;
+  getVerifiers: (tokenId: number) => Promise<string[]>;
+  addVerifier: (tokenId: number, verifier: string) => Promise<ethers.ContractTransactionResponse>;
+  addCustodian: (tokenId: number, custodian: string) => Promise<ethers.ContractTransactionResponse>;
 };
 
 export const checkNetwork = async () => {

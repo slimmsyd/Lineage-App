@@ -40,6 +40,8 @@ import {
   Hash,
   Database,
   Shield,
+  LayoutGrid,
+  Layout,
 } from "lucide-react";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { RightDashboard } from "@/components/RightDashboard";
@@ -70,6 +72,16 @@ interface NFTCapsule {
   type: "image" | "video" | "audio" | "document";
   status: "draft" | "minting" | "minted";
   date: string;
+  format?: string;
+  language?: string;
+  creator?: string;
+  creatorRole?: string;
+  subjects?: string[];
+  originalSource?: string;
+  chainOfCustody?: string[];
+  verifiers?: string[];
+  accessRights?: string;
+  contentHash?: string;
 }
 
 interface UserState {
@@ -115,6 +127,13 @@ export default function LegacyNFTPage() {
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [selectedCapsule, setSelectedCapsule] = useState<NFTCapsule | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'showcase' | 'timeline'>('grid');
+  const [format, setFormat] = useState("");
+  const [language, setLanguage] = useState("English");
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [originalSource, setOriginalSource] = useState("");
+  const [accessRights, setAccessRights] = useState("Family Members");
+  const [subjectInput, setSubjectInput] = useState("");
 
   useEffect(() => {
     const loadUserDetails = async () => {
@@ -362,8 +381,13 @@ export default function LegacyNFTPage() {
       toast.dismiss(uploadToastId);
       console.log('File uploaded:', { arweaveUrl, arweaveId, storage });
       
-      // 3. Determine media type
-      console.log('Step 3: Determining media type');
+      // 3. Calculate content hash
+      const contentHash = ethers.keccak256(
+        ethers.toUtf8Bytes(arweaveUrl)
+      );
+
+      // 4. Determine media type and format
+      const fileFormat = file.type.split('/')[1].toUpperCase();
       const mediaType = file.type.startsWith('image/') 
         ? 'image' 
         : file.type.startsWith('video/') 
@@ -373,8 +397,7 @@ export default function LegacyNFTPage() {
             : 'document';
       console.log('Media type determined:', mediaType);
 
-      // 4. Create metadata
-      console.log('Step 4: Creating metadata');
+      // 5. Create enhanced metadata
       const metadata = {
         name: title,
         description,
@@ -382,11 +405,21 @@ export default function LegacyNFTPage() {
         external_url: arweaveUrl,
         animation_url: mediaType !== 'image' ? arweaveUrl : undefined,
         mediaType,
+        format: fileFormat,
+        language,
         artifactDate: artifactDate.getTime(),
+        creator: userDetails.name,
+        creatorRole: userDetails.familyRole,
+        subjects: subjects,
+        originalSource,
+        chainOfCustody: [userDetails.name],
+        verifiers: [],
+        accessRights,
+        contentHash,
         type: "LegacyNFT",
         version: "1.0",
         storage,
-        creator: {
+        creator_details: {
           email: userDetails.email,
           name: userDetails.name,
           familyRole: userDetails.familyRole,
@@ -408,8 +441,12 @@ export default function LegacyNFTPage() {
             value: mediaType
           },
           {
-            trait_type: "Storage",
-            value: storage
+            trait_type: "Format",
+            value: fileFormat
+          },
+          {
+            trait_type: "Language",
+            value: language
           },
           {
             trait_type: "Creation Date",
@@ -424,134 +461,175 @@ export default function LegacyNFTPage() {
             value: userDetails.familyRole || "Member"
           },
           {
-            trait_type: "Creator Email",
-            value: userDetails.email || "Unknown"
+            trait_type: "Original Source",
+            value: originalSource
           },
           {
-            trait_type: "Workspace",
-            value: userDetails.workspaces?.[0]?.entityName || "None"
+            trait_type: "Access Rights",
+            value: accessRights
           },
-          {
-            trait_type: "Workspace Entity ID",
-            value: userDetails.workspaces?.[0]?.entityId || "None"
-          }
+          ...subjects.map(subject => ({
+            trait_type: "Subject",
+            value: subject
+          }))
         ]
       };
       console.log('Metadata created:', metadata);
 
-      // 5. Upload metadata to Arweave
-      console.log('Step 5: Uploading metadata to Arweave');
+      // 6. Upload metadata to Arweave
+      console.log('Step 6: Uploading metadata to Arweave');
       const metadataToastId = toast.loading('Preparing metadata...');
       const { arweaveUrl: tokenURI, arweaveId: metadataId } = await uploadMetadataToArweave(metadata);
       toast.dismiss(metadataToastId);
       console.log('Metadata uploaded to Arweave:', { tokenURI, metadataId });
 
-      // 6. Get contract with signer
-      console.log('Step 6: Getting contract with signer');
+      // 7. Get contract with signer
+      console.log('Step 7: Getting contract with signer');
       const contract = await getContract(true);
       console.log('Contract instance obtained');
 
-      // 7. Mint NFT
-      console.log('Step 7: Minting NFT');
+      // 8. Mint NFT with enhanced metadata
+      console.log('Step 8: Minting NFT');
       const mintToastId = toast.loading('Minting NFT...');
-      console.log('Mint parameters:', {
-        account,
-        tokenURI,
-        title: metadata.name,
-        description: metadata.description,
-        mediaUrl: metadata.image,
-        mediaType: metadata.mediaType,
-        artifactDate: metadata.artifactDate
-      });
-      
-      const tx = await contract.mintNFT(
-        account,
-        tokenURI,
-        metadata.name,
-        metadata.description,
-        metadata.image,
-        metadata.mediaType,
-        metadata.artifactDate
-      );
-      console.log('Mint transaction submitted:', tx.hash);
 
-      // 8. Wait for transaction
-      console.log('Step 8: Waiting for transaction confirmation');
-      const confirmToastId = toast.loading('Confirming transaction...');
-      const receipt = await tx.wait();
-      toast.dismiss(confirmToastId);
-      toast.dismiss(mintToastId);
-
-      if (!receipt) {
-        throw new Error('Failed to get transaction receipt');
-      }
-      console.log('Transaction confirmed:', receipt);
-      
-      // 9. Get token ID from event
-      console.log('Step 9: Extracting token ID from event');
-      const event = receipt.logs.find(
-        (log: any) => log.fragment?.name === 'NFTMinted'
-      ) as ethers.EventLog | undefined;
-      
-      if (!event || !event.args) {
-        throw new Error('Failed to get NFTMinted event');
-      }
-      
-      const tokenId = event.args[1];
-      console.log('Token ID:', tokenId?.toString());
-
-      // 10. Save NFT metadata to MongoDB
-      console.log('Step 10: Saving NFT metadata to MongoDB');
-      const response = await fetch(`/api/nft/${account}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      try {
+        // Mint NFT with enhanced metadata
+        console.log('Minting NFT with parameters:', {
+          account,
+          tokenURI,
           title,
           description,
-          mediaUrl: metadata.image,
+          mediaUrl: arweaveUrl,
           mediaType,
-          tokenId: tokenId.toString(),
+          format: fileFormat,
+          language,
+          creator: userDetails.name,
+          creatorRole: userDetails.familyRole,
+          artifactDate: Math.floor(artifactDate.getTime() / 1000),
+          subjects,
+          originalSource,
+          accessRights,
+          contentHash
+        });
+
+        const tx = await contract.mintNFT(
+          account,
           tokenURI,
-          transactionHash: tx.hash,
-          arweaveId,
-          artifactDate: artifactDate.toISOString()
-        }),
-      });
+          title,
+          description,
+          arweaveUrl,
+          mediaType,
+          fileFormat,
+          language,
+          userDetails.name,
+          userDetails.familyRole,
+          Math.floor(artifactDate.getTime() / 1000),
+          subjects,
+          originalSource,
+          accessRights,
+          contentHash
+        );
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(`Failed to save NFT metadata: ${error.message}`);
+        console.log('Mint transaction submitted:', tx.hash);
+        
+        // Wait for confirmation
+        const receipt = await tx.wait();
+        console.log('Transaction confirmed:', receipt);
+
+        if (!receipt) {
+          throw new Error('Failed to get transaction receipt');
+        }
+
+        // Get token ID from event
+        const event = receipt.logs.find(
+          (log: any) => log.fragment?.name === 'NFTMinted'
+        ) as ethers.EventLog | undefined;
+
+        if (!event || !event.args) {
+          throw new Error('Failed to get NFTMinted event');
+        }
+
+        const tokenId = event.args[1];
+        console.log('Token ID:', tokenId?.toString());
+
+        // Save NFT metadata to MongoDB
+        const response = await fetch(`/api/nft/${account}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            title,
+            description,
+            mediaUrl: arweaveUrl,
+            mediaType,
+            format: fileFormat,
+            language,
+            creator: userDetails.name,
+            creatorRole: userDetails.familyRole,
+            artifactDate: Math.floor(artifactDate.getTime() / 1000),
+            subjects,
+            originalSource,
+            accessRights,
+            contentHash,
+            tokenId: tokenId.toString(),
+            tokenURI,
+            transactionHash: tx.hash,
+            arweaveId: metadataId
+          }),
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(`Failed to save NFT metadata: ${error.message}`);
+        }
+
+        const { nftId } = await response.json();
+        console.log('NFT metadata saved:', nftId);
+
+        // Add to local state
+        setCapsules(prev => [...prev, {
+          id: tokenId.toString(),
+          title,
+          description,
+          mediaUrl: arweaveUrl,
+          type: mediaType,
+          format: fileFormat,
+          language,
+          creator: userDetails.name,
+          creatorRole: userDetails.familyRole,
+          subjects,
+          originalSource,
+          chainOfCustody: [userDetails.name],
+          verifiers: [],
+          accessRights,
+          status: 'minted',
+          date: new Date().toISOString()
+        }]);
+
+        setIsUploading(false);
+        console.log('✅ NFT minting process completed successfully!');
+        toast.success('NFT minted successfully!', {
+          description: 'Your memory has been preserved on the blockchain'
+        });
+        
+        // Clear form
+        setTitle('');
+        setDescription('');
+        setSelectedFile(null);
+        setPreviewUrl(null);
+        setArtifactDate(null);
+        setFormat('');
+        setLanguage('English');
+        setSubjects([]);
+        setOriginalSource('');
+        setAccessRights('Family Members');
+
+      } catch (error: any) {
+        console.error('Error in transaction:', error);
+        setIsUploading(false);
+        toast.error(`Transaction failed: ${error.message}`);
       }
-
-      const { nftId } = await response.json();
-      console.log('NFT metadata saved:', nftId);
-
-      // 11. Add to local state
-      console.log('Step 11: Updating local state');
-      setCapsules(prev => [...prev, {
-        id: tokenId.toString(),
-        title,
-        description,
-        mediaUrl: metadata.image,
-        type: mediaType,
-        status: 'minted',
-        date: new Date().toISOString()
-      }]);
-
-      setIsUploading(false);
-      console.log('✅ NFT minting process completed successfully!');
-      toast.success('NFT minted successfully!', {
-        description: 'Your memory has been preserved on the blockchain'
-      });
-      
-      // Clear form
-      setTitle('');
-      setDescription('');
-      setSelectedFile(null);
-      setPreviewUrl(null);
-      setArtifactDate(null);
 
     } catch (error: any) {
       console.error('❌ Error in minting process:', error);
@@ -765,6 +843,258 @@ export default function LegacyNFTPage() {
     );
   };
 
+  // Add view mode controls component
+  const ViewControls = () => (
+    <div className="flex items-center gap-2 mb-6">
+      <Button
+        variant={viewMode === 'grid' ? 'default' : 'outline'}
+        size="sm"
+        onClick={() => setViewMode('grid')}
+        className={cn(
+          "flex items-center gap-2",
+          viewMode === 'grid' && "bg-gradient-to-r from-indigo-500 to-purple-500"
+        )}
+      >
+        <LayoutGrid className="w-4 h-4" />
+        Grid View
+      </Button>
+      <Button
+        variant={viewMode === 'showcase' ? 'default' : 'outline'}
+        size="sm"
+        onClick={() => setViewMode('showcase')}
+        className={cn(
+          "flex items-center gap-2",
+          viewMode === 'showcase' && "bg-gradient-to-r from-indigo-500 to-purple-500"
+        )}
+      >
+        <Layout className="w-4 h-4" />
+        Showcase
+      </Button>
+      <Button
+        variant={viewMode === 'timeline' ? 'default' : 'outline'}
+        size="sm"
+        onClick={() => setViewMode('timeline')}
+        className={cn(
+          "flex items-center gap-2",
+          viewMode === 'timeline' && "bg-gradient-to-r from-indigo-500 to-purple-500"
+        )}
+      >
+        <Clock className="w-4 h-4" />
+        Timeline
+      </Button>
+    </div>
+  );
+
+  // Add showcase view component
+  const ShowcaseView = () => (
+    <div className="space-y-12">
+      {capsules.map((capsule, index) => (
+        <motion.div
+          key={capsule.id}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: index * 0.1 }}
+          className="flex flex-col md:flex-row gap-8 p-6 bg-white rounded-2xl shadow-lg"
+        >
+          {/* Media Side */}
+          <div className="md:w-1/2">
+            <div className="aspect-square relative rounded-xl overflow-hidden">
+              <Image
+                src={capsule.mediaUrl}
+                alt={capsule.title}
+                fill
+                className="object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+            </div>
+          </div>
+
+          {/* Content Side */}
+          <div className="md:w-1/2 space-y-6">
+            <div>
+              <h3 className="text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
+                {capsule.title}
+              </h3>
+              <p className="mt-2 text-gray-600 leading-relaxed">
+                {capsule.description}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-indigo-50 rounded-lg">
+                  <Calendar className="w-5 h-5 text-indigo-500" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Created on</p>
+                  <p className="font-medium text-gray-900">
+                    {new Date(capsule.date).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    })}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-purple-50 rounded-lg">
+                  <Shield className="w-5 h-5 text-purple-500" />
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Token ID</p>
+                  <p className="font-medium text-gray-900">#{capsule.id}</p>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white"
+              onClick={() => setSelectedCapsule(capsule)}
+            >
+              View Details
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  );
+
+  // Modify the main content rendering
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <div className="flex items-center justify-center h-full">
+          <div className="flex flex-col items-center gap-4">
+            <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
+            <p className="text-sm text-gray-500">Loading your NFT capsules...</p>
+          </div>
+        </div>
+      );
+    }
+
+    switch (viewMode) {
+      case 'showcase':
+        return <ShowcaseView />;
+      case 'timeline':
+        return (
+          <div className="max-w-3xl mx-auto">
+            {capsules.map((capsule, index) => (
+              <motion.div
+                key={capsule.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.1 }}
+                className="relative pl-8 pb-8 border-l-2 border-indigo-200 last:border-0"
+              >
+                <div className="absolute -left-2.5 top-0">
+                  <div className="w-5 h-5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500" />
+                </div>
+                <Card
+                  className="hover:shadow-lg transition-shadow cursor-pointer"
+                  onClick={() => setSelectedCapsule(capsule)}
+                >
+                  {/* Existing card content */}
+                  {/* ... */}
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        );
+      default:
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-[1400px] mx-auto">
+            {capsules.map((capsule) => (
+              <Card 
+                key={capsule.id} 
+                className="group relative overflow-hidden rounded-xl bg-white border-0 shadow-lg shadow-indigo-100/10 hover:shadow-xl hover:shadow-indigo-200/20 transition-all duration-300 cursor-pointer"
+                onClick={() => setSelectedCapsule(capsule)}
+              >
+                {/* Media Container with Gradient Overlay */}
+                <div className="aspect-square relative overflow-hidden rounded-t-xl">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-black/10 to-transparent z-10" />
+                  <Image
+                    src={capsule.mediaUrl}
+                    alt={capsule.title}
+                    fill
+                    className="object-cover transform group-hover:scale-105 transition-transform duration-500"
+                  />
+                  
+                  {/* Status Badge - Updated styling */}
+                  <div className="absolute top-4 right-4 z-20">
+                    <div className={cn(
+                      "px-4 py-2 rounded-full text-xs font-medium backdrop-blur-md transition-colors duration-200",
+                      capsule.status === "minted" 
+                        ? "bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-white border border-white/20" 
+                        : capsule.status === "minting" 
+                        ? "bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-white border border-white/20"
+                        : "bg-white/90 text-gray-700 border border-gray-200/20"
+                    )}>
+                      <div className="flex items-center gap-2">
+                        {capsule.status === "minted" && <Lock className="w-3.5 h-3.5" />}
+                        {capsule.status === "minting" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        {capsule.status === "draft" && <FileText className="w-3.5 h-3.5" />}
+                        {capsule.status.charAt(0).toUpperCase() + capsule.status.slice(1)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Type Badge - Updated styling */}
+                  <div className="absolute top-4 left-4 z-20">
+                    <div className="px-4 py-2 rounded-full text-xs font-medium bg-white/95 text-gray-700 shadow-lg backdrop-blur-md border border-gray-100 flex items-center gap-2">
+                      {capsule.type === "image" && <ImageIcon className="w-3.5 h-3.5" />}
+                      {capsule.type === "video" && <Film className="w-3.5 h-3.5" />}
+                      {capsule.type === "audio" && <Music className="w-3.5 h-3.5" />}
+                      {capsule.type === "document" && <FileText className="w-3.5 h-3.5" />}
+                      {capsule.type.charAt(0).toUpperCase() + capsule.type.slice(1)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Content - Updated styling */}
+                <div className="p-6 space-y-4">
+                  <div className="space-y-2">
+                    <CardTitle className="text-xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent line-clamp-1">
+                      {capsule.title}
+                    </CardTitle>
+                    <CardDescription className="text-sm text-gray-600 line-clamp-2">
+                      {capsule.description}
+                    </CardDescription>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                    <div className="flex items-center gap-2 text-sm text-gray-500">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100">
+                        <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                      </div>
+                      {new Date(capsule.date).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                      })}
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="font-medium text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                      onClick={() => setSelectedCapsule(capsule)}
+                    >
+                      View Details
+                      <ArrowRight className="w-4 h-4 ml-1.5" />
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Hover Overlay - Updated styling */}
+                <div className="absolute inset-0 bg-gradient-to-t from-indigo-500/5 via-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              </Card>
+            ))}
+          </div>
+        );
+    }
+  };
+
   return (
     <div className="flex h-screen bg-white overflow-hidden">
       <DashboardSidebar
@@ -816,104 +1146,14 @@ export default function LegacyNFTPage() {
               </div>
             </div>
 
+            {/* Add ViewControls before main content */}
+            <div className="px-6 pt-4">
+              <ViewControls />
+            </div>
+
             {/* Main Content */}
             <div className="flex-1 overflow-auto p-6">
-              {isLoading ? (
-                <div className="flex items-center justify-center h-full">
-                  <div className="flex flex-col items-center gap-4">
-                    <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
-                    <p className="text-sm text-gray-500">Loading your NFT capsules...</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-[1400px] mx-auto">
-                  {capsules.map((capsule) => (
-                    <Card 
-                      key={capsule.id} 
-                      className="group relative overflow-hidden rounded-xl bg-white border-0 shadow-lg shadow-indigo-100/10 hover:shadow-xl hover:shadow-indigo-200/20 transition-all duration-300 cursor-pointer"
-                      onClick={() => setSelectedCapsule(capsule)}
-                    >
-                      {/* Media Container with Gradient Overlay */}
-                      <div className="aspect-square relative overflow-hidden rounded-t-xl">
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-black/10 to-transparent z-10" />
-                        <Image
-                          src={capsule.mediaUrl}
-                          alt={capsule.title}
-                          fill
-                          className="object-cover transform group-hover:scale-105 transition-transform duration-500"
-                        />
-                        
-                        {/* Status Badge - Updated styling */}
-                        <div className="absolute top-4 right-4 z-20">
-                          <div className={cn(
-                            "px-4 py-2 rounded-full text-xs font-medium backdrop-blur-md transition-colors duration-200",
-                            capsule.status === "minted" 
-                              ? "bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-white border border-white/20" 
-                              : capsule.status === "minting" 
-                              ? "bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-white border border-white/20"
-                              : "bg-white/90 text-gray-700 border border-gray-200/20"
-                          )}>
-                            <div className="flex items-center gap-2">
-                              {capsule.status === "minted" && <Lock className="w-3.5 h-3.5" />}
-                              {capsule.status === "minting" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                              {capsule.status === "draft" && <FileText className="w-3.5 h-3.5" />}
-                              {capsule.status.charAt(0).toUpperCase() + capsule.status.slice(1)}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Type Badge - Updated styling */}
-                        <div className="absolute top-4 left-4 z-20">
-                          <div className="px-4 py-2 rounded-full text-xs font-medium bg-white/95 text-gray-700 shadow-lg backdrop-blur-md border border-gray-100 flex items-center gap-2">
-                            {capsule.type === "image" && <ImageIcon className="w-3.5 h-3.5" />}
-                            {capsule.type === "video" && <Film className="w-3.5 h-3.5" />}
-                            {capsule.type === "audio" && <Music className="w-3.5 h-3.5" />}
-                            {capsule.type === "document" && <FileText className="w-3.5 h-3.5" />}
-                            {capsule.type.charAt(0).toUpperCase() + capsule.type.slice(1)}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Content - Updated styling */}
-                      <div className="p-6 space-y-4">
-                        <div className="space-y-2">
-                          <CardTitle className="text-xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent line-clamp-1">
-                            {capsule.title}
-                          </CardTitle>
-                          <CardDescription className="text-sm text-gray-600 line-clamp-2">
-                            {capsule.description}
-                          </CardDescription>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                          <div className="flex items-center gap-2 text-sm text-gray-500">
-                            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100">
-                              <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                            </div>
-                            {new Date(capsule.date).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric'
-                            })}
-                          </div>
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            className="font-medium text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                            onClick={() => setSelectedCapsule(capsule)}
-                          >
-                            View Details
-                            <ArrowRight className="w-4 h-4 ml-1.5" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      {/* Hover Overlay - Updated styling */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-indigo-500/5 via-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    </Card>
-                  ))}
-                </div>
-              )}
+              {renderContent()}
             </div>
           </div>
         </ResizablePanel>
@@ -1164,6 +1404,113 @@ export default function LegacyNFTPage() {
                                   Specify when this memory or artifact was originally created
                                 </p>
                               </div>
+                            </div>
+                          </div>
+
+                          {/* Historical Context Form Fields */}
+                          <div className="space-y-4 pt-4 border-t border-gray-100">
+                            <h3 className="text-sm font-medium text-gray-900">Historical Context</h3>
+                            
+                            {/* Format */}
+                            <div>
+                              <Label htmlFor="format">Format</Label>
+                              <Input
+                                id="format"
+                                value={format}
+                                onChange={(e) => setFormat(e.target.value)}
+                                placeholder="e.g., JPEG, MP4, PDF"
+                                className="mt-1"
+                              />
+                            </div>
+
+                            {/* Language */}
+                            <div>
+                              <Label htmlFor="language">Language</Label>
+                              <select
+                                id="language"
+                                value={language}
+                                onChange={(e) => setLanguage(e.target.value)}
+                                className="w-full mt-1 rounded-md border border-gray-200"
+                              >
+                                <option value="English">English</option>
+                                <option value="Spanish">Spanish</option>
+                                <option value="French">French</option>
+                                {/* Add more languages as needed */}
+                              </select>
+                            </div>
+
+                            {/* Subjects/Tags */}
+                            <div>
+                              <Label htmlFor="subjects">Subjects/Tags</Label>
+                              <div className="flex gap-2 mt-1">
+                                <Input
+                                  id="subjects"
+                                  value={subjectInput}
+                                  onChange={(e) => setSubjectInput(e.target.value)}
+                                  placeholder="Add a subject tag"
+                                  onKeyPress={(e) => {
+                                    if (e.key === 'Enter' && subjectInput.trim()) {
+                                      setSubjects([...subjects, subjectInput.trim()]);
+                                      setSubjectInput('');
+                                    }
+                                  }}
+                                />
+                                <Button
+                                  type="button"
+                                  onClick={() => {
+                                    if (subjectInput.trim()) {
+                                      setSubjects([...subjects, subjectInput.trim()]);
+                                      setSubjectInput('');
+                                    }
+                                  }}
+                                >
+                                  Add
+                                </Button>
+                              </div>
+                              <div className="flex flex-wrap gap-2 mt-2">
+                                {subjects.map((subject, index) => (
+                                  <div
+                                    key={index}
+                                    className="px-2 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm flex items-center gap-1"
+                                  >
+                                    {subject}
+                                    <button
+                                      onClick={() => setSubjects(subjects.filter((_, i) => i !== index))}
+                                      className="hover:text-indigo-900"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Original Source */}
+                            <div>
+                              <Label htmlFor="originalSource">Original Source</Label>
+                              <Input
+                                id="originalSource"
+                                value={originalSource}
+                                onChange={(e) => setOriginalSource(e.target.value)}
+                                placeholder="e.g., Family Album, Oral Interview"
+                                className="mt-1"
+                              />
+                            </div>
+
+                            {/* Access Rights */}
+                            <div>
+                              <Label htmlFor="accessRights">Access Rights</Label>
+                              <select
+                                id="accessRights"
+                                value={accessRights}
+                                onChange={(e) => setAccessRights(e.target.value)}
+                                className="w-full mt-1 rounded-md border border-gray-200"
+                              >
+                                <option value="Family Members">Family Members Only</option>
+                                <option value="Extended Family">Extended Family</option>
+                                <option value="Public">Public</option>
+                                <option value="Inheritors">Specified Inheritors Only</option>
+                              </select>
                             </div>
                           </div>
 
