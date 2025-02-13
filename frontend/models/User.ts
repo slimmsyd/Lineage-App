@@ -20,6 +20,34 @@ const familyConnectionSchema = new mongoose.Schema({
   }
 }, { _id: false });
 
+const nftValidationRequestSchema = new mongoose.Schema({
+  requestId: {
+    type: String,
+    required: true
+  },
+  nftTitle: {
+    type: String,
+    required: true
+  },
+  creatorAddress: {
+    type: String,
+    required: true
+  },
+  creatorName: {
+    type: String,
+    required: true
+  },
+  status: {
+    type: String,
+    enum: ['pending', 'approved', 'rejected'],
+    default: 'pending'
+  },
+  timestamp: {
+    type: Date,
+    default: Date.now
+  }
+}, { _id: false });
+
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -157,7 +185,8 @@ const userSchema = new mongoose.Schema({
   secondaryWallet: {
     type: String,
     default: null
-  }
+  },
+  nftValidationRequests: [nftValidationRequestSchema]
 }, {
   timestamps: true
 });

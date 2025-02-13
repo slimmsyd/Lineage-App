@@ -53,6 +53,8 @@ import { WorkspaceNameEditor } from "./workspace-name-editor";
 import KinnectedAsset from "@/public/dashboard/KinnectAsset1.png";
 import KinnectAsset1 from "@/public/dashboard/KinnectAsset3.png";
 import KinnectAsset2 from "@/public/dashboard/KinnectedAsset.png";
+import { getContract } from '@/utils/contract';
+import { toast } from "react-hot-toast";
 
 interface Workspace {
   workspaceId: {
@@ -82,6 +84,16 @@ interface RelationshipRequest {
   fromUserName: string;
   relationship: string;
   timestamp: Date;
+}
+
+interface NFTValidationRequest {
+  requestId: string;
+  nftTitle: string;
+  creatorAddress: string;
+  creatorName: string;
+  timestamp: Date;
+  validationCount: number;
+  requiredValidations: number;
 }
 
 export function RightDashboard({ userName, userAvatar, userRole, familyMemberCount, onInvite, onSendMessage }: RightDashboardProps) {
@@ -115,6 +127,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [mockWorkspace, setMockWorkspace] = useState<any>(null);
   const [randomImage, setRandomImage] = useState("");
   const [images, setImages] = useState<string[]>([]);
+  const [nftValidationRequests, setNftValidationRequests] = useState<NFTValidationRequest[]>([]);
+  const [isValidating, setIsValidating] = useState<string | null>(null);
 
   const fetchCurrentUser = async () => {
     try {
@@ -432,6 +446,73 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       setImages(imagePaths);
     });
   }, []);
+
+  const fetchNFTValidationRequests = async () => {
+    try {
+      // Get connected wallet address
+      if (typeof window.ethereum === 'undefined') return;
+      
+      const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+      if (!accounts || accounts.length === 0) return;
+      
+      const walletAddress = accounts[0];
+
+      // Get MultiSigLineage contract
+      const contract = await getContract('MultiSigLineage');
+      
+      // Get pending validations for this wallet address
+      const pendingRequests = await contract.getPendingValidationsForValidator(walletAddress);
+      
+      // Transform the data
+      const requests = await Promise.all(pendingRequests.map(async (req: any) => {
+        const details = await contract.getRequestDetails(req.requestId);
+        const status = await contract.getRequestValidationStatus(req.requestId);
+        
+        return {
+          requestId: req.requestId.toString(),
+          nftTitle: details.title,
+          creatorAddress: details.creator,
+          creatorName: details.creator_name,
+          timestamp: new Date(Number(details.timestamp) * 1000),
+          validationCount: Number(status.validationCount),
+          requiredValidations: 3 // This should match your contract's REQUIRED_VALIDATIONS
+        };
+      }));
+
+      setNftValidationRequests(requests);
+    } catch (error) {
+      console.error('Error fetching NFT validation requests:', error);
+    }
+  };
+
+  const handleNFTValidation = async (requestId: string, approve: boolean) => {
+    try {
+      setIsValidating(requestId);
+      
+      const contract = await getContract('MultiSigLineage');
+      
+      if (approve) {
+        const tx = await contract.validateNFTRequest(requestId);
+        await tx.wait();
+        
+        toast.success('NFT validated successfully');
+        fetchNFTValidationRequests(); // Refresh the list
+      }
+    } catch (error: any) {
+      console.error('Error validating NFT:', error);
+      toast.error(error.message);
+    } finally {
+      setIsValidating(null);
+    }
+  };
+
+  useEffect(() => {
+    if (currentUser?.id) {
+      fetchNFTValidationRequests();
+      const interval = setInterval(fetchNFTValidationRequests, 30000);
+      return () => clearInterval(interval);
+    }
+  }, [currentUser]);
 
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
@@ -834,7 +915,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
             <CardHeader className="py-2 px-3">
               <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" />
-                Pending Requests ({relationshipRequests.length})
+                Pending Requests ({relationshipRequests.length + nftValidationRequests.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="px-3 pb-3">
@@ -878,6 +959,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                       </Button>
                     </div>
                   </div>
+                ))}
+
+                {nftValidationRequests.map((request) => (
+                  <NFTValidationRequestCard key={request.requestId} request={request} />
                 ))}
               </div>
             </CardContent>
@@ -1090,7 +1175,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <CardHeader className="py-2 px-3">
                       <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-orange-400" />
-                        Pending Requests ({relationshipRequests.length})
+                        Pending Requests ({relationshipRequests.length + nftValidationRequests.length})
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="px-3 pb-3">
@@ -1129,6 +1214,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                               </Button>
                             </div>
                           </div>
+                        ))}
+
+                        {nftValidationRequests.map((request) => (
+                          <NFTValidationRequestCard key={request.requestId} request={request} />
                         ))}
                       </div>
                     </CardContent>
@@ -1321,4 +1410,49 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       )}
     </>
   );
-} 
+}
+
+const NFTValidationRequestCard = ({ request }: { request: NFTValidationRequest }) => (
+  <div 
+    key={request.requestId} 
+    className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10"
+  >
+    <div className="flex items-center gap-2">
+      <div className="w-1 h-1 rounded-full bg-indigo-400/50" />
+      <div className="flex-1">
+        <p className="text-sm text-white">{request.nftTitle}</p>
+        <p className="text-[10px] text-zinc-400">
+          Requested by {request.creatorName}
+        </p>
+        {/* Add validation progress */}
+        <div className="mt-1 flex items-center gap-2">
+          <div className="flex-1 h-1 bg-gray-700 rounded-full overflow-hidden">
+            <div 
+              className="h-full bg-gradient-to-r from-indigo-500 to-purple-500"
+              style={{ width: `${(request.validationCount / request.requiredValidations) * 100}%` }}
+            />
+          </div>
+          <span className="text-[10px] text-zinc-400">
+            {request.validationCount}/{request.requiredValidations} validations
+          </span>
+        </div>
+      </div>
+    </div>
+    <div className="flex gap-1">
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => handleNFTValidation(request.requestId, true)}
+        className="h-6 px-2 text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
+        disabled={isValidating === request.requestId}
+      >
+        {isValidating === request.requestId ? (
+          <span className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
+            Validating...
+          </span>
+        ) : 'Validate NFT'}
+      </Button>
+    </div>
+  </div>
+); 

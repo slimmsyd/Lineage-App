@@ -66,6 +66,13 @@ import LineageNFT from '@/contracts/LineageNFT.json';
 import { uploadFileToArweave, uploadMetadataToArweave } from '@/utils/arweave';
 import { getContract, checkNetwork, connectWallet } from '@/utils/contract';
 import { toast } from 'sonner';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface NFTCapsule {
   id: string;
@@ -73,7 +80,7 @@ interface NFTCapsule {
   description: string;
   mediaUrl: string;
   type: "image" | "video" | "audio" | "document";
-  status: "draft" | "minting" | "minted";
+  status: "draft" | "minting" | "minted" | "pending" | "validating";
   date: string;
   format?: string;
   language?: string;
@@ -85,6 +92,9 @@ interface NFTCapsule {
   verifiers?: string[];
   accessRights?: string;
   contentHash?: string;
+  contractType: 'standard' | 'multisig';
+  validationCount?: number;
+  requiredValidations?: number;
 }
 
 interface UserState {
@@ -110,6 +120,8 @@ export default function LegacyNFTPage() {
   const router = useRouter();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [customPreviewFile, setCustomPreviewFile] = useState<File | null>(null);
+  const [customPreviewUrl, setCustomPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [title, setTitle] = useState("");
@@ -137,6 +149,11 @@ export default function LegacyNFTPage() {
   const [originalSource, setOriginalSource] = useState("");
   const [accessRights, setAccessRights] = useState("Family Members");
   const [subjectInput, setSubjectInput] = useState("");
+  const [isMultiSig, setIsMultiSig] = useState(false);
+  const [validators, setValidators] = useState<Array<{ address: string }>>([]);
+  const [nftType, setNftType] = useState<'standard' | 'multisig'>('standard');
+  const [standardNFTs, setStandardNFTs] = useState<NFTCapsule[]>([]);
+  const [multiSigNFTs, setMultiSigNFTs] = useState<NFTCapsule[]>([]);
 
   useEffect(() => {
     const loadUserDetails = async () => {
@@ -169,84 +186,177 @@ export default function LegacyNFTPage() {
     loadUserDetails();
   }, []);
 
-  // Function to fetch NFTs for a wallet
-  const fetchUserNFTs = async (address: string) => {
+  // Separate fetch functions for each contract type
+  const fetchStandardNFTs = async (address: string) => {
     try {
-      setIsLoading(true);
-      console.log('🔍 Starting NFT fetch for address:', address);
+      console.log('🔍 Fetching standard NFTs for address:', address);
+      const contract = await getContract('LineageNFT');
       
-      let contract;
-      try {
-        contract = await getContract(false);
-        
-        // Get balance
-        const balance = await contract.balanceOf(address);
-        console.log('✅ NFT Balance:', balance);
+      // Get balance
+      const balance = await contract.balanceOf(address);
+      console.log('✅ Standard NFT Balance:', balance.toString());
+      
 
-        if (Number(balance) === 0) {
-          console.log('No NFTs found for this address');
-          setIsLoading(false);
-          return;
-        }
+      if (Number(balance) === 0) {
+        console.log('No standard NFTs found for this address');
+        return [];
+      }
 
-        // Array to store NFTs
-        const nfts = [];
-        
-        // Iterate through potential token IDs
-        for (let tokenId = 1; tokenId <= 100; tokenId++) {
-          try {
-            const owner = await contract.ownerOf(tokenId);
-            if (owner.toLowerCase() === address.toLowerCase()) {
-              const metadata = await contract.getNFTMetadata(tokenId);
-              console.log('Raw metadata timestamp:', metadata[4]); // Debug log
-              
-              // Convert from seconds to milliseconds
-              const timestamp = Number(metadata[4]) * 1000;
-              const date = timestamp > 0 
-                ? new Date(timestamp).toISOString()
-                : new Date().toISOString(); // Fallback to current date if invalid
-              
-              nfts.push({
-                id: tokenId.toString(),
-                title: metadata[0],
-                description: metadata[1],
-                mediaUrl: metadata[2],
-                type: metadata[3],
-                status: "minted",
-                date: date
-              });
-              
-              console.log('Processed NFT:', {
-                tokenId,
-                timestamp,
-                date,
-                rawDate: metadata[4]
-              });
+      // Array to store NFTs
+      const nfts: NFTCapsule[] = [];
+      
+      // Iterate through potential token IDs
+      for (let tokenId = 1; tokenId <= Number(balance); tokenId++) {
+        try {
+          console.log(`Checking token ID ${tokenId}...`);
+          const owner = await contract.ownerOf(tokenId);
+          console.log(`Token ${tokenId} owner:`, owner);
+          console.log(`Current address:`, address);
+          
+          if (owner.toLowerCase() === address.toLowerCase()) {
+            console.log(`Found matching token ${tokenId}, fetching metadata...`);
+            
+            // Get token URI first
+            const tokenURI = await contract.tokenURI(tokenId);
+            console.log(`Token URI:`, tokenURI);
+
+            if (tokenURI) {
+              try {
+                // Try to get metadata from URI
+                const response = await fetch(tokenURI);
+                const metadata = await response.json();
+                console.log(`Metadata from URI for token ${tokenId}:`, metadata);
+
+                const nft: NFTCapsule = {
+                  id: tokenId.toString(),
+                  title: metadata.name || `NFT #${tokenId}`,
+                  description: metadata.description || '',
+                  mediaUrl: metadata.image || metadata.mediaUrl || metadata.media,
+                  type: metadata.mediaType || "image",
+                  status: "minted",
+                  date: metadata.artifactDate ? new Date(metadata.artifactDate).toISOString() : new Date().toISOString(),
+                  format: metadata.format,
+                  language: metadata.language,
+                  creator: metadata.creator,
+                  creatorRole: metadata.creatorRole,
+                  subjects: metadata.subjects,
+                  originalSource: metadata.originalSource,
+                  chainOfCustody: metadata.chainOfCustody,
+                  verifiers: metadata.verifiers,
+                  accessRights: metadata.accessRights,
+                  contentHash: metadata.contentHash,
+                  contractType: 'standard'
+                };
+
+                console.log(`Processed NFT ${tokenId}:`, nft);
+                nfts.push(nft);
+              } catch (uriError) {
+                console.error(`Error fetching metadata from URI for token ${tokenId}:`, uriError);
+                // If URI fetch fails, create a basic NFT object
+                const nft: NFTCapsule = {
+                  id: tokenId.toString(),
+                  title: `NFT #${tokenId}`,
+                  description: '',
+                  mediaUrl: tokenURI,
+                  type: "image",
+                  status: "minted",
+                  date: new Date().toISOString(),
+                  contractType: 'standard'
+                };
+                nfts.push(nft);
+              }
             }
-          } catch (error) {
-            console.error('Error processing NFT metadata:', error);
-            continue;
           }
+        } catch (error) {
+          console.log(`Error processing token ${tokenId}:`, error);
+          continue;
         }
-        
-        if (nfts.length > 0) {
-          console.log('✅ Successfully fetched NFTs:', nfts);
-          setCapsules(nfts as NFTCapsule[]);
-          console.log('Capsules:', capsules);
-          setIsLoading(false);
-          return;
-        }
-        
-      } catch (error: any) {
-        console.error('❌ Contract error:', error);
-        console.log('Falling back to MongoDB...');
       }
       
-      setIsLoading(false);
+      console.log('Final NFTs array:', nfts);
+      return nfts;
+      
     } catch (error: any) {
-      setIsLoading(false);
-      console.error('❌ Fatal error in fetchUserNFTs:', error);
+      console.error('Error fetching standard NFTs:', error);
+      return [];
+    }
+  };
+
+  const fetchMultiSigNFTs = async (address: string) => {
+    try {
+      console.log('🔍 Fetching multi-sig NFTs for address:', address);
+      const contract = await getContract('MultiSigLineage');
+      
+      // Get all NFT requests for this address
+      const requestCount = await contract.getRequestCount();
+      const nfts: NFTCapsule[] = [];
+
+      for (let requestId = 1; requestId <= requestCount; requestId++) {
+        try {
+          const details = await contract.getRequestDetails(requestId);
+          if (details.creator.toLowerCase() === address.toLowerCase()) {
+            const status = await contract.getRequestValidationStatus(requestId);
+            
+            nfts.push({
+              id: requestId.toString(),
+              title: details.title,
+              description: details.description,
+              mediaUrl: details.mediaUrl,
+              type: details.mediaType as "image" | "video" | "audio" | "document",
+              status: status.isMinted ? "minted" : "pending",
+              date: new Date(Number(details.timestamp) * 1000).toISOString(),
+              validationCount: Number(status.validationCount),
+              requiredValidations: 3,
+              contractType: 'multisig' as const
+            });
+          }
+        } catch (error) {
+          continue;
+        }
+      }
+
+      return nfts;
+      
+    } catch (error: any) {
+      console.error('Error fetching multi-sig NFTs:', error);
+      return [];
+    }
+  };
+
+  // Combined fetch function
+  const fetchUserNFTs = async (address: string) => {
+    setIsLoading(true);
+    
+    try {
+      // Fetch both types of NFTs and get their results directly
+      const [standardNFTsResult, multiSigNFTsResult] = await Promise.all([
+        (async () => {
+          const nfts = await fetchStandardNFTs(address);
+          setStandardNFTs(nfts);
+          return nfts;
+        })(),
+        (async () => {
+          const nfts = await fetchMultiSigNFTs(address);
+          setMultiSigNFTs(nfts);
+          return nfts;
+        })()
+      ]);
+
+      console.log("Standard NFTs result:", standardNFTsResult);
+      console.log("Multi-sig NFTs result:", multiSigNFTsResult);
+
+      // Combine NFTs for display using the direct results
+      const allNFTs = [...standardNFTsResult, ...multiSigNFTsResult].sort((a, b) => 
+        new Date(b.date).getTime() - new Date(a.date).getTime()
+      );
+
+      console.log("Combined NFTs:", allNFTs);
+      setCapsules(allNFTs);
+    } catch (error: any) {
+      console.error('Error fetching NFTs:', error);
       toast.error(`Failed to load your NFTs: ${error.message}`);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -307,8 +417,22 @@ export default function LegacyNFTPage() {
     const file = event.target.files?.[0];
     if (file) {
       setSelectedFile(file);
+      if (file.type.startsWith('image/')) {
+        const url = URL.createObjectURL(file);
+        setPreviewUrl(url);
+      } else {
+        // For non-image files, show default icon preview
+        setPreviewUrl(null);
+      }
+    }
+  };
+
+  const handleCustomPreviewSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      setCustomPreviewFile(file);
       const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
+      setCustomPreviewUrl(url);
     }
   };
 
@@ -340,11 +464,16 @@ export default function LegacyNFTPage() {
       const supportedTypes = ['image/', 'video/', 'audio/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
       if (supportedTypes.some(type => file.type.startsWith(type))) {
         setSelectedFile(file);
-        const url = URL.createObjectURL(file);
-        setPreviewUrl(url);
+        if (file.type.startsWith('image/')) {
+          const url = URL.createObjectURL(file);
+          setPreviewUrl(url);
+          setCustomPreviewUrl(null);
+          setCustomPreviewFile(null);
+        } else {
+          setPreviewUrl(null);
+        }
       } else {
-        // You might want to add error handling here
-        alert('File type not supported');
+        toast.error('File type not supported');
       }
     }
   };
@@ -361,35 +490,45 @@ export default function LegacyNFTPage() {
   ) => {
     try {
       console.log('🚀 Starting NFT minting process...');
-      console.log('File:', { name: file.name, type: file.type, size: file.size });
-      console.log('Metadata:', { title, description, artifactDate: artifactDate.toISOString() });
-      
       setIsUploading(true);
 
-      // 1. Check network and connect wallet
+      // 1. Check network and connect wallet first
       console.log('Step 1: Checking network and connecting wallet');
       const isCorrectNetwork = await checkNetwork();
       if (!isCorrectNetwork) {
-        console.error('❌ Network check failed');
-        toast.error('Please connect to Polygon Amoy network');
-        return;
+        throw new Error('Please connect to Polygon Amoy network');
       }
       const account = await handleConnectWallet();
       console.log('Connected account:', account);
 
-      // 2. Upload the file to Arweave
-      console.log('Step 2: Uploading file to Arweave');
-      const uploadToastId = toast.loading('Uploading file to storage...');
-      const { arweaveUrl, arweaveId, storage } = await uploadFileToArweave(file);
-      toast.dismiss(uploadToastId);
-      console.log('File uploaded:', { arweaveUrl, arweaveId, storage });
-      
-      // 3. Calculate content hash
-      const contentHash = ethers.keccak256(
-        ethers.toUtf8Bytes(arweaveUrl)
-      );
+      // 2. Get contract instance
+      console.log('Step 2: Getting contract instance');
+      const contract = await getContract('LineageNFT');
+      if (!contract) {
+        throw new Error('Failed to get contract instance');
+      }
 
-      // 4. Determine media type and format
+      // 3. Upload main file and preview image to Arweave
+      console.log('Step 3: Uploading files to Arweave');
+      const uploadToastId = toast.loading('Uploading to Arweave...');
+      
+      // Upload main file
+      const { arweaveUrl: mainFileUrl, arweaveId, storage } = await uploadFileToArweave(file);
+      console.log('Main file uploaded:', { mainFileUrl, arweaveId, storage });
+
+      // Upload preview image if exists
+      let previewImageUrl = mainFileUrl;
+      if (customPreviewFile && !file.type.startsWith('image/')) {
+        const { arweaveUrl: customPreviewUrl } = await uploadFileToArweave(customPreviewFile);
+        previewImageUrl = customPreviewUrl;
+        console.log('Preview image uploaded:', { previewImageUrl });
+      }
+
+      // 4. Calculate content hash from arweaveUrl
+      const contentHash = ethers.keccak256(ethers.toUtf8Bytes(mainFileUrl));
+
+      // 5. Prepare metadata
+      console.log('Step 5: Preparing metadata');
       const fileFormat = file.type.split('/')[1].toUpperCase();
       const mediaType = file.type.startsWith('image/') 
         ? 'image' 
@@ -398,15 +537,13 @@ export default function LegacyNFTPage() {
           : file.type.startsWith('audio/') 
             ? 'audio' 
             : 'document';
-      console.log('Media type determined:', mediaType);
 
-      // 5. Create enhanced metadata
       const metadata = {
         name: title,
         description,
-        image: arweaveUrl,
-        external_url: arweaveUrl,
-        animation_url: mediaType !== 'image' ? arweaveUrl : undefined,
+        image: previewImageUrl, // Use preview image URL for the NFT display
+        external_url: mainFileUrl,
+        animation_url: mediaType !== 'image' ? mainFileUrl : undefined,
         mediaType,
         format: fileFormat,
         language,
@@ -435,74 +572,79 @@ export default function LegacyNFTPage() {
           } : null
         },
         attributes: [
-          {
-            trait_type: "NFT Type",
-            value: "LegacyNFT"
-          },
-          {
-            trait_type: "Media Type",
-            value: mediaType
-          },
-          {
-            trait_type: "Format",
-            value: fileFormat
-          },
-          {
-            trait_type: "Language",
-            value: language
-          },
-          {
-            trait_type: "Creation Date",
-            value: new Date().toISOString()
-          },
-          {
-            trait_type: "Artifact Date",
-            value: artifactDate.toISOString()
-          },
-          {
-            trait_type: "Creator Role",
-            value: userDetails.familyRole || "Member"
-          },
-          {
-            trait_type: "Original Source",
-            value: originalSource
-          },
-          {
-            trait_type: "Access Rights",
-            value: accessRights
-          },
+          { trait_type: "NFT Type", value: "LegacyNFT" },
+          { trait_type: "Media Type", value: mediaType },
+          { trait_type: "Format", value: fileFormat },
+          { trait_type: "Language", value: language },
+          { trait_type: "Creation Date", value: new Date().toISOString() },
+          { trait_type: "Artifact Date", value: artifactDate.toISOString() },
+          { trait_type: "Creator Role", value: userDetails.familyRole || "Member" },
+          { trait_type: "Original Source", value: originalSource },
+          { trait_type: "Access Rights", value: accessRights },
           ...subjects.map(subject => ({
             trait_type: "Subject",
             value: subject
           }))
         ]
       };
-      console.log('Metadata created:', metadata);
 
       // 6. Upload metadata to Arweave
       console.log('Step 6: Uploading metadata to Arweave');
-      const metadataToastId = toast.loading('Preparing metadata...');
       const { arweaveUrl: tokenURI, arweaveId: metadataId } = await uploadMetadataToArweave(metadata);
-      toast.dismiss(metadataToastId);
-      console.log('Metadata uploaded to Arweave:', { tokenURI, metadataId });
+      toast.dismiss(uploadToastId);
+      console.log('Metadata uploaded:', { tokenURI, metadataId });
 
-      // 7. Get contract with signer
-      console.log('Step 7: Getting contract with signer');
-      const contract = await getContract(true);
-      console.log('Contract instance obtained');
-
-      // 8. Mint NFT with enhanced metadata
-      console.log('Step 8: Minting NFT');
+      // 7. Mint NFT
+      console.log('Step 7: Minting NFT');
       const mintToastId = toast.loading('Minting NFT...');
+      
+      const tx = await contract.mintNFT(
+        account,
+        tokenURI,
+        title,
+        description,
+        mainFileUrl, // Use main file URL for the actual content
+        mediaType,
+        fileFormat,
+        language,
+        userDetails.name,
+        userDetails.familyRole,
+        Math.floor(artifactDate.getTime() / 1000),
+        subjects,
+        originalSource,
+        accessRights,
+        contentHash
+      );
 
-      try {
-        // Mint NFT with enhanced metadata
-        console.log('Minting NFT with parameters:', {
-          account,
-          tokenURI,
+      console.log('Transaction submitted:', tx.hash);
+      const receipt = await tx.wait();
+      toast.dismiss(mintToastId);
+      
+      if (!receipt) {
+        throw new Error('Failed to get transaction receipt');
+      }
+
+      // Get token ID from event
+      const event = receipt.logs.find(
+        (log: any) => log.fragment?.name === 'NFTMinted'
+      ) as ethers.EventLog | undefined;
+
+      if (!event || !event.args) {
+        throw new Error('Failed to get NFTMinted event');
+      }
+
+      const tokenId = event.args[1];
+      console.log('Token ID:', tokenId?.toString());
+
+      // 8. Save NFT metadata to MongoDB
+      const response = await fetch(`/api/nft/${account}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           title,
           description,
-          mediaUrl: arweaveUrl,
+          mediaUrl: mainFileUrl,
+          previewUrl: previewImageUrl,
           mediaType,
           format: fileFormat,
           language,
@@ -512,140 +654,68 @@ export default function LegacyNFTPage() {
           subjects,
           originalSource,
           accessRights,
-          contentHash
-        });
-
-        const tx = await contract.mintNFT(
-          account,
+          contentHash,
+          tokenId: tokenId.toString(),
           tokenURI,
-          title,
-          description,
-          arweaveUrl,
-          mediaType,
-          fileFormat,
-          language,
-          userDetails.name,
-          userDetails.familyRole,
-          Math.floor(artifactDate.getTime() / 1000),
-          subjects,
-          originalSource,
-          accessRights,
-          contentHash
-        );
+          transactionHash: tx.hash,
+          arweaveId: metadataId
+        }),
+      });
 
-        console.log('Mint transaction submitted:', tx.hash);
-        
-        // Wait for confirmation
-        const receipt = await tx.wait();
-        console.log('Transaction confirmed:', receipt);
-
-        if (!receipt) {
-          throw new Error('Failed to get transaction receipt');
-        }
-
-        // Get token ID from event
-        const event = receipt.logs.find(
-          (log: any) => log.fragment?.name === 'NFTMinted'
-        ) as ethers.EventLog | undefined;
-
-        if (!event || !event.args) {
-          throw new Error('Failed to get NFTMinted event');
-        }
-
-        const tokenId = event.args[1];
-        console.log('Token ID:', tokenId?.toString());
-
-        // Save NFT metadata to MongoDB
-        const response = await fetch(`/api/nft/${account}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            title,
-            description,
-            mediaUrl: arweaveUrl,
-            mediaType,
-            format: fileFormat,
-            language,
-            creator: userDetails.name,
-            creatorRole: userDetails.familyRole,
-            artifactDate: Math.floor(artifactDate.getTime() / 1000),
-            subjects,
-            originalSource,
-            accessRights,
-            contentHash,
-            tokenId: tokenId.toString(),
-            tokenURI,
-            transactionHash: tx.hash,
-            arweaveId: metadataId
-          }),
-        });
-
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(`Failed to save NFT metadata: ${error.message}`);
-        }
-
-        const { nftId } = await response.json();
-        console.log('NFT metadata saved:', nftId);
-
-        // Add to local state
-        setCapsules(prev => [...prev, {
-          id: tokenId.toString(),
-          title,
-          description,
-          mediaUrl: arweaveUrl,
-          type: mediaType,
-          format: fileFormat,
-          language,
-          creator: userDetails.name,
-          creatorRole: userDetails.familyRole,
-          subjects,
-          originalSource,
-          chainOfCustody: [userDetails.name],
-          verifiers: [],
-          accessRights,
-          status: 'minted',
-          date: new Date().toISOString()
-        }]);
-
-        setIsUploading(false);
-        console.log('✅ NFT minting process completed successfully!');
-        toast.success('NFT minted successfully!', {
-          description: 'Your memory has been preserved on the blockchain'
-        });
-        
-        // Clear form
-        setTitle('');
-        setDescription('');
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        setArtifactDate(null);
-        setFormat('');
-        setLanguage('English');
-        setSubjects([]);
-        setOriginalSource('');
-        setAccessRights('Family Members');
-
-      } catch (error: any) {
-        console.error('Error in transaction:', error);
-        setIsUploading(false);
-        toast.error(`Transaction failed: ${error.message}`);
+      if (!response.ok) {
+        throw new Error(`Failed to save NFT metadata: ${await response.text()}`);
       }
+
+      const { nftId } = await response.json();
+      console.log('NFT metadata saved:', nftId);
+
+      // 9. Update UI state
+      setCapsules(prev => [...prev, {
+        id: tokenId.toString(),
+        title,
+        description,
+        mediaUrl: previewImageUrl, // Use preview image URL for display
+        type: mediaType,
+        format: fileFormat,
+        language,
+        creator: userDetails.name,
+        creatorRole: userDetails.familyRole,
+        subjects,
+        originalSource,
+        chainOfCustody: [userDetails.name],
+        verifiers: [],
+        accessRights,
+        status: 'minted',
+        date: new Date().toISOString(),
+        contractType: 'standard'
+      }]);
+
+      // Success notifications and cleanup
+      toast.success('NFT minted successfully!', {
+        description: 'Your memory has been preserved on the blockchain'
+      });
+      
+      // Reset form
+      setTitle('');
+      setDescription('');
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setCustomPreviewFile(null);
+      setCustomPreviewUrl(null);
+      setArtifactDate(null);
+      setFormat('');
+      setLanguage('English');
+      setSubjects([]);
+      setOriginalSource('');
+      setAccessRights('Family Members');
 
     } catch (error: any) {
       console.error('❌ Error in minting process:', error);
-      console.error('Error details:', {
-        message: error.message,
-        code: error.code,
-        data: error.data,
-        stack: error.stack
-      });
-      setIsUploading(false);
-      // Dismiss any remaining loading toasts
-      toast.dismiss();
       toast.error(error.message || 'Failed to mint NFT');
+      throw error; // Re-throw to be handled by the caller
+    } finally {
+      setIsUploading(false);
+      toast.dismiss();
     }
   };
 
@@ -1098,6 +1168,366 @@ export default function LegacyNFTPage() {
     }
   };
 
+  // Add this new component for NFT type selection
+  const NFTTypeSelector = () => (
+    <div className="space-y-4 mb-6 border-b border-gray-100 pb-6">
+      <div className="flex items-center justify-between">
+        <Label className="text-base font-semibold text-gray-900">NFT Type</Label>
+        <span className="text-xs text-gray-500">Select minting process</span>
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <Button
+          type="button"
+          variant={!isMultiSig ? "default" : "outline"}
+          className={cn(
+            "relative flex flex-col items-center justify-center gap-3 p-6 h-auto group transition-all duration-300",
+            !isMultiSig 
+              ? "bg-white/80 hover:bg-white shadow-lg hover:shadow-xl backdrop-blur-sm hover:scale-[1.02] ring-1 ring-black/5" 
+              : "bg-gradient-to-br from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 shadow-lg hover:shadow-indigo-500/25 hover:scale-[1.02]"
+          )}
+          onClick={() => setIsMultiSig(false)}
+        >
+          <div className={cn(
+            "w-12 h-12 rounded-full flex items-center justify-center transition-transform duration-300 group-hover:scale-110",
+            !isMultiSig 
+              ? "bg-gradient-to-br from-indigo-100 to-purple-100 shadow-inner" 
+              : "bg-white/20 backdrop-blur-sm"
+          )}>
+            <Lock className={cn(
+              "h-6 w-6 transition-colors duration-300",
+              !isMultiSig ? "text-indigo-600" : "text-white"
+            )} />
+          </div>
+          <div className="text-center relative z-10">
+            <div className={cn(
+              "font-medium mb-1 transition-colors duration-300",
+              !isMultiSig 
+                ? "text-gray-900 bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent" 
+                : "text-white"
+            )}>Standard NFT</div>
+            <div className={cn(
+              "text-xs transition-colors duration-300",
+              !isMultiSig 
+                ? "text-gray-500" 
+                : "text-white/90"
+            )}>Direct minting process</div>
+          </div>
+          <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        </Button>
+
+        <Button
+          type="button"
+          variant={isMultiSig ? "default" : "outline"}
+          className={cn(
+            "relative flex flex-col items-center justify-center gap-3 p-6 h-auto group transition-all duration-300",
+            isMultiSig 
+              ? "bg-white/80 hover:bg-white shadow-lg hover:shadow-xl backdrop-blur-sm hover:scale-[1.02] ring-1 ring-black/5" 
+              : "bg-gradient-to-br from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-lg hover:shadow-purple-500/25 hover:scale-[1.02]"
+          )}
+          onClick={() => setIsMultiSig(true)}
+        >
+          <div className={cn(
+            "w-12 h-12 rounded-full flex items-center justify-center transition-transform duration-300 group-hover:scale-110",
+            isMultiSig 
+              ? "bg-gradient-to-br from-purple-100 to-indigo-100 shadow-inner" 
+              : "bg-white/20 backdrop-blur-sm"
+          )}>
+            <Shield className={cn(
+              "h-6 w-6 transition-colors duration-300",
+              isMultiSig ? "text-purple-600" : "text-white"
+            )} />
+          </div>
+          <div className="text-center relative z-10">
+            <div className={cn(
+              "font-medium mb-1 transition-colors duration-300",
+              isMultiSig 
+                ? "text-gray-900 bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent" 
+                : "text-white"
+            )}>Multi-Sig NFT</div>
+            <div className={cn(
+              "text-xs transition-colors duration-300",
+              isMultiSig 
+                ? "text-gray-500" 
+                : "text-white/90"
+            )}>Requires validator approval</div>
+          </div>
+          <div className="absolute inset-0 rounded-lg bg-gradient-to-br from-white/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        </Button>
+      </div>
+    </div>
+  );
+
+  // Add Validator Section Component
+  const ValidatorSection = () => (
+    <div className="space-y-4 mb-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <Label className="text-base font-semibold text-gray-900">Validators</Label>
+          <p className="text-sm text-gray-500 mt-1">Add addresses that need to approve this NFT</p>
+        </div>
+        <Button 
+          variant="outline" 
+          onClick={() => setValidators([...validators, { address: '' }])}
+          disabled={validators.length >= 5}
+          className={cn(
+            "bg-white border-2 text-gray-900 hover:bg-purple-50/50",
+            validators.length >= 5 
+              ? "border-gray-200 text-gray-400" 
+              : "border-purple-200 text-purple-600 hover:border-purple-300"
+          )}
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          Add Validator
+        </Button>
+      </div>
+      
+      <div className="space-y-3">
+        {validators.map((validator, index) => (
+          <div 
+            key={index} 
+            className="flex gap-2 items-center bg-white rounded-xl p-3 border-2 border-indigo-100 shadow-sm hover:border-indigo-200 transition-colors"
+          >
+            <div className="flex-1 space-y-1">
+              <Label className="text-xs text-indigo-600 font-medium">Validator {index + 1}</Label>
+              <div className="relative">
+                <Input
+                  placeholder="Enter wallet address"
+                  value={validator.address}
+                  onChange={(e) => {
+                    const newValidators = [...validators];
+                    newValidators[index].address = e.target.value;
+                    setValidators(newValidators);
+                  }}
+                  className="border-gray-200 text-gray-900 bg-gray-50/50 focus:border-indigo-500 focus:ring-indigo-500 pl-9"
+                />
+                <Shield className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                const newValidators = validators.filter((_, i) => i !== index);
+                setValidators(newValidators);
+              }}
+              className="h-full aspect-square p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg"
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+        ))}
+
+        {validators.length === 0 && (
+          <div className="text-center py-8 px-4 border-2 border-dashed border-purple-200 rounded-xl bg-purple-50/30">
+            <Shield className="w-12 h-12 mx-auto text-purple-400 mb-3" />
+            <p className="text-sm font-medium text-purple-900">No validators added yet</p>
+            <p className="text-xs text-purple-600 mt-1">Add at least 3 validators to proceed</p>
+          </div>
+        )}
+
+        {validators.length > 0 && validators.length < 3 && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border-2 border-amber-200">
+            <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+            <p className="text-sm font-medium text-amber-800">
+              Add {3 - validators.length} more validator{3 - validators.length > 1 ? 's' : ''} to proceed
+            </p>
+          </div>
+        )}
+
+        {validators.length >= 3 && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-green-50 border-2 border-green-200">
+            <div className="w-2 h-2 rounded-full bg-green-500" />
+            <p className="text-sm font-medium text-green-800">
+              Validator requirement met
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  // Update the handleCreateNFT function
+  const handleCreateNFT = async () => {
+    if (!selectedFile || !title || !description) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    if (isMultiSig && validators.length < 3) {
+      toast.error("Please add at least 3 validators");
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+
+      // 1. Check network and connect wallet first
+      const isCorrectNetwork = await checkNetwork();
+      if (!isCorrectNetwork) {
+        throw new Error('Please connect to Polygon Amoy network');
+      }
+      const account = await handleConnectWallet();
+      
+      // 2. Get contract instance
+      const contract = await getContract(isMultiSig ? 'MultiSigLineage' : 'LineageNFT');
+      if (!contract) {
+        throw new Error('Failed to get contract instance');
+      }
+
+      // 3. Calculate content hash from file name and timestamp
+      // This ensures uniqueness and is more reliable than trying to read binary file content
+      const contentHash = ethers.keccak256(
+        ethers.toUtf8Bytes(selectedFile.name + Date.now())
+      );
+
+      // 4. Upload to Arweave
+      const uploadToastId = toast.loading('Uploading to Arweave...');
+      const { arweaveUrl, arweaveId, storage } = await uploadFileToArweave(selectedFile);
+      toast.dismiss(uploadToastId);
+
+      if (isMultiSig) {
+        // Create multi-sig NFT request
+        const tx = await contract.createNFTRequest(
+          arweaveUrl,
+          title,
+          description,
+          arweaveUrl,
+          selectedFile.type.split('/')[0],
+          selectedFile.type.split('/')[1],
+          language,
+          userDetails.name,
+          userDetails.familyRole,
+          Math.floor((artifactDate?.getTime() || Date.now()) / 1000),
+          subjects,
+          originalSource,
+          accessRights,
+          contentHash
+        );
+
+        await tx.wait();
+        toast.success('Multi-sig NFT request created! Waiting for validation...');
+      } else {
+        // Standard NFT minting
+        await mintNFTCapsule(selectedFile, title, description, artifactDate || new Date());
+      }
+
+      setIsCreateDialogOpen(false);
+      resetForm();
+    } catch (error: any) {
+      console.error('Error creating NFT:', error);
+      toast.error(`Failed to create NFT: ${error.message}`);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const resetForm = () => {
+    setTitle("");
+    setDescription("");
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setValidators([]);
+    setNftType('standard');
+    setIsMultiSig(false);
+    setArtifactDate(null);
+    setFormat('');
+    setLanguage('English');
+    setSubjects([]);
+    setOriginalSource('');
+    setAccessRights('Family Members');
+  };
+
+  const getFileIcon = (fileType: string) => {
+    if (fileType.startsWith('audio/')) return <Music className="w-16 h-16 text-indigo-400" />;
+    if (fileType.startsWith('video/')) return <Film className="w-16 h-16 text-indigo-400" />;
+    if (fileType.startsWith('application/pdf')) return <FileText className="w-16 h-16 text-indigo-400" />;
+    return <FileText className="w-16 h-16 text-indigo-400" />;
+  };
+
+  const renderPreview = () => {
+    if (!selectedFile) return null;
+
+    if (customPreviewUrl) {
+      return (
+        <div className="relative aspect-square w-full max-w-[300px] mx-auto">
+          <Image
+            src={customPreviewUrl}
+            alt="Custom Preview"
+            fill
+            className="object-cover rounded-lg"
+          />
+          <button
+            onClick={() => {
+              setCustomPreviewUrl(null);
+              setCustomPreviewFile(null);
+            }}
+            className="absolute -top-2 -right-2 p-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      );
+    }
+
+    if (selectedFile.type.startsWith('image/')) {
+      return (
+        <div className="relative aspect-square w-full max-w-[300px] mx-auto">
+          <Image
+            src={previewUrl!}
+            alt="Preview"
+            fill
+            className="object-cover rounded-lg"
+          />
+          <button
+            onClick={() => {
+              setSelectedFile(null);
+              setPreviewUrl(null);
+            }}
+            className="absolute -top-2 -right-2 p-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="relative aspect-square w-full max-w-[300px] mx-auto">
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-indigo-50 to-purple-50 rounded-lg border-2 border-dashed border-indigo-200">
+          {getFileIcon(selectedFile.type)}
+          <p className="mt-4 text-sm text-gray-600">{selectedFile.name}</p>
+          <div className="mt-4 space-y-2">
+            <p className="text-xs text-gray-500">Add a custom preview image (optional)</p>
+            <Input
+              type="file"
+              className="hidden"
+              onChange={handleCustomPreviewSelect}
+              accept="image/*"
+              id="custom-preview"
+            />
+            <Button
+              variant="outline"
+              onClick={() => document.getElementById("custom-preview")?.click()}
+              className="text-xs border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50"
+            >
+              Upload Preview Image
+            </Button>
+          </div>
+          <button
+            onClick={() => {
+              setSelectedFile(null);
+              setPreviewUrl(null);
+              setCustomPreviewFile(null);
+              setCustomPreviewUrl(null);
+            }}
+            className="absolute -top-2 -right-2 p-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="flex h-screen bg-white overflow-hidden">
       <DashboardSidebar
@@ -1236,24 +1666,8 @@ export default function LegacyNFTPage() {
                             onDragOver={handleDragOver}
                             onDrop={handleDrop}
                           >
-                            {previewUrl ? (
-                              <div className="relative aspect-square w-full max-w-[300px] mx-auto">
-                                <Image
-                                  src={previewUrl}
-                                  alt="Preview"
-                                  fill
-                                  className="object-cover rounded-lg"
-                                />
-                                <button
-                                  onClick={() => {
-                                    setSelectedFile(null);
-                                    setPreviewUrl(null);
-                                  }}
-                                  className="absolute -top-2 -right-2 p-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
-                                >
-                                  <X className="h-4 w-4" />
-                                </button>
-                              </div>
+                            {selectedFile ? (
+                              renderPreview()
                             ) : (
                               <div className="space-y-3">
                                 <div className={cn(
@@ -1373,7 +1787,9 @@ export default function LegacyNFTPage() {
                         </div>
 
                         {/* Right Column - Form Fields */}
-                        <div className="space-y-4">
+                        <div className="space-y-6">
+                          <NFTTypeSelector />
+                          {isMultiSig && <ValidatorSection />}
                           <div className="space-y-4">
                             <div>
                               <Label htmlFor="title" className="text-sm font-medium text-gray-900">
@@ -1488,7 +1904,7 @@ export default function LegacyNFTPage() {
                                       value={format}
                                       onChange={(e) => setFormat(e.target.value)}
                                       placeholder="e.g., JPEG, MP4, PDF"
-                                      className="pl-9 bg-gray-50"
+                                      className="pl-9 text-gray-900 bg-gray-50"
                                     />
                                     <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
                                       <Database className="w-4 h-4 text-gray-400" />
@@ -1531,7 +1947,7 @@ export default function LegacyNFTPage() {
                                       value={originalSource}
                                       onChange={(e) => setOriginalSource(e.target.value)}
                                       placeholder="e.g., Family Album, Oral Interview"
-                                      className="pl-9 bg-gray-50 text-gray-900"
+                                      className="pl-9 text-gray-900 bg-gray-50"
                                     />
                                     <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
                                       <BookOpen className="w-4 h-4 text-gray-400" />
@@ -1671,12 +2087,7 @@ export default function LegacyNFTPage() {
                           <div className="flex flex-col gap-3 pt-4">
                             <DialogFooter>
                               <Button
-                                onClick={() => mintNFTCapsule(
-                                  selectedFile!,
-                                  title,
-                                  description,
-                                  artifactDate || new Date()
-                                )}
+                                onClick={handleCreateNFT}
                                 disabled={!selectedFile || isUploading}
                                 className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed py-4"
                               >

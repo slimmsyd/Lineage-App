@@ -1,7 +1,18 @@
 import { ethers } from 'ethers';
 import LineageNFT from '@/contracts/LineageNFT.json';
+import MultiSigLineage from '@/contracts/MultiSigLineage.json';
 
-const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_LINEAGE_NFT_ADDRESS || '0x306121D36cCFcDE9BecBc9C20323Ec793324ca0b';
+const CONTRACTS = {
+  LineageNFT: {
+    address: process.env.NEXT_PUBLIC_LINEAGE_NFT_ADDRESS || '0x306121D36cCFcDE9BecBc9C20323Ec793324ca0b',
+    abi: LineageNFT.abi
+  },
+  MultiSigLineage: {
+    address: process.env.NEXT_PUBLIC_MULTISIG_LINEAGE_ADDRESS || '0x3D860FB39EF233655707f274A5Be5d7EE8777EA9',
+    abi: MultiSigLineage.abi
+  }
+};
+
 const AMOY_CHAIN_ID = 80002;
 const AMOY_RPC_URL = `https://polygon-amoy.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_IPFS_PROJECT_ID}`;
 
@@ -121,35 +132,15 @@ export const connectWallet = async () => {
   }
 };
 
-export const getContract = async (withSigner = false): Promise<LineageNFTContract> => {
-  console.log('📄 Getting contract instance...');
-  console.log('Contract address:', CONTRACT_ADDRESS);
-  
+export const getContract = async (type: 'LineageNFT' | 'MultiSigLineage' = 'LineageNFT') => {
   if (typeof window === 'undefined' || !window.ethereum) {
-    console.error('❌ No ethereum object found');
     throw new Error('Please install MetaMask or another web3 wallet');
   }
 
-  try {
-    const provider = new ethers.BrowserProvider(window.ethereum);
-    console.log('✅ Provider initialized');
-    
-    const contract = new ethers.Contract(
-      CONTRACT_ADDRESS, 
-      LineageNFT.abi, 
-      provider
-    ) as unknown as LineageNFTContract;
-    
-    if (withSigner) {
-      console.log('🔏 Getting signer...');
-      const signer = await provider.getSigner();
-      console.log('✅ Signer obtained:', await signer.getAddress());
-      return contract.connect(signer) as unknown as LineageNFTContract;
-    }
+  await checkNetwork();
+  const provider = new ethers.BrowserProvider(window.ethereum);
+  const signer = await provider.getSigner();
 
-    return contract;
-  } catch (error: any) {
-    console.error('❌ Error getting contract:', error.message);
-    throw error;
-  }
+  const contract = CONTRACTS[type];
+  return new ethers.Contract(contract.address, contract.abi, signer);
 }; 
