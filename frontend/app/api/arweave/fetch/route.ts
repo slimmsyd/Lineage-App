@@ -5,21 +5,21 @@ import Arweave from 'arweave';
 // Helper function to fetch transaction data (same as in test-query)
 async function fetchTransactionData(arweave: Arweave, txId: string) {
   try {
-    console.log(`[fetchTransactionData] Attempting to fetch data for ${txId}`);
+    // console.log(`[fetchTransactionData] Attempting to fetch data for ${txId}`);
     const data = await arweave.transactions.getData(txId, {
       decode: true,
       string: true
     });
-    console.log(`[fetchTransactionData] Raw data received:`, data ? 'Data present' : 'No data');
+    // console.log(`[fetchTransactionData] Raw data received:`, data ? 'Data present' : 'No data');
     
     if (data) {
       const parsed = JSON.parse(data as string);
-      console.log(`[fetchTransactionData] Successfully parsed data for ${txId}:`, parsed);
+      // console.log(`[fetchTransactionData] Successfully parsed data for ${txId}:`, parsed);
       return parsed;
     }
     return null;
   } catch (error) {
-    console.error(`[fetchTransactionData] Error fetching data for ${txId}:`, error);
+    // console.error(`[fetchTransactionData] Error fetching data for ${txId}:`, error);
     return null;
   }
 }
@@ -31,8 +31,8 @@ export async function GET(request: Request) {
     const type = searchParams.get('type');
     const transactionId = searchParams.get('transactionId');
 
-    console.log('\n=== Arweave Fetch Request ===');
-    console.log('[Fetch] Input Parameters:', { userId, type, transactionId });
+    // console.log('\n=== Arweave Fetch Request ===');
+    // console.log('[Fetch] Input Parameters:', { userId, type, transactionId });
 
     // Initialize Arweave
     const arweave = Arweave.init({
@@ -43,15 +43,15 @@ export async function GET(request: Request) {
 
     // Direct Transaction Fetch Path
     if (transactionId) {
-      console.log(`[Fetch] Attempting direct transaction fetch for: ${transactionId}`);
+      // console.log(`[Fetch] Attempting direct transaction fetch for: ${transactionId}`);
       try {
         // Step 1: Get transaction
-        console.log('[Fetch] Step 1: Getting transaction object');
+        // console.log('[Fetch] Step 1: Getting transaction object');
         const tx = await arweave.transactions.get(transactionId);
-        console.log('[Fetch] Transaction object retrieved');
+        // console.log('[Fetch] Transaction object retrieved');
         
         // Step 2: Extract tags
-        console.log('[Fetch] Step 2: Extracting tags');
+        // console.log('[Fetch] Step 2: Extracting tags');
         const tags: any[] = [];
         const txTags = tx.get('tags');
         if (Array.isArray(txTags)) {
@@ -61,19 +61,19 @@ export async function GET(request: Request) {
               const tagValue = tag.get('value', { decode: true, string: true });
               tags.push({ name: tagName, value: tagValue });
             } catch (tagError) {
-              console.error('[Fetch] Error processing tag:', tagError);
+              // console.error('[Fetch] Error processing tag:', tagError);
             }
           });
         } else {
-          console.error('[Fetch] Transaction tags are not an array');
+          // console.error('[Fetch] Transaction tags are not an array');
         }
 
         // Step 3: Get transaction data
-        console.log('[Fetch] Step 3: Fetching transaction data');
+        // console.log('[Fetch] Step 3: Fetching transaction data');
         // Step 3: Get transaction data
-        console.log('[Fetch] Step 3: Fetching transaction data');
+        // console.log('[Fetch] Step 3: Fetching transaction data');
         const txData = await fetchTransactionData(arweave, transactionId);
-        console.log('[Fetch] Transaction data fetched:', txData ? 'Data present' : 'No data');
+        // console.log('[Fetch] Transaction data fetched:', txData ? 'Data present' : 'No data');
 
         // Step 4: Format response
         const formattedTags = tags.reduce((acc: any, tag: any) => {
@@ -81,12 +81,12 @@ export async function GET(request: Request) {
           return acc;
         }, {});
 
-        console.log('[Fetch] Final transaction data:', {
-          id: transactionId,
-          tagsFound: tags.length,
-          tags: formattedTags,
-          hasContent: !!txData
-        });
+        // console.log('[Fetch] Final transaction data:', {
+        //   id: transactionId,
+        //   tagsFound: tags.length,
+        //   tags: formattedTags,
+        //   hasContent: !!txData
+        // });
         
         return NextResponse.json({
           success: true,
@@ -98,12 +98,12 @@ export async function GET(request: Request) {
           }]
         });
       } catch (txError) {
-        console.error('[Fetch] Direct transaction fetch failed:', txError);
+        // console.error('[Fetch] Direct transaction fetch failed:', txError);
       }
     }
 
     // GraphQL Query Path
-    console.log('[Fetch] Constructing GraphQL query');
+    // console.log('[Fetch] Constructing GraphQL query');
     const query = `
       query {
         transactions(
@@ -135,13 +135,13 @@ export async function GET(request: Request) {
       }
     `;
 
-    console.log('[Fetch] Executing GraphQL query:', query);
+    // console.log('[Fetch] Executing GraphQL query:', query);
 
     const graphqlData = await fetchArweaveData(query);
-    console.log('[Fetch] GraphQL raw response:', JSON.stringify(graphqlData, null, 2));
+    // console.log('[Fetch] GraphQL raw response:', JSON.stringify(graphqlData, null, 2));
 
     if (!graphqlData?.data?.transactions?.edges) {
-      console.log('[Fetch] No transactions found in GraphQL response');
+      // console.log('[Fetch] No transactions found in GraphQL response');
       return NextResponse.json({
         success: true,
         data: [],
@@ -149,14 +149,14 @@ export async function GET(request: Request) {
       });
     }
 
-    console.log(`[Fetch] Found ${graphqlData.data.transactions.edges.length} transactions in GraphQL response`);
+    // console.log(`[Fetch] Found ${graphqlData.data.transactions.edges.length} transactions in GraphQL response`);
 
     // Process each transaction
     const transactions = await Promise.all(
       graphqlData.data.transactions.edges.map(async (edge: any) => {
         try {
           const txId = edge.node.id;
-          console.log(`[Fetch] Processing transaction: ${txId}`);
+          // console.log(`[Fetch] Processing transaction: ${txId}`);
           
           const transactionData = await fetchTransactionData(arweave, txId);
           
@@ -165,10 +165,10 @@ export async function GET(request: Request) {
             return acc;
           }, {});
 
-          console.log(`[Fetch] Transaction ${txId} processed:`, {
-            hasData: !!transactionData,
-            tags: formattedTags
-          });
+          // console.log(`[Fetch] Transaction ${txId} processed:`, {
+          //   hasData: !!transactionData,
+          //   tags: formattedTags
+          // });
 
           return {
             id: txId,
@@ -179,14 +179,14 @@ export async function GET(request: Request) {
             viewBlock: `https://viewblock.io/arweave/tx/${txId}`
           };
         } catch (error) {
-          console.error(`[Fetch] Error processing transaction ${edge.node.id}:`, error);
+          // console.error(`[Fetch] Error processing transaction ${edge.node.id}:`, error);
           return null;
         }
       })
     );
 
     const validTransactions = transactions.filter(Boolean);
-    console.log(`[Fetch] Final result: ${validTransactions.length} valid transactions found`);
+    // console.log(`[Fetch] Final result: ${validTransactions.length} valid transactions found`);
 
     return NextResponse.json({
       success: true,
@@ -194,7 +194,7 @@ export async function GET(request: Request) {
     });
 
   } catch (error) {
-    console.error('[Fetch] Route error:', error);
+    // console.error('[Fetch] Route error:', error);
     return NextResponse.json({
       success: false,
       error: (error as Error).message || 'Failed to fetch Arweave data'

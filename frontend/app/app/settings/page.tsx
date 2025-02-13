@@ -1134,11 +1134,10 @@ export default function Dashboard() {
                               background: 'transparent',
                             }}
                           >
-                            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
                             <span className="!text-[12px] relative z-10 text-black font-medium">
                               Disconnect
                             </span>
-                            <X className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                            <X className="h-4 w-4 relative z-10 text-black" />
                           </Button>
                         ) : (
                           <Button 

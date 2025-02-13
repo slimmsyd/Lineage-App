@@ -100,6 +100,7 @@ export default function LegacyNFTPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [capsules, setCapsules] = useState<NFTCapsule[]>([]);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
  
   const [userDetails, setUserDetails] = useState<UserState>({
     name: "User",
@@ -192,7 +193,7 @@ export default function LegacyNFTPage() {
         
         if (nfts.length > 0) {
           console.log('✅ Successfully fetched NFTs:', nfts);
-          setCapsules(nfts);
+          setCapsules(nfts as NFTCapsule[]);
           setIsLoading(false);
           return;
         }
@@ -771,296 +772,30 @@ export default function LegacyNFTPage() {
                     Preserve your family memories as unique digital collectibles
                   </p>
                 </div>
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button 
-                      className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 transition-all"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Create NFT Capsule
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[800px] bg-gradient-to-b from-white to-gray-50 border-0 p-0 overflow-hidden">
-                    {/* Top Decorative Banner */}
-                    <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full" />
-                    
-                    {/* Close Button */}
-                    <button
-                      onClick={() => {
-                        setSelectedFile(null);
-                        setPreviewUrl(null);
-                      }}
-                      className="absolute right-4 top-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
-                    >
-                      <X className="h-4 w-4 text-gray-500" />
-                    </button>
-
-                    <div className="p-6">
-                      <DialogHeader className="space-y-6">
-                        {/* Logo Container */}
-                        <div className="flex justify-center w-full">
-                          <div className="w-full max-w-[200px]">
-                            <div className="relative">
-                              {/* Decorative background glow */}
-                              <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 blur-2xl rounded-full" />
-                              <div className="relative z-10 p-4">
-                                {/* <Image
-                                  src={NFTCapsuleImage}
-                                  alt="NFT Capsule"
-                                  width={60}
-                                  height={60}
-                                  className="w-full h-auto object-contain"
-                                  priority
-                                /> */}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Title & Description */}
-                        <div className="space-y-2 text-center">
-                          <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
-                            Create Legacy NFT Capsule
-                          </DialogTitle>
-                          <DialogDescription className="text-gray-600 text-base max-w-sm mx-auto">
-                            Preserve your cherished family memories forever on the blockchain
-                          </DialogDescription>
-                        </div>
-                      </DialogHeader>
-
-                      <div className="mt-8 space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          {/* Left Column - Upload and Preview */}
-                          <div className="space-y-4">
-                            <div 
-                              className={cn(
-                                "relative group border-2 border-dashed rounded-xl p-6 transition-all duration-300",
-                                isDragging 
-                                  ? "border-indigo-500 bg-indigo-50/80" 
-                                  : "border-gray-200 hover:border-indigo-500/50 hover:bg-indigo-50/50"
-                              )}
-                              onDragEnter={handleDragEnter}
-                              onDragLeave={handleDragLeave}
-                              onDragOver={handleDragOver}
-                              onDrop={handleDrop}
-                            >
-                              {/* Animated background gradient */}
-                              <div className="absolute inset-0 bg-gradient-to-r from-indigo-50/0 via-purple-50/10 to-indigo-50/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-xl" style={{ backgroundSize: '200% 100%', animation: 'shimmer 2s infinite' }} />
-                              
-                              {previewUrl ? (
-                                <div className="relative aspect-square w-full max-w-[300px] mx-auto">
-                                  <Image
-                                    src={previewUrl}
-                                    alt="Preview"
-                                    fill
-                                    className="object-cover rounded-lg shadow-lg"
-                                  />
-                                  <button
-                                    onClick={() => {
-                                      setSelectedFile(null);
-                                      setPreviewUrl(null);
-                                    }}
-                                    className="absolute -top-2 -right-2 p-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors shadow-lg"
-                                  >
-                                    <X className="h-4 w-4" />
-                                  </button>
-                                </div>
-                              ) : (
-                                <div className="space-y-4">
-                                  <div className={cn(
-                                    "mx-auto w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 backdrop-blur-sm",
-                                    isDragging
-                                      ? "bg-indigo-100 scale-110"
-                                      : "bg-gradient-to-r from-indigo-500/10 to-purple-500/10"
-                                  )}>
-                                    <Upload className={cn(
-                                      "w-8 h-8 transition-all duration-300",
-                                      isDragging ? "text-indigo-600" : "text-indigo-500"
-                                    )} />
-                                  </div>
-                                  <div className="space-y-2 text-center">
-                                    <p className={cn(
-                                      "text-sm font-medium transition-colors duration-300",
-                                      isDragging ? "text-indigo-600" : "text-gray-900"
-                                    )}>
-                                      {isDragging ? 'Drop your file here' : 'Drop your media here or browse'}
-                                    </p>
-                                    <p className="text-xs text-gray-500">
-                                      Support for images, videos, audio, and documents
-                                    </p>
-                                  </div>
-                                  <Input
-                                    type="file"
-                                    className="hidden"
-                                    onChange={handleFileSelect}
-                                    accept="image/*,video/*,audio/*,.pdf,.doc,.docx"
-                                    id="nft-media"
-                                  />
-                                  <div className="flex justify-center">
-                                    <Button
-                                      variant="outline"
-                                      onClick={() => document.getElementById("nft-media")?.click()}
-                                      className="border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all duration-300"
-                                    >
-                                      Choose File
-                                    </Button>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Info Card */}
-                            <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-6 border border-indigo-100/50 backdrop-blur-sm">
-                              <h4 className="text-sm font-semibold text-indigo-900 mb-4 flex items-center gap-2">
-                                <div className="p-2 rounded-lg bg-indigo-100/50">
-                                  <Info className="w-4 h-4 text-indigo-600" />
-                                </div>
-                                NFT Capsule includes
-                              </h4>
-                              <ul className="space-y-3">
-                                {[
-                                  'Permanent blockchain storage',
-                                  'High-resolution media support',
-                                  'Detailed memory description',
-                                  'Timestamp certification',
-                                ].map((feature, index) => (
-                                  <li key={index} className="flex items-center gap-3 text-sm text-indigo-700">
-                                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100/50 backdrop-blur-sm">
-                                      <div className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-                                    </div>
-                                    {feature}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          </div>
-
-                          {/* Right Column - Form Fields */}
-                          <div className="space-y-6">
-                            <div className="space-y-4">
-                              <div>
-                                <Label htmlFor="title" className="text-sm font-medium text-gray-900">
-                                  Title your memory
-                                </Label>
-                                <Input
-                                  id="title"
-                                  placeholder="e.g., Grandma's 90th Birthday"
-                                  className="mt-1.5 border-gray-200 bg-white/50 backdrop-blur-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 transition-all duration-300"
-                                  value={title}
-                                  onChange={(e) => setTitle(e.target.value)}
-                                />
-                              </div>
-                              <div>
-                                <Label htmlFor="description" className="text-sm font-medium text-gray-900">
-                                  Tell the story
-                                </Label>
-                                <textarea
-                                  id="description"
-                                  className="w-full min-h-[150px] mt-1.5 p-3 rounded-md border border-gray-200 bg-white/50 backdrop-blur-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 transition-all duration-300"
-                                  placeholder="Share the story behind this memory..."
-                                  value={description}
-                                  onChange={(e) => setDescription(e.target.value)}
-                                />
-                              </div>
-
-                              {/* Date Fields */}
-                              <div className="space-y-4 pt-4 border-t border-gray-100">
-                                {/* Current Timestamp Display */}
-                                <div className="flex items-center gap-2 text-sm text-gray-600 bg-white/60 backdrop-blur-sm p-3 rounded-lg border border-gray-100">
-                                  <Calendar className="w-4 h-4 text-indigo-500" />
-                                  <span>Current Date: {new Date().toLocaleDateString('en-US', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit'
-                                  })}</span>
-                                </div>
-
-                                {/* Optional Artifact Creation Date */}
-                                <div>
-                                  <Label 
-                                    htmlFor="artifactDate" 
-                                    className="text-sm font-medium text-gray-900 flex items-center gap-2"
-                                  >
-                                    Original artifact date
-                                    <span className="text-xs text-gray-500">(optional)</span>
-                                  </Label>
-                                  <div className="mt-1.5 relative">
-                                    <DatePicker
-                                      selected={artifactDate}
-                                      onChange={(date: Date | null) => setArtifactDate(date)}
-                                      showTimeSelect
-                                      timeFormat="HH:mm"
-                                      timeIntervals={15}
-                                      dateFormat="MMMM d, yyyy h:mm aa"
-                                      placeholderText="Select date and time"
-                                      className="w-full rounded-md border border-gray-200 bg-white/50 backdrop-blur-sm px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 transition-all duration-300"
-                                      calendarClassName="bg-white shadow-xl border border-gray-100 rounded-lg"
-                                      customInput={
-                                        <div className="relative flex items-center">
-                                          <Input
-                                            value={artifactDate ? artifactDate.toLocaleDateString('en-US', {
-                                              year: 'numeric',
-                                              month: 'long',
-                                              day: 'numeric',
-                                              hour: '2-digit',
-                                              minute: '2-digit'
-                                            }) : ''}
-                                            placeholder="Select date and time"
-                                            className="w-full pr-10 border-gray-200 bg-white/50 backdrop-blur-sm text-gray-900 focus:border-indigo-500 focus:ring-indigo-500"
-                                            readOnly
-                                          />
-                                          <Calendar className="absolute right-3 w-4 h-4 text-gray-500" />
-                                        </div>
-                                      }
-                                    />
-                                  </div>
-                                  <p className="mt-1 text-xs text-gray-500">
-                                    Specify when this memory or artifact was originally created
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Action Buttons */}
-                            <div className="flex flex-col gap-3 pt-4">
-                              <Button
-                                onClick={() => mintNFTCapsule(
-                                  selectedFile!,
-                                  title,
-                                  description,
-                                  artifactDate || new Date()
-                                )}
-                                disabled={!selectedFile || isUploading}
-                                className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed py-6 rounded-xl font-medium text-lg shadow-lg shadow-indigo-200 hover:shadow-xl hover:shadow-indigo-300/20 disabled:hover:shadow-none"
-                              >
-                                {isUploading ? (
-                                  <span className="flex items-center justify-center gap-2">
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                    Minting...
-                                  </span>
-                                ) : (
-                                  'Mint NFT'
-                                )}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                className="w-full border-gray-200 hover:bg-gray-50 transition-all duration-300"
-                                onClick={() => {
-                                  setSelectedFile(null);
-                                  setPreviewUrl(null);
-                                }}
-                              >
-                                Save as Draft
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </DialogContent>
-                </Dialog>
+                <Button 
+                  className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 transition-all"
+                  onClick={() => setIsCreateDialogOpen(true)}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create NFT Capsule
+                </Button>
+              </div>
+              
+              {/* Network Information Banner */}
+              <div className="mt-4 p-4 bg-gradient-to-r from-indigo-50 via-purple-50 to-indigo-50 rounded-xl border border-indigo-100">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-white/80 rounded-lg">
+                    <Shield className="w-5 h-5 text-indigo-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-sm font-medium text-indigo-900">Available Networks</h3>
+                    <p className="mt-1 text-sm text-indigo-700/90">
+                      Preserve your legacy permanently on either Polygon Mainnet for maximum security, 
+                      or Polygon Amoy Testnet for testing. Your wallet will guide you through 
+                      connecting to your preferred network.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1193,6 +928,267 @@ export default function LegacyNFTPage() {
           onClose={() => setSelectedCapsule(null)} 
         />
       )}
+
+      {/* Add Create NFT Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+      <DialogContent className="sm:max-w-[800px] md:max-w-[90vw] lg:max-w-[800px] bg-white border-0 p-0 max-h-[90vh] w-[95vw] overflow-hidden flex flex-col">
+                    {/* Top Decorative Banner */}
+                    <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full flex-shrink-0" />
+                    
+                    {/* Header Section - Fixed */}
+                    <div className="p-4 sm:p-6 border-b border-gray-100 flex-shrink-0">
+                      <button
+                        onClick={() => {
+                          setSelectedFile(null);
+                          setPreviewUrl(null);
+                        }}
+                        className="absolute right-4 top-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
+                      >
+                        <X className="h-4 w-4 text-gray-500" />
+                      </button>
+
+                      <DialogHeader className="mb-2">
+                        <div className="text-center space-y-2">
+                          <DialogTitle className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
+                            Create Legacy NFT Capsule
+                          </DialogTitle>
+                          <DialogDescription className="text-sm sm:text-base text-gray-600">
+                            Preserve your cherished family memories forever on the blockchain
+                          </DialogDescription>
+                        </div>
+                      </DialogHeader>
+                    </div>
+
+                    {/* Scrollable Content */}
+                    <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8 max-w-[1200px] mx-auto">
+                        {/* Left Column - Upload and Preview */}
+                        <div className="space-y-4">
+                          <div 
+                            className={cn(
+                              "border-2 border-dashed rounded-xl p-4 text-center transition-all",
+                              isDragging 
+                                ? "border-indigo-500 bg-indigo-50/80" 
+                                : "border-gray-200 hover:border-indigo-500/50 hover:bg-indigo-50/50"
+                            )}
+                            onDragEnter={handleDragEnter}
+                            onDragLeave={handleDragLeave}
+                            onDragOver={handleDragOver}
+                            onDrop={handleDrop}
+                          >
+                            {previewUrl ? (
+                              <div className="relative aspect-square w-full max-w-[300px] mx-auto">
+                                <Image
+                                  src={previewUrl}
+                                  alt="Preview"
+                                  fill
+                                  className="object-cover rounded-lg"
+                                />
+                                <button
+                                  onClick={() => {
+                                    setSelectedFile(null);
+                                    setPreviewUrl(null);
+                                  }}
+                                  className="absolute -top-2 -right-2 p-1.5 rounded-full bg-red-500 text-white hover:bg-red-600 transition-colors"
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="space-y-3">
+                                <div className={cn(
+                                  "mx-auto w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300",
+                                  isDragging
+                                    ? "bg-indigo-100 scale-110"
+                                    : "bg-gradient-to-r from-indigo-500/10 to-purple-500/10"
+                                )}>
+                                  <Upload className={cn(
+                                    "w-6 h-6 transition-all duration-300",
+                                    isDragging ? "text-indigo-600" : "text-indigo-500"
+                                  )} />
+                                </div>
+                                <div className="space-y-1">
+                                  <p className={cn(
+                                    "text-sm font-medium transition-colors duration-300",
+                                    isDragging ? "text-indigo-600" : "text-gray-900"
+                                  )}>
+                                    {isDragging ? 'Drop your file here' : 'Drop your media here or browse'}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    Support for images, videos, audio, and documents
+                                  </p>
+                                </div>
+                                <Input
+                                  type="file"
+                                  className="hidden"
+                                  onChange={handleFileSelect}
+                                  accept="image/*,video/*,audio/*,.pdf,.doc,.docx"
+                                  id="nft-media"
+                                />
+                                <Button
+                                  variant="outline"
+                                  onClick={() => document.getElementById("nft-media")?.click()}
+                                  className="border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50"
+                                >
+                                  Choose File
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Info Card - Always visible on mobile */}
+                          <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
+                            <h4 className="text-sm font-semibold text-indigo-900 mb-4 flex items-center gap-2">
+                              <Info className="w-4 h-4" />
+                              NFT Capsule includes
+                            </h4>
+                            <ul className="space-y-3">
+                              {[
+                                'Permanent blockchain storage',
+                                'High-resolution media support',
+                                'Detailed memory description',
+                                'Timestamp certification',
+                              ].map((feature, index) => (
+                                <li key={index} className="flex items-center gap-3 text-sm text-indigo-700">
+                                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100">
+                                    <div className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                                  </div>
+                                  {feature}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+
+                        {/* Right Column - Form Fields */}
+                        <div className="space-y-4">
+                          <div className="space-y-4">
+                            <div>
+                              <Label htmlFor="title" className="text-sm font-medium text-gray-900">
+                                Title your memory
+                              </Label>
+                              <Input
+                                id="title"
+                                placeholder="e.g., Grandma's 90th Birthday"
+                                className="mt-1.5 border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                              />
+                            </div>
+                            <div>
+                              <Label htmlFor="description" className="text-sm font-medium text-gray-900">
+                                Tell the story
+                              </Label>
+                              <textarea
+                                id="description"
+                                className="w-full min-h-[150px] mt-1.5 p-3 rounded-md border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500"
+                                placeholder="Share the story behind this memory..."
+                                value={description}
+                                onChange={(e) => setDescription(e.target.value)}
+                              />
+                            </div>
+
+                            {/* Date Fields */}
+                            <div className="space-y-4 pt-4 border-t border-gray-100">
+                              {/* Current Timestamp Display */}
+                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <Calendar className="w-4 h-4 text-indigo-500" />
+                                <span>Current Date: {new Date().toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'long',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit'
+                                })}</span>
+                              </div>
+
+                              {/* Optional Artifact Creation Date */}
+                              <div>
+                                <Label 
+                                  htmlFor="artifactDate" 
+                                  className="text-sm font-medium text-gray-900 flex items-center gap-2"
+                                >
+                                  Original artifact date
+                                  <span className="text-xs text-gray-500">(optional)</span>
+                                </Label>
+                                <div className="mt-1.5 relative">
+                                  <div className="relative">
+                                    <DatePicker
+                                      selected={artifactDate}
+                                      onChange={(date: Date | null) => setArtifactDate(date)}
+                                      showTimeSelect
+                                      timeFormat="HH:mm"
+                                      timeIntervals={15}
+                                      dateFormat="MMMM d, yyyy h:mm aa"
+                                      placeholderText="Select date and time"
+                                      className="w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500"
+                                      calendarClassName="bg-white shadow-xl border border-gray-100 rounded-lg"
+                                      customInput={
+                                        <div className="relative flex items-center">
+                                          <Input
+                                            value={artifactDate ? artifactDate.toLocaleDateString('en-US', {
+                                              year: 'numeric',
+                                              month: 'long',
+                                              day: 'numeric',
+                                              hour: '2-digit',
+                                              minute: '2-digit'
+                                            }) : ''}
+                                            placeholder="Select date and time"
+                                            className="w-full pr-10 border-gray-200 bg-gray-50 text-gray-900 focus:border-indigo-500 focus:ring-indigo-500"
+                                            readOnly
+                                          />
+                                          <Calendar className="absolute right-3 w-4 h-4 text-gray-500" />
+                                        </div>
+                                      }
+                                    />
+                                  </div>
+                                </div>
+                                <p className="mt-1 text-xs text-gray-500">
+                                  Specify when this memory or artifact was originally created
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Action Buttons */}
+                          <div className="flex flex-col gap-3 pt-4">
+                            <DialogFooter>
+                              <Button
+                                onClick={() => mintNFTCapsule(
+                                  selectedFile!,
+                                  title,
+                                  description,
+                                  artifactDate || new Date()
+                                )}
+                                disabled={!selectedFile || isUploading}
+                                className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed py-4"
+                              >
+                                {isUploading ? (
+                                  <span className="flex items-center justify-center gap-2">
+                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                    Minting...
+                                  </span>
+                                ) : (
+                                  'Mint NFT'
+                                )}
+                              </Button>
+                            </DialogFooter>
+                            <Button
+                              variant="outline"
+                              className="w-full border-gray-200 hover:bg-gray-50"
+                              onClick={() => {
+                                setSelectedFile(null);
+                                setPreviewUrl(null);
+                              }}
+                            >
+                              Save as Draft
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </DialogContent>
+      </Dialog>
     </div>
   );
 } 
