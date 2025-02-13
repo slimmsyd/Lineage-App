@@ -42,6 +42,9 @@ import {
   Shield,
   LayoutGrid,
   Layout,
+  Globe,
+  BookOpen,
+  Tag,
 } from "lucide-react";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { RightDashboard } from "@/components/RightDashboard";
@@ -1220,7 +1223,7 @@ export default function LegacyNFTPage() {
                     <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8 max-w-[1200px] mx-auto">
                         {/* Left Column - Upload and Preview */}
-                        <div className="space-y-4">
+                        <div className="space-y-6">
                           <div 
                             className={cn(
                               "border-2 border-dashed rounded-xl p-4 text-center transition-all",
@@ -1293,7 +1296,7 @@ export default function LegacyNFTPage() {
                             )}
                           </div>
 
-                          {/* Info Card - Always visible on mobile */}
+                          {/* Info Card */}
                           <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
                             <h4 className="text-sm font-semibold text-indigo-900 mb-4 flex items-center gap-2">
                               <Info className="w-4 h-4" />
@@ -1314,6 +1317,58 @@ export default function LegacyNFTPage() {
                                 </li>
                               ))}
                             </ul>
+                          </div>
+
+                          {/* Join For Your Ancestors Section */}
+                          <div className="relative mt-6">
+                            {/* Purple Gradient Background */}
+                            <div className="absolute inset-0 bg-gradient-to-br from-indigo-900 to-purple-900 rounded-2xl overflow-hidden">
+                              {/* Stars Effect */}
+                              <div className="absolute inset-0" style={{
+                                backgroundImage: 'radial-gradient(circle at center, white 0.5px, transparent 0.5px)',
+                                backgroundSize: '20px 20px'
+                              }} />
+                              
+                              {/* Diagonal Lines */}
+                              <div className="absolute inset-0" style={{
+                                backgroundImage: 'linear-gradient(45deg, rgba(255,255,255,0.1) 1px, transparent 1px)',
+                                backgroundSize: '30px 30px'
+                              }} />
+                            </div>
+
+                            {/* Content */}
+                            <div className="relative p-6 text-center">
+                              {/* Icon */}
+                              <div className="w-16 h-16 mx-auto mb-4">
+                                <div className="w-full h-full bg-white/10 rounded-full p-3">
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    className="w-full h-full text-white"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      d="M12 4L10.1314 9.67647L4 9.67647L9.00168 13.3235L7 19L12 15.3529L17 19L14.9983 13.3235L20 9.67647L13.8686 9.67647L12 4Z"
+                                      strokeWidth="1.5"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    />
+                                  </svg>
+                                </div>
+                              </div>
+
+                              {/* Text */}
+                              <h3 className="text-xl font-semibold text-white mb-2">
+                                Join For Your Ancestors
+                              </h3>
+                              <p className="text-purple-100/80 text-sm mb-4">
+                                Preserve and honor your family's legacy through digital artifacts
+                              </p>
+
+                              {/* Decorative Elements */}
+                              <div className="absolute -left-2 -bottom-2 w-16 h-16 bg-purple-400/10 rounded-br-3xl" />
+                              <div className="absolute -right-2 -top-2 w-16 h-16 bg-indigo-400/10 rounded-tl-3xl" />
+                            </div>
                           </div>
                         </div>
 
@@ -1408,109 +1463,207 @@ export default function LegacyNFTPage() {
                           </div>
 
                           {/* Historical Context Form Fields */}
-                          <div className="space-y-4 pt-4 border-t border-gray-100">
-                            <h3 className="text-sm font-medium text-gray-900">Historical Context</h3>
-                            
-                            {/* Format */}
-                            <div>
-                              <Label htmlFor="format">Format</Label>
-                              <Input
-                                id="format"
-                                value={format}
-                                onChange={(e) => setFormat(e.target.value)}
-                                placeholder="e.g., JPEG, MP4, PDF"
-                                className="mt-1"
-                              />
-                            </div>
-
-                            {/* Language */}
-                            <div>
-                              <Label htmlFor="language">Language</Label>
-                              <select
-                                id="language"
-                                value={language}
-                                onChange={(e) => setLanguage(e.target.value)}
-                                className="w-full mt-1 rounded-md border border-gray-200"
-                              >
-                                <option value="English">English</option>
-                                <option value="Spanish">Spanish</option>
-                                <option value="French">French</option>
-                                {/* Add more languages as needed */}
-                              </select>
-                            </div>
-
-                            {/* Subjects/Tags */}
-                            <div>
-                              <Label htmlFor="subjects">Subjects/Tags</Label>
-                              <div className="flex gap-2 mt-1">
-                                <Input
-                                  id="subjects"
-                                  value={subjectInput}
-                                  onChange={(e) => setSubjectInput(e.target.value)}
-                                  placeholder="Add a subject tag"
-                                  onKeyPress={(e) => {
-                                    if (e.key === 'Enter' && subjectInput.trim()) {
-                                      setSubjects([...subjects, subjectInput.trim()]);
-                                      setSubjectInput('');
-                                    }
-                                  }}
-                                />
-                                <Button
-                                  type="button"
-                                  onClick={() => {
-                                    if (subjectInput.trim()) {
-                                      setSubjects([...subjects, subjectInput.trim()]);
-                                      setSubjectInput('');
-                                    }
-                                  }}
-                                >
-                                  Add
-                                </Button>
+                          <div className="space-y-6 pt-6 border-t border-gray-100">
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-lg">
+                                <FileText className="w-5 h-5 text-indigo-500" />
                               </div>
-                              <div className="flex flex-wrap gap-2 mt-2">
-                                {subjects.map((subject, index) => (
-                                  <div
-                                    key={index}
-                                    className="px-2 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm flex items-center gap-1"
-                                  >
-                                    {subject}
-                                    <button
-                                      onClick={() => setSubjects(subjects.filter((_, i) => i !== index))}
-                                      className="hover:text-indigo-900"
-                                    >
-                                      <X className="w-3 h-3" />
-                                    </button>
+                              <div>
+                                <h3 className="text-base font-semibold text-gray-900">Historical Context</h3>
+                                <p className="text-sm text-gray-500">Add historical details to preserve context</p>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              {/* Format & Language Group */}
+                              <div className="space-y-4">
+                                <div>
+                                  <Label htmlFor="format" className="text-sm font-medium flex items-center gap-2">
+                                    Format
+                                    <span className="text-xs text-gray-400">(Detected)</span>
+                                  </Label>
+                                  <div className="relative mt-1.5">
+                                    <Input
+                                      id="format"
+                                      value={format}
+                                      onChange={(e) => setFormat(e.target.value)}
+                                      placeholder="e.g., JPEG, MP4, PDF"
+                                      className="pl-9 bg-gray-50"
+                                    />
+                                    <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                                      <Database className="w-4 h-4 text-gray-400" />
+                                    </div>
                                   </div>
+                                </div>
+
+                                <div>
+                                  <Label htmlFor="language" className="text-sm font-medium">Language</Label>
+                                  <div className="relative mt-1.5">
+                                    <select
+                                      id="language"
+                                      value={language}
+                                      onChange={(e) => setLanguage(e.target.value)}
+                                      className="w-full pl-9 py-2 bg-gray-50 border border-gray-200 rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    >
+                                      <option value="English">English</option>
+                                      <option value="Spanish">Spanish</option>
+                                      <option value="French">French</option>
+                                      <option value="German">German</option>
+                                      <option value="Italian">Italian</option>
+                                      <option value="Portuguese">Portuguese</option>
+                                      <option value="Chinese">Chinese</option>
+                                      <option value="Japanese">Japanese</option>
+                                    </select>
+                                    <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                                      <Globe className="w-4 h-4 text-gray-400" />
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Original Source & Access Rights Group */}
+                              <div className="space-y-4">
+                                <div>
+                                  <Label htmlFor="originalSource" className="text-sm font-medium">Original Source</Label>
+                                  <div className="relative mt-1.5">
+                                    <Input
+                                      id="originalSource"
+                                      value={originalSource}
+                                      onChange={(e) => setOriginalSource(e.target.value)}
+                                      placeholder="e.g., Family Album, Oral Interview"
+                                      className="pl-9 bg-gray-50"
+                                    />
+                                    <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                                      <BookOpen className="w-4 h-4 text-gray-400" />
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div>
+                                  <Label htmlFor="accessRights" className="text-sm font-medium">Access Rights</Label>
+                                  <div className="relative mt-1.5">
+                                    <select
+                                      id="accessRights"
+                                      value={accessRights}
+                                      onChange={(e) => setAccessRights(e.target.value)}
+                                      className="w-full pl-9 py-2 bg-gray-50 border border-gray-200 rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    >
+                                      <option value="Family Members">Family Members Only</option>
+                                      <option value="Extended Family">Extended Family</option>
+                                      <option value="Public">Public</option>
+                                      <option value="Inheritors">Specified Inheritors Only</option>
+                                    </select>
+                                    <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                                      <Lock className="w-4 h-4 text-gray-400" />
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Subjects/Tags Section */}
+                            <div className="space-y-3 pt-4">
+                              <Label htmlFor="subjects" className="text-sm font-medium flex items-center justify-between">
+                                <span>Historical Tags</span>
+                                <span className="text-xs text-gray-400">Add relevant historical context tags</span>
+                              </Label>
+                              <div className="flex gap-2">
+                                <div className="relative flex-1">
+                                  <Input
+                                    id="subjects"
+                                    value={subjectInput}
+                                    onChange={(e) => setSubjectInput(e.target.value)}
+                                    placeholder="e.g., War Stories, Civil Rights, Family History"
+                                    className="pl-9 pr-24 bg-gray-50"
+                                    onKeyPress={(e) => {
+                                      if (e.key === 'Enter' && subjectInput.trim()) {
+                                        setSubjects([...subjects, subjectInput.trim()]);
+                                        setSubjectInput('');
+                                      }
+                                    }}
+                                  />
+                                  <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                                    <Tag className="w-4 h-4 text-gray-400" />
+                                  </div>
+                                  <div className="absolute inset-y-0 right-2 flex items-center">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => {
+                                        if (subjectInput.trim()) {
+                                          setSubjects([...subjects, subjectInput.trim()]);
+                                          setSubjectInput('');
+                                        }
+                                      }}
+                                      className="h-7 px-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                                    >
+                                      Add Tag
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {subjects.length > 0 && (
+                                <div className="flex flex-wrap gap-2 p-3 bg-gradient-to-br from-indigo-50/50 to-purple-50/50 rounded-lg border border-indigo-100/50">
+                                  {subjects.map((subject, index) => (
+                                    <div
+                                      key={index}
+                                      className="px-2 py-1 bg-white text-indigo-600 rounded-full text-sm flex items-center gap-1.5 shadow-sm border border-indigo-100/50"
+                                    >
+                                      <Tag className="w-3 h-3" />
+                                      {subject}
+                                      <button
+                                        onClick={() => setSubjects(subjects.filter((_, i) => i !== index))}
+                                        className="hover:text-indigo-900 p-0.5 hover:bg-indigo-50 rounded-full transition-colors"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Quick Tag Suggestions */}
+                              <div className="flex flex-wrap gap-2 pt-2">
+                                {[
+                                  "Family History",
+                                  "War Stories",
+                                  "Civil Rights",
+                                  "Immigration",
+                                  "Cultural Heritage"
+                                ].map((suggestion) => (
+                                  <Button
+                                    key={suggestion}
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      if (!subjects.includes(suggestion)) {
+                                        setSubjects([...subjects, suggestion]);
+                                      }
+                                    }}
+                                    className="h-7 px-2 text-gray-600 bg-white border-gray-200 hover:bg-gray-50"
+                                    disabled={subjects.includes(suggestion)}
+                                  >
+                                    + {suggestion}
+                                  </Button>
                                 ))}
                               </div>
                             </div>
 
-                            {/* Original Source */}
-                            <div>
-                              <Label htmlFor="originalSource">Original Source</Label>
-                              <Input
-                                id="originalSource"
-                                value={originalSource}
-                                onChange={(e) => setOriginalSource(e.target.value)}
-                                placeholder="e.g., Family Album, Oral Interview"
-                                className="mt-1"
-                              />
-                            </div>
-
-                            {/* Access Rights */}
-                            <div>
-                              <Label htmlFor="accessRights">Access Rights</Label>
-                              <select
-                                id="accessRights"
-                                value={accessRights}
-                                onChange={(e) => setAccessRights(e.target.value)}
-                                className="w-full mt-1 rounded-md border border-gray-200"
-                              >
-                                <option value="Family Members">Family Members Only</option>
-                                <option value="Extended Family">Extended Family</option>
-                                <option value="Public">Public</option>
-                                <option value="Inheritors">Specified Inheritors Only</option>
-                              </select>
+                            {/* Information Card */}
+                            <div className="p-4 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl border border-indigo-100/50 mt-6">
+                              <div className="flex gap-3">
+                                <div className="p-2 bg-white rounded-lg shadow-sm">
+                                  <Shield className="w-5 h-5 text-indigo-500" />
+                                </div>
+                                <div className="space-y-1">
+                                  <h4 className="text-sm font-medium text-gray-900">Historical Verification</h4>
+                                  <p className="text-sm text-gray-600">
+                                    All metadata is permanently stored on the blockchain and can be verified by family members and historians.
+                                  </p>
+                                </div>
+                              </div>
                             </div>
                           </div>
 
