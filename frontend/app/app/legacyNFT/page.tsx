@@ -176,6 +176,14 @@ export default function LegacyNFTPage() {
             const owner = await contract.ownerOf(tokenId);
             if (owner.toLowerCase() === address.toLowerCase()) {
               const metadata = await contract.getNFTMetadata(tokenId);
+              console.log('Raw metadata timestamp:', metadata[4]); // Debug log
+              
+              // Convert from seconds to milliseconds
+              const timestamp = Number(metadata[4]) * 1000;
+              const date = timestamp > 0 
+                ? new Date(timestamp).toISOString()
+                : new Date().toISOString(); // Fallback to current date if invalid
+              
               nfts.push({
                 id: tokenId.toString(),
                 title: metadata[0],
@@ -183,10 +191,18 @@ export default function LegacyNFTPage() {
                 mediaUrl: metadata[2],
                 type: metadata[3],
                 status: "minted",
-                date: new Date(Number(metadata[4])).toISOString()
+                date: date
+              });
+              
+              console.log('Processed NFT:', {
+                tokenId,
+                timestamp,
+                date,
+                rawDate: metadata[4]
               });
             }
           } catch (error) {
+            console.error('Error processing NFT metadata:', error);
             continue;
           }
         }
@@ -194,6 +210,7 @@ export default function LegacyNFTPage() {
         if (nfts.length > 0) {
           console.log('✅ Successfully fetched NFTs:', nfts);
           setCapsules(nfts as NFTCapsule[]);
+          console.log('Capsules:', capsules);
           setIsLoading(false);
           return;
         }
