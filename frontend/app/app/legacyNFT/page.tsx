@@ -1324,20 +1324,23 @@ export default function LegacyNFTPage() {
           </div>
         )}
 
-        {validators.length > 0 && validators.length < 3 && (
+        {validators.length > 0 && validators.length < 2 && (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border-2 border-amber-200">
             <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
             <p className="text-sm font-medium text-amber-800">
-              Add {3 - validators.length} more validator{3 - validators.length > 1 ? 's' : ''} to proceed
+              Add {2 - validators.length} more validator{2 - validators.length > 1 ? 's' : ''} to proceed
+              <span className="text-xs text-amber-600 block mt-1">
+                (You are already set as the first validator)
+              </span>
             </p>
           </div>
         )}
 
-        {validators.length >= 3 && (
+        {validators.length >= 2 && (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-green-50 border-2 border-green-200">
             <div className="w-2 h-2 rounded-full bg-green-500" />
             <p className="text-sm font-medium text-green-800">
-              Validator requirement met
+              All validators added successfully (you + {validators.length} more)
             </p>
           </div>
         )}
@@ -1345,66 +1348,204 @@ export default function LegacyNFTPage() {
     </div>
   );
 
-  // Update the handleCreateNFT function
-  const handleCreateNFT = async () => {
+  // Add this function before handleCreateNFT
+
+  const validateNFTParameters = (params: {
+    title: string;
+    description: string;
+    mediaUrl: string;
+    mediaType: string;
+    format: string;
+    language: string;
+    creator_name: string;
+    creatorRole: string;
+    artifactDate: number;
+    subjects: string[];
+    originalSource: string;
+    accessRights: string;
+    contentHash: string;
+  }) => {
+    // Check for empty strings
+    const stringFields = ['title', 'description', 'mediaUrl', 'mediaType', 'format', 'language', 'creator_name', 'creatorRole', 'originalSource', 'accessRights'] as const;
+    for (const field of stringFields) {
+      if (!params[field]) {
+        throw new Error(`${field} cannot be empty`);
+      }
+    }
+
+    // Check subjects array
+    if (!Array.isArray(params.subjects)) {
+      throw new Error('subjects must be an array');
+    }
+
+    // Check date
+    if (!params.artifactDate || isNaN(params.artifactDate)) {
+      throw new Error('Invalid artifact date');
+    }
+
+    // Check content hash
+    if (!params.contentHash || params.contentHash.length !== 66 || !params.contentHash.startsWith('0x')) {
+      throw new Error('Invalid content hash');
+    }
+
+    return true;
+  };
+
+  // Update the beginning of the multi-sig section in handleCreateNFT:
+  const handleCreateNFT = async () => {  // Add async here
     if (!selectedFile || !title || !description) {
       toast.error("Please fill in all required fields");
       return;
     }
 
-    if (isMultiSig && validators.length < 3) {
-      toast.error("Please add at least 3 validators");
+    // Since you're already a validator, we only need 2 more
+    if (isMultiSig && validators.length < 2) {
+      toast.error("Please add 2 more validators (you are already the first validator)");
       return;
     }
 
     try {
       setIsUploading(true);
 
-      // 1. Check network and connect wallet first
-      const isCorrectNetwork = await checkNetwork();
-      if (!isCorrectNetwork) {
-        throw new Error('Please connect to Polygon Amoy network');
-      }
-      const account = await handleConnectWallet();
-      
-      // 2. Get contract instance
-      const contract = await getContract(isMultiSig ? 'MultiSigLineage' : 'LineageNFT');
-      if (!contract) {
-        throw new Error('Failed to get contract instance');
-      }
-
-      // 3. Calculate content hash from file name and timestamp
-      // This ensures uniqueness and is more reliable than trying to read binary file content
-      const contentHash = ethers.keccak256(
-        ethers.toUtf8Bytes(selectedFile.name + Date.now())
-      );
-
-      // 4. Upload to Arweave
-      const uploadToastId = toast.loading('Uploading to Arweave...');
-      const { arweaveUrl, arweaveId, storage } = await uploadFileToArweave(selectedFile);
-      toast.dismiss(uploadToastId);
-
       if (isMultiSig) {
-        // Create multi-sig NFT request
-        const tx = await contract.createNFTRequest(
-          arweaveUrl,
-          title,
-          description,
-          arweaveUrl,
-          selectedFile.type.split('/')[0],
-          selectedFile.type.split('/')[1],
-          language,
-          userDetails.name,
-          userDetails.familyRole,
-          Math.floor((artifactDate?.getTime() || Date.now()) / 1000),
-          subjects,
-          originalSource,
-          accessRights,
-          contentHash
-        );
+        try {
+          // Upload to Arweave first
+          if (!selectedFile) {
+            throw new Error('No file selected');
+          }
 
-        await tx.wait();
-        toast.success('Multi-sig NFT request created! Waiting for validation...');
+          const uploadToastId = toast.loading('Uploading to Arweave...');
+          const { arweaveUrl, arweaveId, storage } = await uploadFileToArweave(selectedFile);
+          toast.dismiss(uploadToastId);
+
+          // Create multi-sig NFT request
+          const mediaType = selectedFile.type.split('/')[0];
+          const fileFormat = selectedFile.type.split('/')[1];
+          const timestamp = Math.floor((artifactDate?.getTime() || Date.now()) / 1000);
+          const contentHash = ethers.keccak256(ethers.toUtf8Bytes(arweaveUrl));
+
+          const nftParams = {
+            tokenURI: arweaveUrl,
+            title,
+            description,
+            mediaUrl: arweaveUrl,
+            mediaType,
+            format: fileFormat,
+            language,
+            creator_name: userDetails.name,
+            creatorRole: userDetails.familyRole,
+            artifactDate: timestamp,
+            subjects: subjects || [],
+            originalSource: originalSource || '',
+            accessRights: accessRights || 'Family Members',
+            contentHash
+          };
+
+          console.log('Creating multi-sig NFT request with params:', nftParams);
+
+          try {
+            // Validate parameters
+            validateNFTParameters(nftParams);
+
+            // Get gas estimate
+            const contract = await getContract('MultiSigLineage');
+            const gasEstimate = await contract.createNFTRequest.estimateGas(
+              arweaveUrl,                // tokenURI
+              title,                     // title
+              description,               // description
+              arweaveUrl,                // mediaUrl
+              mediaType,                 // mediaType
+              fileFormat,                // format
+              language || 'English',     // language
+              userDetails.name,          // creator_name
+              userDetails.familyRole,    // creatorRole
+              timestamp,                 // artifactDate
+              subjects || [],            // subjects array
+              originalSource || '',      // originalSource
+              accessRights || 'Family Members', // accessRights
+              contentHash                // contentHash
+            );
+
+            // Add 20% buffer to gas estimate
+            const gasLimit = Math.floor(gasEstimate.toString() * 1.2);
+
+            // Create the NFT request with optimized gas
+            const transaction = await contract.createNFTRequest(
+              arweaveUrl,                // tokenURI
+              title,                     // title
+              description,               // description
+              arweaveUrl,                // mediaUrl
+              mediaType,                 // mediaType
+              fileFormat,                // format
+              language || 'English',     // language
+              userDetails.name,          // creator_name
+              userDetails.familyRole,    // creatorRole
+              timestamp,                 // artifactDate
+              subjects || [],            // subjects array
+              originalSource || '',      // originalSource
+              accessRights || 'Family Members', // accessRights
+              contentHash,               // contentHash
+              { gasLimit }              // Transaction options with optimized gas
+            );
+
+            console.log('Transaction submitted:', transaction.hash);
+            
+            // Wait for transaction confirmation
+            const receipt = await transaction.wait();
+            console.log('Transaction receipt:', receipt);
+
+            if (!receipt.status) {
+              throw new Error('Transaction failed');
+            }
+
+            // Get the request ID from the event
+            const event = receipt.logs.find(
+              (log: any) => log.fragment?.name === 'NFTRequestCreated'
+            );
+
+            if (event) {
+              const requestId = event.args[0];
+              console.log('NFT Request created with ID:', requestId.toString());
+            }
+
+            toast.success('Multi-sig NFT request created! Waiting for validation...');
+            
+            // Update UI state
+            const newNFT: NFTCapsule = {
+              id: Date.now().toString(), // Temporary ID until minted
+              title,
+              description,
+              mediaUrl: arweaveUrl,
+              type: mediaType as "image" | "video" | "audio" | "document",
+              status: "pending",
+              date: new Date().toISOString(),
+              format: fileFormat,
+              language,
+              creator: userDetails.name,
+              creatorRole: userDetails.familyRole,
+              subjects,
+              originalSource,
+              accessRights,
+              contentHash,
+              contractType: 'multisig',
+              validationCount: 0,
+              requiredValidations: 3
+            };
+
+            setCapsules(prev => [newNFT, ...prev]);
+            setIsCreateDialogOpen(false);
+            resetForm();
+
+          } catch (error: any) {
+            console.error('Transaction failed:', error);
+            toast.error(`Failed to create multi-sig NFT: ${error.message}`);
+            throw error;
+          }
+        } catch (error: any) {
+          console.error('Error in multi-sig NFT creation:', error);
+          toast.error(error.message || 'Failed to create multi-sig NFT');
+          throw error;
+        }
       } else {
         // Standard NFT minting
         await mintNFTCapsule(selectedFile, title, description, artifactDate || new Date());

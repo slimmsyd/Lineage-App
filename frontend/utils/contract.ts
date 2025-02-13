@@ -8,13 +8,23 @@ const CONTRACTS = {
     abi: LineageNFT.abi
   },
   MultiSigLineage: {
-    address: process.env.NEXT_PUBLIC_MULTISIG_LINEAGE_ADDRESS || '0x3D860FB39EF233655707f274A5Be5d7EE8777EA9',
+    address: process.env.NEXT_PUBLIC_MULTISIG_LINEAGE_ADDRESS || '0xFDA084E12232D0ab7A545DE3C6eD0D9D6404e20D',
     abi: MultiSigLineage.abi
   }
 };
 
 const AMOY_CHAIN_ID = 80002;
-const AMOY_RPC_URL = `https://polygon-amoy.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_IPFS_PROJECT_ID}`;
+const AMOY_NETWORK_CONFIG = {
+  chainId: `0x${AMOY_CHAIN_ID.toString(16)}`,
+  chainName: 'Polygon Amoy',
+  nativeCurrency: {
+    name: 'MATIC',
+    symbol: 'MATIC',
+    decimals: 18,
+  },
+  rpcUrls: [`https://polygon-amoy.infura.io/v3/${process.env.NEXT_PUBLIC_INFURA_API_KEY}`],
+  blockExplorerUrls: ['https://www.oklink.com/amoy'],
+};
 
 type LineageNFTContract = ethers.Contract & {
   mintNFT: (
@@ -58,6 +68,70 @@ type LineageNFTContract = ethers.Contract & {
   addCustodian: (tokenId: number, custodian: string) => Promise<ethers.ContractTransactionResponse>;
 };
 
+// Add MultiSigLineage contract type
+type MultiSigLineageContract = ethers.Contract & {
+  createNFTRequest: {
+    (
+      tokenURI: string,
+      title: string,
+      description: string,
+      mediaUrl: string,
+      mediaType: string,
+      format: string,
+      language: string,
+      creator_name: string,
+      creatorRole: string,
+      artifactDate: number,
+      subjects: string[],
+      originalSource: string,
+      accessRights: string,
+      contentHash: string
+    ): Promise<ethers.ContractTransactionResponse>;
+    estimateGas: (
+      tokenURI: string,
+      title: string,
+      description: string,
+      mediaUrl: string,
+      mediaType: string,
+      format: string,
+      language: string,
+      creator_name: string,
+      creatorRole: string,
+      artifactDate: number,
+      subjects: string[],
+      originalSource: string,
+      accessRights: string,
+      contentHash: string
+    ) => Promise<bigint>;
+  };
+
+  validateNFTRequest: (requestId: string | number) => Promise<ethers.ContractTransactionResponse>;
+  getRequestValidationStatus: (requestId: string | number) => Promise<{
+    validationCount: number;
+    isMinted: boolean;
+    hasUserValidated: boolean;
+  }>;
+  getRequestDetails: (requestId: string | number) => Promise<{
+    creator: string;
+    title: string;
+    description: string;
+    mediaUrl: string;
+    mediaType: string;
+    creator_name: string;
+    timestamp: number;
+    validationCount: number;
+    isMinted: boolean;
+  }>;
+  getValidators: () => Promise<string[]>;
+  getPendingValidationsForValidator: (validator: string) => Promise<string[]>;
+  addValidator: (validator: string) => Promise<ethers.ContractTransactionResponse>;
+  removeValidator: (validator: string) => Promise<ethers.ContractTransactionResponse>;
+  getValidatorCount: () => Promise<number>;
+  isValidator: (address: string) => Promise<boolean>;
+  checkValidatorStatus: (account: string) => Promise<boolean>;
+  getAllValidatorsWithStatus: () => Promise<[string[], boolean[]]>;
+};
+
 export const checkNetwork = async () => {
   console.log('🔍 Checking network configuration...');
   if (typeof window === 'undefined' || !window.ethereum) {
@@ -74,7 +148,7 @@ export const checkNetwork = async () => {
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
-          params: [{ chainId: `0x${AMOY_CHAIN_ID.toString(16)}` }],
+          params: [{ chainId: AMOY_NETWORK_CONFIG.chainId }],
         });
         console.log('✅ Successfully switched to AMOY network');
         return true;
@@ -83,19 +157,7 @@ export const checkNetwork = async () => {
           try {
             await window.ethereum.request({
               method: 'wallet_addEthereumChain',
-              params: [
-                {
-                  chainId: `0x${AMOY_CHAIN_ID.toString(16)}`,
-                  chainName: 'Polygon Amoy',
-                  nativeCurrency: {
-                    name: 'MATIC',
-                    symbol: 'MATIC',
-                    decimals: 18,
-                  },
-                  rpcUrls: [AMOY_RPC_URL],
-                  blockExplorerUrls: ['https://www.oklink.com/amoy'],
-                },
-              ],
+              params: [AMOY_NETWORK_CONFIG],
             });
             return true;
           } catch (addError: any) {
@@ -138,9 +200,26 @@ export const getContract = async (type: 'LineageNFT' | 'MultiSigLineage' = 'Line
   }
 
   await checkNetwork();
-  const provider = new ethers.BrowserProvider(window.ethereum);
-  const signer = await provider.getSigner();
 
-  const contract = CONTRACTS[type];
-  return new ethers.Contract(contract.address, contract.abi, signer);
+  try {
+    // Create a provider with the Infura RPC URL
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    const contract = CONTRACTS[type];
+    
+    // Create and return the contract instance
+    const contractInstance = new ethers.Contract(
+      contract.address, 
+      contract.abi, 
+      signer
+    );
+
+    // Return typed contract instance
+    return type === 'LineageNFT' 
+      ? contractInstance as LineageNFTContract 
+      : contractInstance as MultiSigLineageContract;
+  } catch (error) {
+    console.error('Failed to create contract instance:', error);
+    throw new Error('Failed to connect to the network. Please try again.');
+  }
 }; 
