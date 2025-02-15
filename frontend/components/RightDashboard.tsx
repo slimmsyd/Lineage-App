@@ -265,10 +265,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   const handleWorkspaceCreated = (workspace: any) => {
-    console.log("Workspace created:", workspace);
+    // console.log("Workspace created:", workspace);
     setPendingWorkspaceCreation(false);
     
-    // Set the created workspace data for the success dialog
     setMockWorkspace({
       _id: workspace._id,
       name: workspace.name,
@@ -278,10 +277,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       metadataTxId: workspace.metadataTxId
     });
     
-    // Show the success dialog
     setShowSuccessDialog(true);
-    
-    // Refresh the workspaces list
     fetchWorkspaces();
   };
 
@@ -348,7 +344,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       });
 
       const data = await response.json();
-      console.log("Relationship request data:", data);
+      // console.log("Relationship request data:", data);
       if (data.success) {
         setError(null);
         setSelectedMember(null);
@@ -362,7 +358,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   const handleAcceptRelationship = async (requestId: string, accept: boolean) => {
-    console.log("Accepting relationship:", requestId, accept);
+    // console.log("Accepting relationship:", requestId, accept);
     try {
       setIsAccepting(requestId);
       const response = await fetch(`/api/users/${currentUser.id}/relationships/respond`, {
@@ -454,7 +450,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   }, []);
 
   const fetchNFTValidationRequests = async () => {
-    console.log('🚀 Starting fetchNFTValidationRequests...');
+    // console.log('🚀 Starting fetchNFTValidationRequests...');
     try {
       if (typeof window.ethereum === 'undefined') {
         console.error('❌ No ethereum object found in window');
@@ -462,13 +458,13 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       }
       
       // First ensure we're connected to the right network
-      console.log('🔍 Checking network...');
+      // console.log('🔍 Checking network...');
       const networkOk = await checkNetwork();
       if (!networkOk) {
         console.error('❌ Network check failed');
         return;
       }
-      console.log('✅ Network check passed');
+      // console.log('✅ Network check passed');
       
       const accounts = await window.ethereum.request({ method: 'eth_accounts' });
       if (!accounts || accounts.length === 0) {
@@ -477,57 +473,44 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       }
       
       const walletAddress = accounts[0];
-      console.log('👛 Connected wallet address:', walletAddress);
+      // console.log('👛 Connected wallet address:', walletAddress);
 
-      console.log('📝 Getting MultiSigLineage contract...');
+      // console.log('📝 Getting MultiSigLineage contract...');
       const contract = await getContract('MultiSigLineage');
-      console.log('✅ Contract instance:', contract);
+      // console.log('✅ Contract instance:', contract);
 
       // Check if the user is a validator
-      console.log('🔍 Checking if user is a validator...');
+      // console.log('🔍 Checking if user is a validator...');
       
-      // Get all validator information
-      const [validatorAddresses, validatorStatuses] = await contract.getAllValidatorsWithStatus();
-      const validatorCount = await contract.getValidatorCount();
-      const isUserValidator = await contract.checkValidatorStatus(walletAddress);
-      
-      console.log('📋 Current validators:', validatorAddresses);
-      console.log('📊 Validator statuses:', validatorStatuses);
-      console.log('📊 Total validator count:', validatorCount);
-      console.log('🔑 User validator status:', isUserValidator);
+      const VALIDATOR_ROLE = await contract.VALIDATOR_ROLE();
+      const isUserValidator = await contract.hasRole(VALIDATOR_ROLE, walletAddress);
+      // console.log('🔑 User validator status:', isUserValidator);
 
-      // Map validators to their status for display
-      const validatorInfo = validatorAddresses.map((address, index) => ({
-        address,
-        isActive: validatorStatuses[index]
-      }));
-      console.log('📋 Validator details:', validatorInfo);
-      
       if (!isUserValidator) {
-        console.log('❌ User is not a validator. User address:', walletAddress);
+        // console.log('❌ User is not a validator. User address:', walletAddress);
         return;
       } else {
-        console.log('✅ User is a validator');
+        // console.log('✅ User is a validator');
       }
 
       // Get pending validations for this validator
-      console.log('🔍 Getting pending validations...');
+      // console.log('🔍 Getting pending validations...');
       const pendingRequestIds = await contract.getPendingValidationsForValidator(walletAddress);
-      console.log('📋 Pending request IDs:', pendingRequestIds);
+      // console.log('📋 Pending request IDs:', pendingRequestIds);
 
       const newRequests: NFTValidationRequest[] = [];
 
       // Process each request
-      console.log('🔄 Processing requests...');
+      // console.log('🔄 Processing requests...');
       for (const requestId of pendingRequestIds) {
         try {
-          console.log(`📄 Getting details for request ${requestId}...`);
+          // console.log(`📄 Getting details for request ${requestId}...`);
           const details = await contract.getRequestDetails(requestId);
-          console.log('📋 Request details:', details);
+          // console.log('📋 Request details:', details);
           
-          console.log('🔍 Getting validation status...');
+          // console.log('🔍 Getting validation status...');
           const status = await contract.getRequestValidationStatus(requestId);
-          console.log('📊 Validation status:', status);
+          // console.log('📊 Validation status:', status);
           
           if (!status.isMinted && !status.hasUserValidated) {
             newRequests.push({
@@ -545,7 +528,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         }
       }
 
-      console.log('✅ Processed requests:', newRequests);
+      // console.log('✅ Processed requests:', newRequests);
       setNftValidationRequests(newRequests);
     } catch (error) {
       console.error('❌ Error in fetchNFTValidationRequests:', error);
@@ -558,12 +541,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   // Add this after other useEffect hooks
   useEffect(() => {
-    console.log('🔄 Setting up NFT validation requests fetch...');
+    // console.log('🔄 Setting up NFT validation requests fetch...');
     const fetchValidations = async () => {
       if (typeof window.ethereum !== 'undefined') {
         const accounts = await window.ethereum.request({ method: 'eth_accounts' });
         if (accounts && accounts.length > 0) {
-          console.log('👛 Wallet connected, fetching validations...');
+          // console.log('👛 Wallet connected, fetching validations...');
           fetchNFTValidationRequests();
         }
       }
@@ -574,7 +557,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     // Also listen for wallet connection changes
     if (window.ethereum) {
       window.ethereum.on('accountsChanged', (accounts: string[]) => {
-        console.log('👛 Accounts changed, fetching validations...');
+        // console.log('👛 Accounts changed, fetching validations...');
         if (accounts.length > 0) {
           fetchNFTValidationRequests();
         }
@@ -582,7 +565,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
 
     return () => {
-      // Cleanup listener
       if (window.ethereum) {
         window.ethereum.removeListener('accountsChanged', fetchNFTValidationRequests);
       }

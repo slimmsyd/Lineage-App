@@ -34,7 +34,8 @@ export async function GET() {
           address: 1,
           createdAt: 1,
           updatedAt: 1,
-          familyRole: 1
+          familyRole: 1,
+          primaryWallet: 1
         }
       }
     );
@@ -60,8 +61,11 @@ export async function GET() {
       phoneNumber: user.phoneNumber || '',
       address: user.address || '',
       createdAt: user.createdAt || new Date(),
-      updatedAt: user.updatedAt || new Date()
+      updatedAt: user.updatedAt || new Date(),
+      primaryWallet: user.primaryWallet || null
     };
+
+    console.log("User details in the route.ts file:", userData);
 
     return NextResponse.json(userData);
   } catch (error) {

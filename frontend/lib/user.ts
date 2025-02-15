@@ -23,6 +23,7 @@ interface UserDetails {
   address?: string;
   createdAt: Date;
   updatedAt: Date;
+  primaryWallet: string | null;
 }
 
 export async function fetchUserDetails(): Promise<UserDetails> {
@@ -40,6 +41,7 @@ export async function fetchUserDetails(): Promise<UserDetails> {
     }
 
     const data = await response.json();
+    console.log("User details in the user.ts file:", data);
     return {
       ...data,
       createdAt: new Date(data.createdAt),
@@ -47,7 +49,8 @@ export async function fetchUserDetails(): Promise<UserDetails> {
       familyRole: data.familyRole || 'Member',
       role: data.role || 'member',
       email: data.email || '',
-      workspaces: data.workspaces || []
+      workspaces: data.workspaces || [],
+      primaryWallet: data.primaryWallet || null
     };
   } catch (error) {
     console.error('Error fetching user details:', error);

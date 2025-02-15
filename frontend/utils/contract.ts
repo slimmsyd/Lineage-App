@@ -4,7 +4,7 @@ import MultiSigLineage from '@/contracts/MultiSigLineage.json';
 
 const CONTRACTS = {
   LineageNFT: {
-    address: process.env.NEXT_PUBLIC_LINEAGE_NFT_ADDRESS || '0x306121D36cCFcDE9BecBc9C20323Ec793324ca0b',
+    address: process.env.NEXT_PUBLIC_LINEAGE_NFT_ADDRESS || '0x6033083353649d2527C15deC68c8F6Dc5727a802',
     abi: LineageNFT.abi
   },
   MultiSigLineage: {
@@ -27,23 +27,7 @@ const AMOY_NETWORK_CONFIG = {
 };
 
 type LineageNFTContract = ethers.Contract & {
-  mintNFT: (
-    recipient: string,
-    uri: string,
-    title: string,
-    description: string,
-    mediaUrl: string,
-    mediaType: string,
-    format: string,
-    language: string,
-    creator: string,
-    creatorRole: string,
-    artifactDate: number,
-    subjects: string[],
-    originalSource: string,
-    accessRights: string,
-    contentHash: string
-  ) => Promise<ethers.ContractTransactionResponse>;
+  mintNFT: (params: MintParams) => Promise<ethers.ContractTransactionResponse>;
 
   getNFTMetadata: (tokenId: number) => Promise<[
     string,  // title
@@ -132,25 +116,43 @@ type MultiSigLineageContract = ethers.Contract & {
   getAllValidatorsWithStatus: () => Promise<[string[], boolean[]]>;
 };
 
+interface MintParams {
+  recipient: string;
+  uri: string;
+  title: string;
+  description: string;
+  mediaUrl: string;
+  mediaType: string;
+  format: string;
+  language: string;
+  creator: string;
+  creatorRole: string;
+  artifactDate: number;
+  subjects: string[];
+  originalSource: string;
+  accessRights: string;
+  contentHash: string;
+}
+
 export const checkNetwork = async () => {
-  console.log('🔍 Checking network configuration...');
+  // console.log('🔍 Checking network configuration...');
   if (typeof window === 'undefined' || !window.ethereum) {
-    console.error('❌ No ethereum object found');
+    // console.error('❌ No ethereum object found');
     return false;
   }
   
   try {
     const chainId = await window.ethereum.request({ method: 'eth_chainId' });
-    console.log('Current Chain ID:', parseInt(chainId), 'Expected:', AMOY_CHAIN_ID);
+    // console.log('Current Chain ID:', parseInt(chainId), 'Expected:', AMOY_CHAIN_ID);
     
     if (parseInt(chainId) !== AMOY_CHAIN_ID) {
-      console.log('⚠️ Wrong network detected. Attempting to switch...');
+      // console.log('⚠️ Wrong network detected. Attempting to switch...');
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
           params: [{ chainId: AMOY_NETWORK_CONFIG.chainId }],
         });
-        console.log('✅ Successfully switched to AMOY network');
+        // console.log('✅ Successfully switched to AMOY network');
         return true;
       } catch (error: any) {
         if (error.code === 4902) {
@@ -161,35 +163,35 @@ export const checkNetwork = async () => {
             });
             return true;
           } catch (addError: any) {
-            console.error('❌ Failed to add network:', addError.message);
+            // console.error('❌ Failed to add network:', addError.message);
             return false;
           }
         }
-        console.error('❌ Failed to switch network:', error.message);
+        // console.error('❌ Failed to switch network:', error.message);
         return false;
       }
     }
-    console.log('✅ Already on correct network');
+    // console.log('✅ Already on correct network');
     return true;
   } catch (error: any) {
-    console.error('❌ Error checking network:', error.message);
+    // console.error('❌ Error checking network:', error.message);
     return false;
   }
 };
 
 export const connectWallet = async () => {
-  console.log('🔑 Attempting to connect wallet...');
+  // console.log('🔑 Attempting to connect wallet...');
   if (typeof window === 'undefined' || !window.ethereum) {
-    console.error('❌ No ethereum object found');
+    // console.error('❌ No ethereum object found');
     throw new Error('Please install MetaMask or another web3 wallet');
   }
 
   try {
     const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-    console.log('✅ Wallet connected:', accounts[0]);
+    // console.log('✅ Wallet connected:', accounts[0]);
     return accounts[0];
   } catch (error: any) {
-    console.error('❌ Error connecting wallet:', error.message);
+    // console.error('❌ Error connecting wallet:', error.message);
     throw error;
   }
 };
@@ -202,24 +204,28 @@ export const getContract = async (type: 'LineageNFT' | 'MultiSigLineage' = 'Line
   await checkNetwork();
 
   try {
-    // Create a provider with the Infura RPC URL
     const provider = new ethers.BrowserProvider(window.ethereum);
     const signer = await provider.getSigner();
     const contract = CONTRACTS[type];
     
-    // Create and return the contract instance
+    // Add debug logging
+    console.log('Contract setup:', {
+      address: contract.address,
+      abiMethods: contract.abi.filter((x: any) => x.type === 'function').map((x: any) => x.name),
+      signer: await signer.getAddress()
+    });
+
     const contractInstance = new ethers.Contract(
       contract.address, 
       contract.abi, 
       signer
     );
 
-    // Return typed contract instance
     return type === 'LineageNFT' 
       ? contractInstance as LineageNFTContract 
       : contractInstance as MultiSigLineageContract;
   } catch (error) {
-    console.error('Failed to create contract instance:', error);
+    console.error('Contract creation error:', error);
     throw new Error('Failed to connect to the network. Please try again.');
   }
 }; 

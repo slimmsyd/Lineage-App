@@ -206,6 +206,13 @@ export async function POST(request: Request) {
         ardriveId: ardriveFileId || 'N/A'
       });
       
+      console.log('Metadata uploaded to Arweave:', { 
+        tokenURI: arweaveUrl, 
+        metadataId: transaction.id,
+        transactionId: transaction.id.split('/').pop(), // This is the Arweave TX ID
+        viewableAt: `https://viewblock.io/arweave/tx/${transaction.id.split('/').pop()}`
+      });
+      
       return NextResponse.json({
         success: true,
         arweaveUrl,
