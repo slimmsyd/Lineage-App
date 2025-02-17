@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useSession } from 'next-auth/react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface FamilyMember {
   id: string;
@@ -109,10 +110,10 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
   console.log('FamilyList received members:', members);
 
   const relationshipTypes = [
-    { id: 'all', label: 'All Members', icon: '👥' },
-    { id: 'immediate', label: 'Immediate Family', icon: '👨‍👩‍👧‍👦' },
-    { id: 'extended', label: 'Extended Family', icon: '👪' },
-    { id: 'inlaw', label: 'In-Laws', icon: '💑' },
+    { id: 'all', label: 'All Members', icon: '👥', color: 'from-indigo-500/10 to-indigo-500/5' },
+    { id: 'immediate', label: 'Immediate Family', icon: '👨‍👩‍👧‍👦', color: 'from-blue-500/10 to-blue-500/5' },
+    { id: 'extended', label: 'Extended Family', icon: '👪', color: 'from-violet-500/10 to-violet-500/5' },
+    { id: 'inlaw', label: 'In-Laws', icon: '💑', color: 'from-pink-500/10 to-pink-500/5' },
   ];
 
   const getRelationshipCategory = (familyConnections: FamilyMember['familyConnections']) => {
@@ -168,22 +169,30 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
     <div className={`flex flex-col h-full ${className}`}>
       {isLoading ? (
         <div className="flex items-center justify-center h-full">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900"></div>
+          <div className="relative w-16 h-16">
+            <div className="absolute inset-0 rounded-full border-t-2 border-indigo-500 animate-spin"></div>
+            <div className="absolute inset-2 rounded-full border-r-2 border-blue-500 animate-spin-reverse"></div>
+            <div className="absolute inset-4 rounded-full border-b-2 border-violet-500 animate-spin"></div>
+          </div>
         </div>
       ) : (
-        <>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="h-full"
+        >
           {/* Search and Filter Header */}
-          <div className="mb-6 space-y-4 sticky top-0 bg-white/95 backdrop-blur-sm p-4 border-b z-10">
-            <div className="relative">
+          <div className="mb-6 space-y-4 sticky top-0 bg-white/80 backdrop-blur-xl p-6 border-b border-gray-100 z-10 shadow-sm">
+            <div className="relative max-w-2xl mx-auto">
               <Input
                 type="text"
                 placeholder="Search family members..."
-                className="w-full pl-10 bg-white/50"
+                className="w-full pl-12 h-12 bg-gray-50/50 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500/30 transition-all duration-300"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               <svg
-                className="absolute left-3 top-2.5 h-5 w-5 text-gray-400"
+                className="absolute left-4 top-4 h-4 w-4 text-gray-400"
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -197,91 +206,110 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
               </svg>
             </div>
             
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide max-w-2xl mx-auto">
               {relationshipTypes.map(type => (
-                <Button
+                <motion.button
                   key={type.id}
-                  variant={filterType === type.id ? "default" : "outline"}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                   onClick={() => setFilterType(type.id)}
-                  className="whitespace-nowrap"
+                  className={`px-4 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all duration-300 flex items-center gap-2 min-w-[140px] justify-center
+                    ${filterType === type.id 
+                      ? 'bg-gradient-to-b from-indigo-500 to-indigo-600 text-white shadow-lg shadow-indigo-500/25'
+                      : `bg-gradient-to-b ${type.color} text-gray-700 hover:shadow-md`}`}
                 >
-                  <span className="mr-2">{type.icon}</span>
+                  <span className="text-lg">{type.icon}</span>
                   {type.label}
-                </Button>
+                </motion.button>
               ))}
             </div>
           </div>
 
           {/* Members List */}
-          <div className="flex-1 overflow-y-auto px-4 pb-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredMembers.length === 0 ? (
-                <div className="col-span-2 text-center py-8">
-                  <div className="text-4xl mb-2">🔍</div>
-                  <h3 className="text-lg font-medium text-gray-900">No members found</h3>
-                  <p className="text-gray-500">Try adjusting your search or filter</p>
-                </div>
-              ) : (
-                filteredMembers.map(member => (
-                  <div
-                    key={member.id}
-                    onClick={() => onNodeClick(member.id)}
-                    className="group bg-white border border-gray-100 rounded-xl hover:shadow-lg transition-all duration-300 overflow-hidden cursor-pointer"
+          <div className="flex-1 overflow-y-auto px-6 pb-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 max-w-7xl mx-auto">
+              <AnimatePresence mode="popLayout">
+                {filteredMembers.length === 0 ? (
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    className="col-span-full text-center py-16"
                   >
-                    <div className="p-4">
-                      <div className="flex items-start gap-4">
-                        <div className="relative">
-                          <img
-                            src={member.profileImage || '/dashboard/avatar.jpeg'}
-                            alt={member.name}
-                            className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-sm"
-                          />
-                          {member.familyRole && (
-                            <Badge
-                              variant="secondary"
-                              className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs"
-                            >
-                              {member.familyRole}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-medium text-gray-900 group-hover:text-indigo-600 transition-colors truncate">
-                            {member.name}
-                          </h3>
-                          <p className="text-sm text-gray-500 mb-2">{member.email}</p>
-                          
-                          {/* Relationship Tags */}
-                          <div className="flex flex-wrap gap-1.5">
-                            {member.familyConnections
-                              .filter((rel, index, self) => {
-                                const key = `${rel.relatedUserId}-${rel.relationship}`;
-                                return index === self.findIndex(r => 
-                                  `${r.relatedUserId}-${r.relationship}` === key
-                                );
-                              })
-                              .map((rel, idx) => {
-                                const relatedUser = members.find(n => n.id === rel.relatedUserId);
-                                return (
-                                  <span
-                                    key={`${rel.relatedUserId}-${idx}`}
-                                    className={`px-2 py-0.5 rounded-full text-xs font-medium ${getRelationshipColor(rel.relationship)}`}
-                                  >
-                                    {rel.relationship}
-                                    {relatedUser && ` • ${relatedUser.name.split(' ')[0]}`}
-                                  </span>
-                                );
-                              })}
+                    <div className="text-6xl mb-4 opacity-75">🔍</div>
+                    <h3 className="text-xl font-medium text-gray-900 mb-2">No members found</h3>
+                    <p className="text-gray-500 max-w-sm mx-auto">Try adjusting your search criteria or filter to find family members</p>
+                  </motion.div>
+                ) : (
+                  filteredMembers.map((member, index) => (
+                    <motion.div
+                      key={member.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ delay: index * 0.05 }}
+                      onClick={() => onNodeClick(member.id)}
+                      className="group relative bg-white border border-gray-100 rounded-2xl hover:shadow-xl transition-all duration-500 overflow-hidden cursor-pointer"
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-b from-gray-50/50 to-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                      <div className="p-6">
+                        <div className="flex items-start gap-5">
+                          <div className="relative">
+                            <div className="relative">
+                              <img
+                                src={member.profileImage || '/dashboard/avatar.jpeg'}
+                                alt={member.name}
+                                className="w-20 h-20 rounded-2xl object-cover border-2 border-white shadow-md transition-transform duration-500 group-hover:scale-105"
+                              />
+                              <div className="absolute -inset-0.5 bg-gradient-to-br from-indigo-500/20 to-violet-500/20 rounded-2xl blur opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                            </div>
+                            {member.familyRole && (
+                              <Badge
+                                variant="secondary"
+                                className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs px-3 py-1 bg-white shadow-sm border border-gray-100/50"
+                              >
+                                {member.familyRole}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0 pt-1">
+                            <h3 className="font-medium text-gray-900 group-hover:text-indigo-600 transition-colors truncate text-lg">
+                              {member.name}
+                            </h3>
+                            <p className="text-sm text-gray-500 mb-3">{member.email}</p>
+                            
+                            {/* Relationship Tags */}
+                            <div className="flex flex-wrap gap-2">
+                              {member.familyConnections
+                                .filter((rel, index, self) => {
+                                  const key = `${rel.relatedUserId}-${rel.relationship}`;
+                                  return index === self.findIndex(r => 
+                                    `${r.relatedUserId}-${r.relationship}` === key
+                                  );
+                                })
+                                .map((rel, idx) => {
+                                  const relatedUser = members.find(n => n.id === rel.relatedUserId);
+                                  return (
+                                    <span
+                                      key={`${rel.relatedUserId}-${idx}`}
+                                      className={`px-3 py-1 rounded-full text-xs font-medium ${getRelationshipColor(rel.relationship)} transition-all duration-300 hover:scale-105`}
+                                    >
+                                      {rel.relationship}
+                                      {relatedUser && ` • ${relatedUser.name.split(' ')[0]}`}
+                                    </span>
+                                  );
+                                })}
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                ))
-              )}
+                    </motion.div>
+                  ))
+                )}
+              </AnimatePresence>
             </div>
           </div>
-        </>
+        </motion.div>
       )}
     </div>
   );
