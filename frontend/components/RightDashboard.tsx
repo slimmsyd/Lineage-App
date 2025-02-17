@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, ChevronDown, List, Menu, X, ChevronUp, Shield, Check, Loader2, Clock } from "lucide-react";
+import { Plus, ChevronDown, List, Menu, X, ChevronUp, Shield, Check, Loader2, Clock, Upload, Image as ImageIcon } from "lucide-react";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { RightDashboardProps } from '@/types/user';
 import { InviteMemberDialog } from './InviteMemberDialog';
@@ -55,6 +55,7 @@ import KinnectAsset1 from "@/public/dashboard/KinnectAsset3.png";
 import KinnectAsset2 from "@/public/dashboard/KinnectedAsset.png";
 import { getContract, checkNetwork } from '@/utils/contract';
 import { toast } from "react-hot-toast";
+import { useDropzone } from "react-dropzone";
 
 interface Workspace {
   workspaceId: {
@@ -102,6 +103,23 @@ interface ValidationStatus {
   hasUserValidated: boolean;
 }
 
+interface PendingRelationshipNFT {
+  inviterId: string;
+  inviteeId: string;
+  workspaceId: string;
+  relationship: string;
+  status: 'pending_mint' | 'minted' | 'failed';
+  createdAt: Date;
+}
+
+interface RelationshipPhotoUploadDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onUpload: (photoUri: string) => Promise<void>;
+  relationshipType: string;
+  inviteeName: string;
+}
+
 export function RightDashboard({ userName, userAvatar, userRole, familyMemberCount, onInvite, onSendMessage }: RightDashboardProps) {
   const { data: session } = useSession();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -135,6 +153,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [images, setImages] = useState<string[]>([]);
   const [nftValidationRequests, setNftValidationRequests] = useState<NFTValidationRequest[]>([]);
   const [isValidating, setIsValidating] = useState(false);
+  const [pendingRelationshipNFTs, setPendingRelationshipNFTs] = useState<PendingRelationshipNFT[]>([]);
+  const [showPhotoUpload, setShowPhotoUpload] = useState(false);
+  const [selectedPending, setSelectedPending] = useState<PendingRelationshipNFT | null>(null);
 
   const fetchCurrentUser = async () => {
     try {
@@ -570,6 +591,89 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       }
     };
   }, []); // Empty dependency array means this runs once when component mounts
+
+  const fetchPendingRelationshipNFTs = async () => {
+    if (!currentUser?.id) return;
+    
+    try {
+      const response = await fetch(`/api/users/${currentUser.id}/pending-relationship-nfts`);
+      const data = await response.json();
+      
+      if (data.success) {
+        console.log("Pending NFTs found:", data.pendingNFTs);
+        setPendingRelationshipNFTs(data.pendingNFTs);
+      }
+    } catch (error) {
+      console.error('Error fetching pending NFTs:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (currentUser?.id) {
+      fetchPendingRelationshipNFTs();
+    }
+  }, [currentUser]);
+
+  const handleMintRelationshipNFT = async (pending: PendingRelationshipNFT) => {
+    setSelectedPending(pending);
+    setShowPhotoUpload(true);
+  };
+
+  const handlePhotoUpload = async (photoUri: string) => {
+    if (!selectedPending) return;
+
+    try {
+      const contract = await getContract('RelationshipRecord');
+      
+      // Create metadata for the relationship
+      const metadata = JSON.stringify({
+        inviterId: selectedPending.inviterId,
+        inviteeId: selectedPending.inviteeId,
+        workspaceId: selectedPending.workspaceId,
+        relationship: selectedPending.relationship,
+        timestamp: new Date().toISOString(),
+        relationshipPhoto: photoUri // Add the photo URI to metadata
+      });
+
+      // Get both users' wallet addresses
+      const [inviterResponse, inviteeResponse] = await Promise.all([
+        fetch(`/api/users/${selectedPending.inviterId}`),
+        fetch(`/api/users/${selectedPending.inviteeId}`)
+      ]);
+      
+      const [inviterData, inviteeData] = await Promise.all([
+        inviterResponse.json(),
+        inviteeResponse.json()
+      ]);
+
+      // Propose the relationship on blockchain
+      const tx = await contract.proposeRelationship(
+        inviteeData.user.primaryWallet,
+        selectedPending.relationship,
+        metadata
+      );
+      await tx.wait();
+
+      // Update the pending NFT status in MongoDB
+      await fetch(`/api/users/pending-relationship-nfts/${selectedPending.inviterId}/${selectedPending.inviteeId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'minted',
+          transactionHash: tx.hash,
+          relationshipPhoto: photoUri
+        })
+      });
+
+      // Refresh the pending NFTs list
+      fetchPendingRelationshipNFTs();
+
+      toast.success('Relationship NFT created successfully!');
+    } catch (error) {
+      console.error('Error minting relationship NFT:', error);
+      toast.error('Failed to create relationship NFT');
+    }
+  };
 
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
@@ -1025,6 +1129,29 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     onValidationComplete={handleValidationComplete}
                   />
                 ))}
+
+                {pendingRelationshipNFTs.map((pending) => (
+                  <div key={`${pending.inviterId}-${pending.inviteeId}`} 
+                       className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-1 rounded-full bg-orange-400/50" />
+                      <div>
+                        <p className="text-sm text-white">Relationship NFT Pending</p>
+                        <p className="text-[10px] text-zinc-400">
+                          Create relationship token for {pending.relationship} connection
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => handleMintRelationshipNFT(pending)}
+                      className="h-6 px-2 text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400"
+                    >
+                      Mint Relationship NFT
+                    </Button>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
@@ -1469,6 +1596,19 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </DialogContent>
         </Dialog>
       )}
+
+      {showPhotoUpload && selectedPending && (
+        <RelationshipPhotoUploadDialog
+          isOpen={showPhotoUpload}
+          onClose={() => {
+            setShowPhotoUpload(false);
+            setSelectedPending(null);
+          }}
+          onUpload={handlePhotoUpload}
+          relationshipType={selectedPending.relationship}
+          inviteeName="Family Member"
+        />
+      )}
     </>
   );
 }
@@ -1597,5 +1737,148 @@ const NFTValidationRequestCard = ({ request, onValidationComplete }: {
         </Button>
       </div>
     </div>
+  );
+};
+
+const RelationshipPhotoUploadDialog = ({ 
+  isOpen, 
+  onClose, 
+  onUpload,
+  relationshipType,
+  inviteeName
+}: RelationshipPhotoUploadDialogProps) => {
+  const [isUploading, setIsUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    const file = acceptedFiles[0];
+    if (file) {
+      // Create preview
+      setPreviewUrl(URL.createObjectURL(file));
+      
+      try {
+        setIsUploading(true);
+        
+        // Create form data
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        // Upload to your storage service (Arweave/IPFS)
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await response.json();
+        if (data.success) {
+          await onUpload(data.uri);
+          onClose();
+        } else {
+          toast.error('Failed to upload photo');
+        }
+      } catch (error) {
+        console.error('Error uploading photo:', error);
+        toast.error('Failed to upload photo');
+      } finally {
+        setIsUploading(false);
+      }
+    }
+  }, [onUpload, onClose]);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'image/*': ['.png', '.jpg', '.jpeg']
+    },
+    maxFiles: 1
+  });
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[425px] bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10">
+        <DialogHeader>
+          <DialogTitle className="text-white">Add Relationship Photo</DialogTitle>
+          <DialogDescription className="text-gray-400">
+            Upload a photo to commemorate your {relationshipType} relationship with {inviteeName}
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          <div
+            {...getRootProps()}
+            className={`
+              border-2 border-dashed rounded-xl p-6 text-center cursor-pointer
+              transition-colors duration-200
+              ${isDragActive 
+                ? 'border-purple-400 bg-purple-400/10' 
+                : 'border-gray-600 hover:border-purple-400/50'
+              }
+            `}
+          >
+            <input {...getInputProps()} />
+            {previewUrl ? (
+              <div className="space-y-4">
+                <img 
+                  src={previewUrl} 
+                  alt="Preview" 
+                  className="max-h-48 mx-auto rounded-lg"
+                />
+                <p className="text-sm text-gray-400">
+                  Click or drag to choose a different photo
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="mx-auto w-12 h-12 rounded-full bg-purple-400/10 flex items-center justify-center">
+                  <ImageIcon className="h-6 w-6 text-purple-400" />
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm text-gray-300">
+                    Drop your photo here, or click to select
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    Supports JPG, JPEG, PNG
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onClose}
+            className="text-gray-400 hover:text-white hover:bg-white/10"
+          >
+            Skip
+          </Button>
+          <Button
+            type="submit"
+            disabled={!previewUrl || isUploading}
+            className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white"
+            onClick={() => {
+              if (previewUrl) {
+                const file = acceptedFiles[0];
+                onDrop([file]);
+              }
+            }}
+          >
+            {isUploading ? (
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Uploading...
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Upload className="h-4 w-4" />
+                Upload & Continue
+              </div>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }; 

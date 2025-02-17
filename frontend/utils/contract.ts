@@ -1,6 +1,7 @@
 import { ethers } from 'ethers';
 import LineageNFT from '@/contracts/LineageNFT.json';
 import MultiSigLineage from '@/contracts/MultiSigLineage.json';
+import RelationshipRecord from '@/contracts/RelationshipRecord.json';
 
 const CONTRACTS = {
   LineageNFT: {
@@ -10,6 +11,10 @@ const CONTRACTS = {
   MultiSigLineage: {
     address: process.env.NEXT_PUBLIC_MULTISIG_LINEAGE_ADDRESS || '0xFDA084E12232D0ab7A545DE3C6eD0D9D6404e20D',
     abi: MultiSigLineage.abi
+  },
+  RelationshipRecord: {
+    address: process.env.NEXT_PUBLIC_RELATIONSHIP_RECORD_ADDRESS || '0x0f1aB074B02e3170dFb7ede305521D7ED2Ee8ef2',
+    abi: RelationshipRecord.abi
   }
 };
 
@@ -116,6 +121,46 @@ type MultiSigLineageContract = ethers.Contract & {
   getAllValidatorsWithStatus: () => Promise<[string[], boolean[]]>;
 };
 
+// Add RelationshipRecord contract type
+type RelationshipRecordContract = ethers.Contract & {
+  proposeRelationship: (
+    invitee: string,
+    relationType: string,
+    metadata: string
+  ) => Promise<ethers.ContractTransactionResponse>;
+
+  signRelationship: (
+    recordId: number
+  ) => Promise<ethers.ContractTransactionResponse>;
+
+  getRelationship: (recordId: number) => Promise<{
+    inviter: string;
+    invitee: string;
+    relationType: string;
+    status: number;
+    createdAt: number;
+    confirmedAt: number;
+    metadata: string;
+  }>;
+
+  getRelationshipMetadata: (recordId: number) => Promise<{
+    documents: string[];
+    sharedMemories: string[];
+    trustLevel: number;
+    lastInteraction: number;
+    isEmergencyContact: boolean;
+    permissions: string[];
+  }>;
+
+  getRelationshipsByAddress: (address: string) => Promise<number[]>;
+  hasSigned: (recordId: number, signer: string) => Promise<boolean>;
+  getSigningStatus: (recordId: number) => Promise<[boolean, boolean]>;
+  addDocument: (recordId: number, documentUri: string) => Promise<ethers.ContractTransactionResponse>;
+  addSharedMemory: (recordId: number, memoryId: string) => Promise<ethers.ContractTransactionResponse>;
+  updateTrustLevel: (recordId: number, newLevel: number) => Promise<ethers.ContractTransactionResponse>;
+  setEmergencyContact: (recordId: number, status: boolean) => Promise<ethers.ContractTransactionResponse>;
+};
+
 interface MintParams {
   recipient: string;
   uri: string;
@@ -196,7 +241,7 @@ export const connectWallet = async () => {
   }
 };
 
-export const getContract = async (type: 'LineageNFT' | 'MultiSigLineage' = 'LineageNFT') => {
+export const getContract = async (type: 'LineageNFT' | 'MultiSigLineage' | 'RelationshipRecord' = 'LineageNFT') => {
   if (typeof window === 'undefined' || !window.ethereum) {
     throw new Error('Please install MetaMask or another web3 wallet');
   }
@@ -221,9 +266,11 @@ export const getContract = async (type: 'LineageNFT' | 'MultiSigLineage' = 'Line
       signer
     );
 
-    return type === 'LineageNFT' 
-      ? contractInstance as LineageNFTContract 
-      : contractInstance as MultiSigLineageContract;
+    return type === 'RelationshipRecord' 
+      ? contractInstance as RelationshipRecordContract
+      : type === 'LineageNFT'
+        ? contractInstance as LineageNFTContract
+        : contractInstance as MultiSigLineageContract;
   } catch (error) {
     console.error('Contract creation error:', error);
     throw new Error('Failed to connect to the network. Please try again.');

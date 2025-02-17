@@ -18,6 +18,13 @@ import { CheckCircle2, X, Loader2, Mail, Users, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import InviteFamilyImage from "@/public/dashboard/JoinForAncestors.png"; // You'll need to add this asset
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface InviteMemberDialogProps {
   workspaceId: string;
@@ -34,12 +41,20 @@ export function InviteMemberDialog({
   const [showSuccess, setShowSuccess] = useState(false);
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [relationship, setRelationship] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
 
   const handleInvite = async () => {
-    if (!email.trim()) return;
+    if (!email.trim() || !relationship) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
 
     
     setIsLoading(true);
@@ -52,7 +67,8 @@ export function InviteMemberDialog({
         body: JSON.stringify({
           workspaceId,
           email: email.trim(),
-          message: message.trim()
+          message: message.trim(),
+          relationship
         }),
       });
 
@@ -80,6 +96,7 @@ export function InviteMemberDialog({
     setShowSuccess(false);
     setEmail('');
     setMessage('');
+    setRelationship('');
   };
 
   return (
@@ -136,14 +153,39 @@ export function InviteMemberDialog({
                     <div className="space-y-4">
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-900">
-                          Email Address
+                          Relationship *
+                        </label>
+                        <Select 
+                          onValueChange={setRelationship}
+                          value={relationship}
+                        >
+                          <SelectTrigger className="border-gray-200 bg-gray-50 text-gray-900 h-12">
+                            <SelectValue placeholder="Select relationship" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="parent">Parent</SelectItem>
+                            <SelectItem value="child">Child</SelectItem>
+                            <SelectItem value="sibling">Sibling</SelectItem>
+                            <SelectItem value="spouse">Spouse</SelectItem>
+                            <SelectItem value="grandparent">Grandparent</SelectItem>
+                            <SelectItem value="grandchild">Grandchild</SelectItem>
+                            <SelectItem value="aunt-uncle">Aunt/Uncle</SelectItem>
+                            <SelectItem value="niece-nephew">Niece/Nephew</SelectItem>
+                            <SelectItem value="cousin">Cousin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-900">
+                          Email Address *
                         </label>
                         <Input
                           type="email"
                           placeholder="family.member@example.com"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 h-12"
+                          className="border-gray-200 bg-gray-50 text-gray-900 h-12"
                         />
                       </div>
 
@@ -187,7 +229,7 @@ export function InviteMemberDialog({
                 <DialogFooter className="mt-6">
                   <Button
                     onClick={handleInvite}
-                    disabled={!email.trim() || isLoading}
+                    disabled={!email.trim() || !relationship || isLoading}
                     className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90 py-6 rounded-xl font-medium text-lg shadow-lg shadow-indigo-200 transition-all hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isLoading ? (

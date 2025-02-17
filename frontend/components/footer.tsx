@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
+import { ArrowRight } from "lucide-react";
 
 export default function Footer() {
   const [email, setEmail] = useState("");
@@ -68,44 +69,33 @@ export default function Footer() {
   };
 
   return (
-    <footer className="w-full bg-white text-black px-4 sm:px-10 border-t border-[#2F2F2F]/[0.1]">
-      <div className="py-8 sm:py-16 max-w-7xl mx-auto">
+    <footer className="w-full bg-[#FAFAFA] border-t border-purple-100/30">
+      <div className="py-16 md:py-24 max-w-7xl mx-auto px-6 md:px-8">
         {/* Logo Section */}
-        <div className="mb-8 sm:mb-12">
-          <Link href="/" className="flex items-center space-x-2">
-            <span className="font-bold text-white">RemberTheKingdom</span>
+        <div className="mb-16">
+          <Link href="/" className="flex items-center space-x-3">
+            <Image src="/assets/KinnectLogo.png" alt="Kinnected" width={40} height={40} />
+            <div className="flex flex-col">
+              <span className="font-semibold text-gray-900">Kinnected</span>
+              <span className="text-sm text-gray-500">Preserve Your Legacy</span>
+            </div>
           </Link>
         </div>
 
         {/* Main Footer Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
           {/* Resources Column */}
-          <div className="space-y-6 sm:space-y-0">
-            <h3 className="text-black font-semibold mb-4 sm:mb-6">Resources</h3>
+          <div>
+            <h3 className="text-sm font-medium text-gray-900 mb-6">Resources</h3>
             <ul className="space-y-4">
               <li>
-                {/* <a
-                  href="/examples"
-                  className="hover:text-white transition-colors"
-                >
-                  Examples
-                </a> */}
+                <Link href="/documentation" className="text-[15px] text-gray-600 hover:text-[#8B5CF6] transition-colors">
+                  Documentation
+                </Link>
               </li>
               <li>
-                {/* <a
-                  href="#pricing"
-                  onClick={(e) => handleScroll(e, "#pricing")}
-                  className="hover:text-white transition-colors"
-                >
-                  Pricing
-                </a> */}
-              </li>
-              <li>
-                <a
-                  href="#reason"
-                  onClick={(e) => handleScroll(e, "#reason")}
-                  className="hover:text-white transition-colors"
-                >
+                <a href="#reason" onClick={(e) => handleScroll(e, "#reason")} 
+                   className="text-[15px] text-gray-600 hover:text-[#8B5CF6] transition-colors">
                   About
                 </a>
               </li>
@@ -113,117 +103,99 @@ export default function Footer() {
           </div>
 
           {/* Legal Column */}
-          <div className="space-y-6 sm:space-y-0">
-            <h3 className="text-black font-semibold mb-4 sm:mb-6">Legal</h3>
+          <div>
+            <h3 className="text-sm font-medium text-gray-900 mb-6">Legal</h3>
             <ul className="space-y-4">
               <li>
-                <a href="/terms" className="hover:text-white transition-colors">
+                <Link href="/terms" className="text-[15px] text-gray-600 hover:text-[#8B5CF6] transition-colors">
                   Terms of Service
-                </a>
+                </Link>
               </li>
               <li>
-                <a
-                  href="/privacy"
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/privacy" className="text-[15px] text-gray-600 hover:text-[#8B5CF6] transition-colors">
                   Privacy Policy
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
 
           {/* Company Column */}
-          <div className="space-y-6 sm:space-y-0">
-            <h3 className="text-black font-semibold mb-4 sm:mb-6">Company</h3>
+          <div>
+            <h3 className="text-sm font-medium text-gray-900 mb-6">Company</h3>
             <ul className="space-y-4">
               <li>
-                <a href="/terms" className="hover:text-white transition-colors">
+                <Link href="/directory" className="text-[15px] text-gray-600 hover:text-[#8B5CF6] transition-colors">
                   Directory
-                </a>
+                </Link>
               </li>
-              <li>
-                <a href="/terms" className="hover:text-white transition-colors">
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a href="/terms" className="hover:text-white transition-colors">
-                  Terms of Service
-                </a>
-              </li>
-
               <li>
                 <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400"></span>
-                  <span>All systems operational</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                  <span className="text-[15px] text-gray-600">All systems operational</span>
                 </div>
               </li>
             </ul>
           </div>
 
           {/* Subscribe Column */}
-          <div className="space-y-6 sm:space-y-0">
-            <h3 className="text-black font-semibold mb-4 sm:mb-6">
-              Subscribe to stay up to date
+          <div className="lg:pl-6">
+            <h3 className="text-sm font-medium text-gray-900 mb-6">
+              Stay Updated
             </h3>
-            <p className="text-sm mb-b">
-              Want to stay up to date with news and updates about our team?
+            <p className="text-[15px] text-gray-600 mb-6">
+              Subscribe to learn about new features and updates.
             </p>
 
-            <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-              <input
-                type="email"
-                placeholder="Enter your email here.."
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-transparent border border-black rounded px-3 py-2 
-                  focus:outline-none focus:border-neutral-600 transition-colors
-                  hover:border-neutral-700"
-                disabled={isSubmitting}
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className={`w-full px-4 py-2 rounded bg-black text-white font-medium
-                  transition-all duration-200 hover:bg-neutral-700
-                  ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
-              >
-                {isSubmitting ? 'Subscribing...' : 'Subscribe'}
-              </button>
-              <p className="text-xs text-neutral-500">
-                By subscribing to our newsletter you agree to our privacy policy
-                and will get commercial communication.
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="relative">
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full text-gray-900 bg-white px-4 py-3 rounded-xl border border-purple-100 
+                    focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500
+                    transition-all duration-200 text-[15px]"
+                  disabled={isSubmitting}
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="absolute text-gray-900 right-2 top-2 px-3 py-1.5 rounded-lg bg-gradient-to-r 
+                    from-[#8B5CF6] to-[#6366F1] text-white font-medium text-sm
+                    transition-all duration-200 hover:shadow-lg hover:shadow-purple-500/20
+                    disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {isSubmitting ? 'Subscribing...' : 'Subscribe'}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-xs text-gray-500">
+                By subscribing, you agree to our Privacy Policy and consent to receive updates.
               </p>
             </form>
           </div>
         </div>
 
-        {/* Social Links */}
-        <div className="flex justify-center sm:justify-start gap-4 mt-8 sm:mt-12 pt-8 border-t border-[#2F2F2F]/[0.05]">
-          {/* <a
-            href="https://github.com"
-            className="hover:text-white transition-colors"
-          >
-            <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-            </svg>
-          </a>
-          <a
-            href="https://discord.com"
-            className="hover:text-white transition-colors"
-          >
-            <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-            </svg>
-          </a> */}
-          <a
-            href="https://x.com/kinnectedlife"
-            className="hover:text-white transition-colors"
-          >
-            <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
-          </a>
+        {/* Footer Bottom */}
+        <div className="mt-16 pt-8 border-t border-purple-100/30 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="text-[15px] text-gray-600">
+            © {new Date().getFullYear()} Kinnected. All rights reserved.
+          </div>
+          
+          {/* Social Links */}
+          <div className="flex gap-6">
+            <a
+              href="https://x.com/kinnectedlife"
+              className="text-gray-600 hover:text-[#8B5CF6] transition-colors"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+            </a>
+          </div>
         </div>
       </div>
     </footer>

@@ -3,6 +3,7 @@ import dbConnect from '@/lib/dbConnect';
 import Invitation from '@/app/api/models/Invitation';
 import Workspace from '@/app/api/models/Workspace';
 import User from '@/app/api/models/User';
+import mongoose from 'mongoose';
 
 function getInverseRelationship(relationship: string): string {
   const inverseMap: Record<string, string> = {
@@ -30,12 +31,16 @@ export async function POST(
   req: Request,
   { params }: { params: { token: string } }
 ) {
-  console.log("Processing invitation acceptance for token:", params.token);
-  
   try {
     await dbConnect();
     const { userId, email, relationshipToInviter } = await req.json();
-    console.log("Accepting invitation for user:", userId, "email:", email);
+    
+    console.log("DEBUG: Invitation Acceptance", {
+      token: params.token,
+      userId,
+      email,
+      relationshipToInviter
+    });
 
     // Find the invitation
     const invitation = await Invitation.findOne({ 
@@ -54,24 +59,28 @@ export async function POST(
 
     console.log("Found invitation:", invitation);
 
+    // Get user and check methods
+    const user = await User.findById(userId);
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'User not found' },
+        { status: 404 }
+      );
+    }
+
+    console.log("User methods available:", Object.keys(user.__proto__));
+    console.log("Is createPendingRelationshipNFT a function?", typeof user.createPendingRelationshipNFT);
+
     // Find both workspace and user
-    const [workspace, user] = await Promise.all([
+    const [workspace, userModel] = await Promise.all([
       Workspace.findById(invitation.workspaceId),
-      User.findById(userId)
+      User.findById(userId)  // Use UserModel instead of User
     ]);
 
     if (!workspace) {
       console.error("Workspace not found:", invitation.workspaceId);
       return NextResponse.json(
         { success: false, error: 'Workspace not found' },
-        { status: 404 }
-      );
-    }
-
-    if (!user) {
-      console.error("User not found:", userId);
-      return NextResponse.json(
-        { success: false, error: 'User not found' },
         { status: 404 }
       );
     }
@@ -124,8 +133,9 @@ export async function POST(
       confirmed: true
     });
 
-    // Find inviter and add inverse relationship
+    // Find inviter and add inverse relationship    const inviter = await User.findById(invitation.inviterId);
     const inviter = await User.findById(invitation.inviterId);
+
     if (inviter) {
       if (!inviter.familyConnections) {
         inviter.familyConnections = [];
@@ -157,15 +167,42 @@ export async function POST(
     invitation.status = 'accepted';
     await invitation.save();
 
+    // After saving workspace and user memberships
+    console.log("Creating pending NFT for relationship:", {
+      inviterId: invitation.inviterId,
+      inviteeId: userId,
+      relationship: relationshipToInviter
+    });
+
+    // Create pending NFT record using static method
+    try {
+      await User.createPendingNFT(
+        userId,
+        invitation.inviterId.toString(),
+        relationshipToInviter,
+        invitation.workspaceId.toString()
+      );
+      console.log("Successfully created pending NFT");
+    } catch (error) {
+      console.error("Error creating pending NFT:", {
+        error,
+        userId,
+        inviterId: invitation.inviterId,
+        relationship: relationshipToInviter
+      });
+      throw error;
+    }
+
     console.log("Successfully updated workspace and user");
     return NextResponse.json({ 
       success: true,
       workspace,
-      user
+      user,
+      pendingNFT: true
     });
 
   } catch (error: any) {
-    console.error("Error accepting invitation:", error);
+    console.error("Error in invitation acceptance:", error);
     return NextResponse.json(
       { success: false, error: error.message || 'Failed to accept invitation' },
       { status: 500 }

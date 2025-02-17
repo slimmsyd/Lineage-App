@@ -1,7 +1,28 @@
-import mongoose from 'mongoose';
+import mongoose, { Document, Model } from 'mongoose';
 
 // Delete any existing model to allow for hot reloading
 delete mongoose.models.User;
+
+// Define interfaces
+interface IUser extends Document {
+  name: string;
+  email: string;
+  // ... other fields ...
+  pendingRelationshipNFTs: Array<{
+    inviterId: mongoose.Types.ObjectId;
+    inviteeId: mongoose.Types.ObjectId;
+    workspaceId: mongoose.Types.ObjectId;
+    relationship: string;
+    status: 'pending_mint' | 'minted' | 'failed';
+    createdAt: Date;
+  }>;
+}
+
+interface IUserMethods {
+  createPendingRelationshipNFT(inviterId: string, relationship: string, workspaceId: string): Promise<void>;
+}
+
+type UserModel = Model<IUser, {}, IUserMethods>;
 
 const familyConnectionSchema = new mongoose.Schema({
   relatedUserId: {
@@ -43,6 +64,37 @@ const nftValidationRequestSchema = new mongoose.Schema({
     default: 'pending'
   },
   timestamp: {
+    type: Date,
+    default: Date.now
+  }
+}, { _id: false });
+
+const pendingRelationshipNFTSchema = new mongoose.Schema({
+  inviterId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
+  inviteeId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
+  workspaceId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Workspace',
+    required: true
+  },
+  relationship: {
+    type: String,
+    required: true
+  },
+  status: {
+    type: String,
+    enum: ['pending_mint', 'minted', 'failed'],
+    default: 'pending_mint'
+  },
+  createdAt: {
     type: Date,
     default: Date.now
   }
@@ -186,7 +238,23 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: null
   },
-  nftValidationRequests: [nftValidationRequestSchema]
+  nftValidationRequests: [nftValidationRequestSchema],
+  pendingRelationshipNFTs: [pendingRelationshipNFTSchema],
+  joinedViaInvite: {
+    inviterId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    workspaceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Workspace'
+    },
+    relationship: String,
+    joinedAt: {
+      type: Date,
+      default: Date.now
+    }
+  }
 }, {
   timestamps: true
 });
@@ -240,5 +308,41 @@ function getInverseRelationship(relationship: string): string {
   return inverseMap[relationship] || relationship;
 }
 
-const User = mongoose.model('User', userSchema);
+// Define the method using statics instead of methods
+userSchema.statics.createPendingNFT = async function(
+  inviteeId: string, 
+  inviterId: string, 
+  relationship: string, 
+  workspaceId: string
+) {
+  const nftData = {
+    inviterId: new mongoose.Types.ObjectId(inviterId),
+    inviteeId: new mongoose.Types.ObjectId(inviteeId),
+    workspaceId: new mongoose.Types.ObjectId(workspaceId),
+    relationship,
+    status: 'pending_mint',
+    createdAt: new Date()
+  };
+
+  // Update both users atomically
+  await Promise.all([
+    // Update invitee
+    this.findByIdAndUpdate(
+      inviteeId,
+      { $push: { pendingRelationshipNFTs: nftData } },
+      { new: true }
+    ),
+    // Update inviter
+    this.findByIdAndUpdate(
+      inviterId,
+      { $push: { pendingRelationshipNFTs: nftData } },
+      { new: true }
+    )
+  ]);
+
+  return nftData;
+};
+
+// Create and export the model
+const User = mongoose.model<IUser, UserModel>('User', userSchema);
 export default User; 

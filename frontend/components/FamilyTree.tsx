@@ -72,6 +72,16 @@ interface FamilyConnection {
   confirmed: boolean;
 }
 
+// Add this function before the FamilyTree component
+function filterValidLinks(nodes: TreeNode[], links: TreeLink[]): TreeLink[] {
+  const nodeIds = new Set(nodes.map(node => node.id));
+  return links.filter(link => {
+    const sourceId = typeof link.source === 'string' ? link.source : link.source?.id;
+    const targetId = typeof link.target === 'string' ? link.target : link.target?.id;
+    return nodeIds.has(sourceId) && nodeIds.has(targetId);
+  });
+}
+
 export function FamilyTree({ currentPage, onNodeClick, className, userProfileImage }: FamilyTreeProps) {
   const { data: session, status } = useSession();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -179,7 +189,10 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
               const relType = rel.relationship.toLowerCase();
               const isParentChildRel = ['mother', 'father', 'son', 'daughter', 'parent', 'child'].includes(relType);
               
-              if (isParentChildRel) {
+              // Check if the related user exists in our nodes
+              const relatedUserExists = treeNodes.some(n => n.id === rel.relatedUserId);
+              
+              if (isParentChildRel && relatedUserExists) {
                 const existingLink = treeLinks.find(link => 
                   (link.source === node.id && link.target === rel.relatedUserId) ||
                   (link.source === rel.relatedUserId && link.target === node.id)
@@ -199,8 +212,11 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
         console.log('Tree links:', treeLinks);
 
+        // Filter out any invalid links before setting state
+        const validLinks = filterValidLinks(treeNodes, treeLinks);
+        
         setNodes(treeNodes);
-        setLinks(treeLinks);
+        setLinks(validLinks);
         setIsLoading(false);
 
       } catch (error) {
@@ -254,21 +270,28 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     svg.call(zoom)
       .call(zoom.transform, d3.zoomIdentity);  // Reset zoom on init
 
+    // Filter links again before creating the visualization
+    const validLinks = filterValidLinks(nodes, links);
+
     // Create a force simulation with improved forces
     const simulation = d3.forceSimulation<TreeNode>(nodes)
-      .alphaMin(0.001)  // Lower alpha min for smoother transitions
-      .alphaDecay(0.02)  // Slower alpha decay
-      .velocityDecay(0.3)  // Adjusted for smoother movement
-      .force('link', d3.forceLink<TreeNode, TreeLink>(links)
+      .alphaMin(0.001)
+      .alphaDecay(0.02)
+      .velocityDecay(0.3)
+      .force('link', d3.forceLink<TreeNode, TreeLink>(validLinks)
         .id(d => d.id)
         .distance(d => {
-          // Adjust distance based on relationship type
-          const type = (d as any).type?.toLowerCase() || 'unknown';
-          if (['spouse', 'husband', 'wife'].includes(type)) return 150;
-          if (['brother', 'sister', 'sibling'].includes(type)) return 200;
-          return 180; // Default distance for other relationships
+          try {
+            const type = (d as any).type?.toLowerCase() || 'unknown';
+            if (['spouse', 'husband', 'wife'].includes(type)) return 150;
+            if (['brother', 'sister', 'sibling'].includes(type)) return 200;
+            return 180;
+          } catch (error) {
+            console.error('Error in distance calculation:', error);
+            return 180; // Default distance on error
+          }
         })
-        .strength(0.7))  // Stronger links for better structure
+        .strength(0.7))
       .force('charge', d3.forceManyBody()
         .strength((d: SimulationNodeDatum) => ((d as unknown) as TreeNode).id === currentUserId ? -1000 : -500)
         .theta(0.8)
@@ -285,7 +308,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     const link = g.append('g')
       .attr('class', 'links')
       .selectAll('line')
-      .data(links)
+      .data(validLinks)
       .join('line')
       .style('stroke', (d: TreeLink) => {
         const relType = (d as any).type?.toLowerCase() || 'unknown';

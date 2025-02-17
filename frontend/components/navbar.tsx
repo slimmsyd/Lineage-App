@@ -34,6 +34,10 @@ const routes: Route[] = [
     href: "#product",
     label: "Resources",
   },
+  {
+    href: "/documentation",
+    label: "Documentation",
+  },
   // {
   //   href: "#reason", 
   //   label: "X(Twitter)",
@@ -179,16 +183,16 @@ export default function Navbar() {
               const Icon = route.icon;
               return (
                 <NavigationMenuItem key={route.href}>
-                  <a onClick={(e) => handleScroll(e, route.href)}>
+                  <Link href={route.href}>
                     <NavigationMenuLink
                       className={cn(
-                        " !text-[12px] group cursor-pointer inline-flex h-9 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white hover:text-black focus:bg-white focus:text-black focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-white/50 data-[state=open]:bg-white/50",
+                        "!text-[12px] group cursor-pointer inline-flex h-9 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-white hover:text-black focus:bg-white focus:text-black focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-white/50 data-[state=open]:bg-white/50",
                         pathname === route.href && "bg-white/50 text-black"
                       )}
                     >
                       {route.label}
                     </NavigationMenuLink>
-                  </a>
+                  </Link>
                 </NavigationMenuItem>
               );
             })}

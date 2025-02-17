@@ -10,7 +10,8 @@ import { Search } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useSession, signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
-
+import { FamilyList } from '../../../components/FamilyList' ;
+import { TraditionalTree } from "../../../components/TraditionalTree"
 export default function FamilyTreePage() {
   const { data: session } = useSession();
   
@@ -23,6 +24,8 @@ export default function FamilyTreePage() {
   const [workspaceId, setWorkspaceId] = useState<string>('');
   const [networkValue, setNetworkValue] = useState<number>(0);
   const [networkValueChange, setNetworkValueChange] = useState<number>(0);
+  const [viewMode, setViewMode] = useState<'graph' | 'list' | 'tree'>('graph');
+  const [workspaceData, setWorkspaceData] = useState<any>(null);
 
   const fetchUserDetails = async () => {
     setIsLoading(true);
@@ -58,26 +61,25 @@ export default function FamilyTreePage() {
 
   const fetchWorkspaceInfo = async (email: string) => {
     try {
+      // First get the workspace ID
       const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(email)}`);
       const data = await response.json();
+      
       if (data.success && data.primaryWorkspaceId) {
         setWorkspaceId(data.primaryWorkspaceId);
-        fetchMembersCount(data.primaryWorkspaceId);
+        
+        // Then fetch the workspace members data
+        const membersResponse = await fetch(`/api/workspaces/${data.primaryWorkspaceId}/members`);
+        const membersData = await membersResponse.json();
+        
+        if (membersData.success) {
+          console.log('Workspace members data:', membersData);
+          setWorkspaceData(membersData);
+          setMemberCount(membersData.workspace.members.length);
+        }
       }
     } catch (error) {
       console.error('Error fetching workspace info:', error);
-    }
-  };
-
-  const fetchMembersCount = async (wsId: string) => {
-    try {
-      const response = await fetch(`/api/workspaces/${wsId}/members`);
-      const data = await response.json();
-      if (data.success) {
-        setMemberCount(data.workspace.members.length);
-      }
-    } catch (error) {
-      console.error('Error fetching members count:', error);
     }
   };
 
@@ -127,6 +129,54 @@ export default function FamilyTreePage() {
   const handleSendMessage = (message: string) => {
     // Handle sending message
     console.log('Message sent:', message);
+  };
+
+  const renderViewToggle = () => {
+    return (
+      <div className="flex items-center gap-2 mb-4">
+        <div className="bg-white border border-zinc-200 rounded-lg p-1 flex items-center shadow-sm">
+          <button
+            onClick={() => setViewMode('graph')}
+            className={`px-3 py-1.5 rounded-md flex items-center gap-2 text-sm transition-all ${
+              viewMode === 'graph'
+                ? 'bg-indigo-50 text-indigo-600'
+                : 'text-zinc-600 hover:bg-zinc-50'
+            }`}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M17 15L12 10L7 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            Network
+          </button>
+          <button
+            onClick={() => setViewMode('list')}
+            className={`px-3 py-1.5 rounded-md flex items-center gap-2 text-sm transition-all ${
+              viewMode === 'list'
+                ? 'bg-indigo-50 text-indigo-600'
+                : 'text-zinc-600 hover:bg-zinc-50'
+            }`}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            List
+          </button>
+          <button
+            onClick={() => setViewMode('tree')}
+            className={`px-3 py-1.5 rounded-md flex items-center gap-2 text-sm transition-all ${
+              viewMode === 'tree'
+                ? 'bg-indigo-50 text-indigo-600'
+                : 'text-zinc-600 hover:bg-zinc-50'
+            }`}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 3v13m0 0l-5-5m5 5l5-5M5 21h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            Traditional
+          </button>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -197,12 +247,32 @@ export default function FamilyTreePage() {
             </div> */}
 
             <div className="border rounded-lg p-4 bg-white shadow-lg" style={{ height: '95vh' }}>
-              <FamilyTree 
-                currentPage={currentMember}
-                onNodeClick={handleNodeClick}
-                className="w-full h-full"
-                userProfileImage={userDetails?.user?.profileImage}
-              />
+              {renderViewToggle()}
+              {viewMode === 'graph' && (
+                <FamilyTree 
+                  currentPage={currentMember}
+                  onNodeClick={handleNodeClick}
+                  className="w-full h-full"
+                  userProfileImage={userDetails?.user?.profileImage}
+                />
+              )}
+              {viewMode === 'list' && (
+                <FamilyList 
+                  currentPage={currentMember}
+                  onNodeClick={handleNodeClick}
+                  className="w-full h-full overflow-auto"
+                  userProfileImage={userDetails?.user?.profileImage}
+                />
+              )}
+              {viewMode === 'tree' && (
+                <TraditionalTree
+                  members={[]}
+                  relationships={[]}
+                  currentMember={currentMember}
+                  onMemberClick={handleNodeClick}
+                  className="w-full h-full overflow-auto"
+                />
+              )}
             </div>
           </div>
         </ResizablePanel>

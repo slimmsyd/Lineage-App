@@ -47,6 +47,25 @@ export interface RightDashboardProps {
   onSendMessage: (message: string) => void;
 }
 
+import { SimulationNodeDatum } from 'd3';
+
+export interface TreeNode extends SimulationNodeDatum {
+  id: string;
+  name: string;
+  email: string;
+  profileImage?: string;
+  familyRole?: string;
+  relationships: Array<{
+    relatedUserId: string;
+    relationship: string;
+    confirmed: boolean;
+  }>;
+}
+
+export interface TreeLink extends d3.SimulationLinkDatum<TreeNode> {
+  type: string;
+}
+
 export interface FamilyTreeProps {
   currentPage: string;
   onNodeClick: (nodeId: string) => void;

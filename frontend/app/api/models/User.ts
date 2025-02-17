@@ -90,6 +90,38 @@ userWorkspaceSchema.post('save', async function(this: IUserWorkspaceDocument) {
   }
 });
 
+// Add NFT schema
+const pendingRelationshipNFTSchema = new mongoose.Schema({
+  inviterId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
+  inviteeId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
+  workspaceId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Workspace',
+    required: true
+  },
+  relationship: {
+    type: String,
+    required: true
+  },
+  status: {
+    type: String,
+    enum: ['pending_mint', 'minted', 'failed'],
+    default: 'pending_mint'
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now
+  }
+}, { _id: false });
+
 const userSchema = new mongoose.Schema({
   email: {
     type: String,
@@ -178,7 +210,8 @@ const userSchema = new mongoose.Schema({
     chain: String, // 'ethereum', 'polygon', etc.
     isVerified: Boolean,
     addedAt: Date
-  }]
+  }],
+  pendingRelationshipNFTs: [pendingRelationshipNFTSchema]
 });
 
 // Add pre-save middleware to update the updatedAt field
@@ -186,6 +219,26 @@ userSchema.pre('save', function(next) {
   this.updatedAt = new Date();
   next();
 });
+
+// Add this static method to the User schema
+userSchema.statics.createPendingNFT = async function(
+  userId: string,
+  inviterId: string, 
+  relationship: string,
+  workspaceId: string
+) {
+  // Implementation of NFT creation logic
+  return this.findByIdAndUpdate(userId, {
+    $push: {
+      pendingNFTs: {
+        inviterId,
+        relationship,
+        workspaceId,
+        status: 'pending'
+      }
+    }
+  });
+};
 
 const User = mongoose.models.User || mongoose.model('User', userSchema);
 
