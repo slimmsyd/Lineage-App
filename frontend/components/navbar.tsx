@@ -145,6 +145,42 @@ export default function Navbar() {
 
   const { publicKey, disconnect: walletDisconnect } = useWallet();
 
+  // Add new state for beta signup
+  const [betaSignupOpen, setBetaSignupOpen] = useState(false);
+  const [betaFormData, setBetaFormData] = useState({
+    email: "",
+    name: "",
+    phoneNumber: ""
+  });
+
+  // Add beta signup handler
+  const handleBetaSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const result = await axios.post("/api/newsletter", betaFormData);
+
+      if (result.data.success) {
+        setNotificationMessage({
+          type: "success",
+          message: "Successfully joined the beta waitlist!",
+        });
+        setBetaSignupOpen(false);
+        setBetaFormData({ email: "", name: "", phoneNumber: "" });
+      } else {
+        setNotificationMessage({
+          type: "error",
+          message: result.data.message || "Email already registered",
+        });
+      }
+    } catch (error) {
+      setNotificationMessage({
+        type: "error",
+        message: "Failed to join waitlist. Please try again.",
+      });
+    }
+    setShowNotification(true);
+  };
+
   return (
     <header className={cn(
       "fixed top-0 z-50 w-full transition-all duration-300 ease-in-out bg-white/80 backdrop-blur-md"
@@ -305,8 +341,10 @@ export default function Navbar() {
             </span>
             <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
           </WalletMultiButton>
-          <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <Link href={session ? "/app/dashboard" : "/signup"}>
+
+          {/* Replace Link and button with Dialog trigger */}
+          <Dialog open={betaSignupOpen} onOpenChange={setBetaSignupOpen}>
+            <DialogTrigger asChild>
               <button
                 className="text-sm font-medium text-white transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
                 style={{
@@ -317,14 +355,55 @@ export default function Navbar() {
               >
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                <span className="
-                !text-[12px]
-                relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                  {session ? "Go to app" : "Sign up"}
+                <span className="!text-[12px] relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                  Sign up for Beta
                 </span>
                 <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
               </button>
-            </Link>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Sign up for Beta Access</DialogTitle>
+                <DialogDescription>
+                  Join our waitlist to be among the first to experience Kinnected.
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleBetaSignup} className="space-y-4">
+                <div className="space-y-2">
+                  <label htmlFor="name" className="text-sm font-medium text-gray-700">Name</label>
+                  <Input
+                    id="name"
+                    value={betaFormData.name}
+                    onChange={(e) => setBetaFormData(prev => ({ ...prev, name: e.target.value }))}
+                    placeholder="Enter your name"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="email" className="text-sm font-medium text-gray-700">Email</label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={betaFormData.email}
+                    onChange={(e) => setBetaFormData(prev => ({ ...prev, email: e.target.value }))}
+                    placeholder="Enter your email"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="phone" className="text-sm font-medium text-gray-700">Phone Number</label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={betaFormData.phoneNumber}
+                    onChange={(e) => setBetaFormData(prev => ({ ...prev, phoneNumber: e.target.value }))}
+                    placeholder="Enter your phone number"
+                    required
+                  />
+                </div>
+                <Button type="submit" className="w-full">Join Waitlist</Button>
+              </form>
+            </DialogContent>
           </Dialog>
         </div>
       </div>

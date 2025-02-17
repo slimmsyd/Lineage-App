@@ -109,28 +109,123 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
   // Debug logging
   console.log('FamilyList received members:', members);
 
-  const relationshipTypes = [
-    { id: 'all', label: 'All Members', icon: '👥', color: 'from-indigo-500/10 to-indigo-500/5' },
-    { id: 'immediate', label: 'Immediate Family', icon: '👨‍👩‍👧‍👦', color: 'from-blue-500/10 to-blue-500/5' },
-    { id: 'extended', label: 'Extended Family', icon: '👪', color: 'from-violet-500/10 to-violet-500/5' },
-    { id: 'inlaw', label: 'In-Laws', icon: '💑', color: 'from-pink-500/10 to-pink-500/5' },
-  ];
+  // Relationship category definitions
+  const RELATIONSHIP_CATEGORIES = {
+    IMMEDIATE: {
+      types: [
+        'mother',
+        'father',
+        'son',
+        'daughter',
+        'spouse',
+        'husband',
+        'wife',
+        'brother',
+        'sister',
+        'child',
+        'parent'
+      ],
+      label: 'Immediate Family',
+      description: 'Direct family members including parents, siblings, spouse, and children'
+    },
+    INLAW: {
+      types: [
+        'mother-in-law',
+        'father-in-law',
+        'brother-in-law',
+        'sister-in-law',
+        'son-in-law',
+        'daughter-in-law'
+      ],
+      label: 'In-Laws',
+      description: 'Family members by marriage'
+    },
+    EXTENDED: {
+      types: [
+        'uncle',
+        'aunt',
+        'cousin',
+        'nephew',
+        'niece',
+        'grandfather',
+        'grandmother',
+        'grandson',
+        'granddaughter',
+        'great-grandfather',
+        'great-grandmother',
+        'great-grandson',
+        'great-granddaughter',
+        'step-mother',
+        'step-father',
+        'step-brother',
+        'step-sister',
+        'step-son',
+        'step-daughter'
+      ],
+      label: 'Extended Family',
+      description: 'Extended family members including aunts, uncles, cousins, and grandparents'
+    }
+  };
 
   const getRelationshipCategory = (familyConnections: FamilyMember['familyConnections']) => {
-    const hasImmediate = familyConnections.some(conn => {
+    // Only consider connections that are with the current user
+    const userConnections = familyConnections.filter(conn => 
+      conn.relatedUserId === currentUserId
+    );
+
+    const hasImmediate = userConnections.some(conn => {
       const type = conn.relationship.toLowerCase();
-      return ['mother', 'father', 'son', 'daughter', 'spouse', 'husband', 'wife', 'brother', 'sister'].includes(type);
+      return RELATIONSHIP_CATEGORIES.IMMEDIATE.types.includes(type);
     });
 
-    const hasInLaw = familyConnections.some(conn => {
+    const hasInLaw = userConnections.some(conn => {
       const type = conn.relationship.toLowerCase();
-      return ['mother-in-law', 'father-in-law', 'brother-in-law', 'sister-in-law'].includes(type);
+      return RELATIONSHIP_CATEGORIES.INLAW.types.includes(type);
     });
 
+    const hasExtended = userConnections.some(conn => {
+      const type = conn.relationship.toLowerCase();
+      return RELATIONSHIP_CATEGORIES.EXTENDED.types.includes(type);
+    });
+
+    // Prioritize immediate family over other categories
     if (hasImmediate) return 'immediate';
     if (hasInLaw) return 'inlaw';
-    return 'extended';
+    if (hasExtended) return 'extended';
+    return 'all'; // Default category for uncategorized relationships
   };
+
+  // Update relationship types array to use the categories
+  const relationshipTypes = [
+    { 
+      id: 'all', 
+      label: 'All Members', 
+      icon: '👥', 
+      color: 'from-indigo-500/10 to-indigo-500/5',
+      description: 'View all family members'
+    },
+    { 
+      id: 'immediate', 
+      label: RELATIONSHIP_CATEGORIES.IMMEDIATE.label, 
+      icon: '👨‍👩‍👧‍👦', 
+      color: 'from-blue-500/10 to-blue-500/5',
+      description: RELATIONSHIP_CATEGORIES.IMMEDIATE.description
+    },
+    { 
+      id: 'extended', 
+      label: RELATIONSHIP_CATEGORIES.EXTENDED.label, 
+      icon: '👪', 
+      color: 'from-violet-500/10 to-violet-500/5',
+      description: RELATIONSHIP_CATEGORIES.EXTENDED.description
+    },
+    { 
+      id: 'inlaw', 
+      label: RELATIONSHIP_CATEGORIES.INLAW.label, 
+      icon: '💑', 
+      color: 'from-pink-500/10 to-pink-500/5',
+      description: RELATIONSHIP_CATEGORIES.INLAW.description
+    }
+  ];
 
   const filteredMembers = members.filter(member => {
 
@@ -213,13 +308,19 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setFilterType(type.id)}
-                  className={`px-4 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all duration-300 flex items-center gap-2 min-w-[140px] justify-center
+                  className={`group relative px-4 py-2.5 rounded-xl text-sm whitespace-nowrap transition-all duration-300 flex items-center gap-2 min-w-[140px] justify-center
                     ${filterType === type.id 
                       ? 'bg-gradient-to-b from-indigo-500 to-indigo-600 text-white shadow-lg shadow-indigo-500/25'
                       : `bg-gradient-to-b ${type.color} text-gray-700 hover:shadow-md`}`}
                 >
                   <span className="text-lg">{type.icon}</span>
                   {type.label}
+                  
+                  {/* Tooltip */}
+                  <div className="absolute -bottom-12 left-1/2 -translate-x-1/2 w-48 p-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
+                    {type.description}
+                    <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-gray-900 rotate-45"></div>
+                  </div>
                 </motion.button>
               ))}
             </div>

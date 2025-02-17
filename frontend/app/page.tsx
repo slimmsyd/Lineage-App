@@ -67,6 +67,14 @@ export default function Home() {
   // Add session check
   const { data: session } = useSession();
 
+  // Add new state for beta signup
+  const [betaSignupOpen, setBetaSignupOpen] = useState(false);
+  const [betaFormData, setBetaFormData] = useState({
+    email: "",
+    name: "",
+    phoneNumber: ""
+  });
+
   const slides = [
     {
       title: "Family Legacy",
@@ -177,6 +185,34 @@ export default function Home() {
     },  
   };
 
+  // Add beta signup handler
+  const handleBetaSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const result = await axios.post("/api/newsletter", betaFormData);
+
+      if (result.data.success) {
+        setNotificationMessage({
+          type: "success",
+          message: "Successfully joined the beta waitlist!",
+        });
+        setBetaSignupOpen(false);
+        setBetaFormData({ email: "", name: "", phoneNumber: "" });
+      } else {
+        setNotificationMessage({
+          type: "error",
+          message: result.data.message || "Email already registered",
+        });
+      }
+    } catch (error) {
+      setNotificationMessage({
+        type: "error",
+        message: "Failed to join waitlist. Please try again.",
+      });
+    }
+    setShowNotification(true);
+  };
+
   return (
     <>
       <div className="flex flex-col items-center justify-center overflow-x-hidden">
@@ -271,48 +307,9 @@ export default function Home() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 mt-6 w-full">
-                {session ? (
-                  <>
-                    <Link href="/app/dashboard">
-                      <button
-                        className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
-                        style={{
-                          background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
-                          boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                        }}
-                      >
-                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
-                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                        <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                          Go to App
-                        </span>
-                        <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
-                      </button>
-                    </Link>
-                    <button
-                      onClick={() => {
-                        // You can customize this to use your preferred sharing method
-                        navigator.share({
-                          title: 'Kinnected Life',
-                          text: 'Join me on Kinnected Life - preserve your family legacy forever!',
-                          url: window.location.origin
-                        }).catch(err => {
-                          // Fallback for browsers that don't support native sharing
-                          navigator.clipboard.writeText(window.location.origin);
-                          toast.success('Link copied to clipboard!');
-                        });
-                      }}
-                      className="text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto hover:bg-gray-50 border border-gray-200"
-                    >
-                      <span className="relative z-10 text-gray-700">
-                        Share with Friends
-                      </span>
-                      <LucideLink className="h-4 w-4 relative z-10 text-gray-700" />
-                    </button>
-                  </>
-                ) : (
-                  <Link href="/signup">
+                {/* Replace the existing session check with beta signup */}
+                <Dialog open={betaSignupOpen} onOpenChange={setBetaSignupOpen}>
+                  <DialogTrigger asChild>
                     <button
                       className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
                       style={{
@@ -324,12 +321,76 @@ export default function Home() {
                       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
                       <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
                       <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
-                        Sign up
+                        Sign up for Beta
                       </span>
                       <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
                     </button>
-                  </Link>
-                )}
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>Sign up for Beta Access</DialogTitle>
+                      <DialogDescription>
+                        Join our waitlist to be among the first to experience Kinnected.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleBetaSignup} className="space-y-4">
+                      <div className="space-y-2">
+                        <label htmlFor="name" className="text-sm font-medium text-gray-700">Name</label>
+                        <Input
+                          id="name"
+                          value={betaFormData.name}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, name: e.target.value }))}
+                          placeholder="Enter your name"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="email" className="text-sm font-medium text-gray-700">Email</label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={betaFormData.email}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, email: e.target.value }))}
+                          placeholder="Enter your email"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="phone" className="text-sm font-medium text-gray-700">Phone Number</label>
+                        <Input
+                          id="phone"
+                          type="tel"
+                          value={betaFormData.phoneNumber}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, phoneNumber: e.target.value }))}
+                          placeholder="Enter your phone number"
+                          required
+                        />
+                      </div>
+                      <Button type="submit" className="w-full">Join Waitlist</Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+
+                <button
+                  onClick={() => {
+                    // You can customize this to use your preferred sharing method
+                    navigator.share({
+                      title: 'Kinnected Life',
+                      text: 'Join me on Kinnected Life - preserve your family legacy forever!',
+                      url: window.location.origin
+                    }).catch(err => {
+                      // Fallback for browsers that don't support native sharing
+                      navigator.clipboard.writeText(window.location.origin);
+                      toast.success('Link copied to clipboard!');
+                    });
+                  }}
+                  className="text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto hover:bg-gray-50 border border-gray-200"
+                >
+                  <span className="relative z-10 text-gray-700">
+                    Share with Friends
+                  </span>
+                  <LucideLink className="h-4 w-4 relative z-10 text-gray-700" />
+                </button>
               </div>
 
               <Dialog
