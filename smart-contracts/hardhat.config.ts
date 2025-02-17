@@ -1,6 +1,6 @@
 import { HardhatUserConfig } from "hardhat/config";
 import "@nomicfoundation/hardhat-toolbox";
-import "@nomicfoundation/hardhat-ethers";
+import "@nomicfoundation/hardhat-verify";
 import "@typechain/hardhat";
 import "hardhat-gas-reporter";
 import "solidity-coverage";
@@ -24,7 +24,7 @@ const config: HardhatUserConfig = {
       chainId: 31337
     },
     amoy: {
-      url: `https://polygon-amoy.infura.io/v3/${process.env.INFURA_API_KEY}`,
+      url: process.env.AMOY_RPC_URL || "https://rpc-amoy.polygon.technology",
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
       chainId: 80002
     }
@@ -35,7 +35,7 @@ const config: HardhatUserConfig = {
   },
   etherscan: {
     apiKey: {
-      polygonAmoy: process.env.POLYGONSCAN_API_KEY || ""
+      amoy: process.env.POLYGONSCAN_API_KEY || ""
     },
     customChains: [
       {

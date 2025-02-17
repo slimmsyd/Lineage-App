@@ -1,55 +1,38 @@
-import { ethers, run, network } from "hardhat";
-import { sleep } from "./utils";
+import { ethers, run } from "hardhat";
+import { MultiSigLineage } from "../typechain-types";
 
 async function main() {
+  console.log("Deploying MultiSigLineage contract...");
+
+  // Get the deployer's signer
+  const [deployer] = await ethers.getSigners();
+  console.log("Deploying with account:", deployer.address);
+
+  // Deploy the contract
+  const MultiSigLineageFactory = await ethers.getContractFactory("MultiSigLineage");
+  const multiSigLineage = await MultiSigLineageFactory.deploy();
+  await multiSigLineage.waitForDeployment();
+
+  const address = await multiSigLineage.getAddress();
+  console.log("MultiSigLineage deployed to:", address);
+
+  // Wait for a few block confirmations
+  console.log("Waiting for block confirmations...");
+  await ethers.provider.waitForTransaction(multiSigLineage.deploymentTransaction()!.hash, 5);
+
+  // Verify the contract on Polygonscan
+  console.log("Verifying contract on Polygonscan...");
   try {
-    console.log("🚀 Starting MultiSigLineage deployment...");
-
-    // Deploy the contract
-    const MultiSigLineage = await ethers.getContractFactory("MultiSigLineage");
-    console.log("📄 Deploying MultiSigLineage...");
-    const multiSigLineage = await MultiSigLineage.deploy();
-    await multiSigLineage.waitForDeployment();
-    
-    const address = await multiSigLineage.getAddress();
-    console.log(`✅ MultiSigLineage deployed to: ${address}`);
-
-    // Wait for a few block confirmations before verification
-    console.log("⏳ Waiting for block confirmations...");
-    await sleep(30000); // Wait 30 seconds
-
-    // Verify the contract
-    console.log("🔍 Starting contract verification...");
-    try {
-      await run("verify:verify", {
-        address: address,
-        constructorArguments: [],
-      });
-      console.log("✅ Contract verified successfully");
-    } catch (error: any) {
-      if (error.message.includes("Already Verified")) {
-        console.log("Contract is already verified!");
-      } else {
-        console.error("Error verifying contract:", error);
-      }
-    }
-
-    // Log deployment info
-    console.log("\n📝 Deployment Summary:");
-    console.log("----------------------");
-    console.log("Contract Address:", address);
-    console.log("Network:", network.name);
-    console.log("Deployer:", (await ethers.getSigners())[0].address);
-    console.log("----------------------\n");
-
-    // Additional deployment info for frontend
-    console.log("Add this to your frontend environment:");
-    console.log(`NEXT_PUBLIC_MULTISIG_LINEAGE_ADDRESS="${address}"`);
-
+    await run("verify:verify", {
+      address: address,
+      constructorArguments: [],
+    });
+    console.log("Contract verified successfully");
   } catch (error) {
-    console.error("❌ Deployment failed:", error);
-    process.exit(1);
+    console.log("Error verifying contract:", error);
   }
+
+  return { multiSigLineage, address };
 }
 
 main()
