@@ -7,9 +7,11 @@ const nextConfig = {
     ],
   },
   experimental: {
-    serverActions: true,
-    serverComponentsExternalPackages: [],
+    serverActions: {
+      allowedOrigins: ['localhost:3000']
+    }
   },
+  serverExternalPackages: [],
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -24,7 +26,9 @@ const nextConfig = {
   },
   publicRuntimeConfig: {
     MONGODB_URI: process.env.MONGODB_URI,
-  }
+  },
+  // Explicitly disable static exports
+  output: 'standalone'
 }
 
 module.exports = nextConfig
