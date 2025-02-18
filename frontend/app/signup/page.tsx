@@ -208,7 +208,7 @@ export default function SignUpPage() {
       }
 
       console.log("Signup and signin successful, redirecting to dashboard...");
-      router.push('/app/dashboard');
+      router.push('/dashboard');
 
     } catch (error: any) {
       console.error("Signup process error:", error);
@@ -226,7 +226,7 @@ export default function SignUpPage() {
     try {
       const result = await signIn('google', {
         redirect: false,
-        callbackUrl: '/app/dashboard'
+        callbackUrl: '/dashboard'
       });
 
       if (result?.error) {
