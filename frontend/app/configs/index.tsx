@@ -10,7 +10,12 @@ import { Chain } from "viem";
 // Get projectId at https://cloud.walletconnect.com
 export const projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
 
-if (!projectId) throw new Error("Project ID is not defined");
+// Provide a more informative error message
+if (!projectId) {
+  console.error("WalletConnect Project ID is not defined. Please make sure NEXT_PUBLIC_PROJECT_ID is set in your environment variables.");
+  // Use a default project ID for development (if you have one) or throw a more informative error
+  throw new Error("WalletConnect Project ID is not configured. Please check your environment variables.");
+}
 
 // Solana connection configuration
 export const solanaConnection = new Connection(

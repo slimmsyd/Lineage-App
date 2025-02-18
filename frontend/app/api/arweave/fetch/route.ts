@@ -5,21 +5,40 @@ import Arweave from 'arweave';
 // Helper function to fetch transaction data (same as in test-query)
 async function fetchTransactionData(arweave: Arweave, txId: string) {
   try {
-    // console.log(`[fetchTransactionData] Attempting to fetch data for ${txId}`);
-    const data = await arweave.transactions.getData(txId, {
-      decode: true,
-      string: true
-    });
-    // console.log(`[fetchTransactionData] Raw data received:`, data ? 'Data present' : 'No data');
-    
-    if (data) {
-      const parsed = JSON.parse(data as string);
-      // console.log(`[fetchTransactionData] Successfully parsed data for ${txId}:`, parsed);
-      return parsed;
+    // First try to get transaction data directly
+    try {
+      const data = await arweave.transactions.getData(txId, {
+        decode: true,
+        string: true
+      });
+      
+      if (data) {
+        const parsed = JSON.parse(data as string);
+        return parsed;
+      }
+    } catch (directError) {
+      console.log(`Direct fetch failed for ${txId}, trying gateway...`);
     }
+
+    // If direct fetch fails, try gateway
+    try {
+      const gatewayResponse = await fetch(`https://arweave.net/${txId}`);
+      if (gatewayResponse.ok) {
+        const data = await gatewayResponse.text();
+        try {
+          return JSON.parse(data);
+        } catch {
+          return data;
+        }
+      }
+    } catch (gatewayError) {
+      console.log(`Gateway fetch failed for ${txId}`);
+    }
+
+    // If both methods fail, return null
     return null;
   } catch (error) {
-    // console.error(`[fetchTransactionData] Error fetching data for ${txId}:`, error);
+    console.error(`Error fetching data for ${txId}:`, error);
     return null;
   }
 }

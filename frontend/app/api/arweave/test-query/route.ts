@@ -13,11 +13,37 @@ import Arweave from 'arweave';
 // Move function declaration outside
 async function fetchTransactionData(arweave: Arweave, txId: string) {
   try {
-    const data = await arweave.transactions.getData(txId, {
-      decode: true,
-      string: true
-    });
-    return data ? JSON.parse(data as string) : null;
+    // First try to get transaction data directly
+    try {
+      const data = await arweave.transactions.getData(txId, {
+        decode: true,
+        string: true
+      });
+      
+      if (data) {
+        const parsed = JSON.parse(data as string);
+        return parsed;
+      }
+    } catch (directError) {
+      console.log(`Direct fetch failed for ${txId}, trying gateway...`);
+    }
+
+    // If direct fetch fails, try gateway
+    try {
+      const gatewayResponse = await fetch(`https://arweave.net/${txId}`);
+      if (gatewayResponse.ok) {
+        const data = await gatewayResponse.text();
+        try {
+          return JSON.parse(data);
+        } catch {
+          return data;
+        }
+      }
+    } catch (gatewayError) {
+      console.log(`Gateway fetch failed for ${txId}`);
+    }
+
+    return null;
   } catch (error) {
     console.error(`Error fetching data for transaction ${txId}:`, error);
     return null;
@@ -30,7 +56,8 @@ export async function GET(request: Request) {
     const arweave = Arweave.init({
       host: 'arweave.net',
       port: 443,
-      protocol: 'https'
+      protocol: 'https',
+      timeout: 20000, // Increase timeout to 20 seconds
     });
 
     /**
