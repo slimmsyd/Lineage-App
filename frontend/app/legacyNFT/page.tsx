@@ -536,7 +536,7 @@ export default function LegacyNFTPage() {
   };
 
   const handleNavigation = (page: string) => {
-    router.push(`/app/${page}`);
+    router.push(`/${page}`);
   };
 
   const mintNFTCapsule = async (

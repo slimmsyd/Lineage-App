@@ -190,7 +190,7 @@ export default function Dashboard() {
   };
 
   const handleNavigation = (page: string) => {
-    router.push(`/app/${page}`);
+    router.push(`/${page}`);
   };
 
   const handleRoleSelect = (value: string) => {

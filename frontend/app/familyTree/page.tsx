@@ -119,7 +119,7 @@ export default function FamilyTreePage() {
   };
 
   const handleNavigation = (page: string) => {
-    router.push(`/app/${page}`);
+    router.push(`/${page}`);
   };
 
   const handleInvite = () => {

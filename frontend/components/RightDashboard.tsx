@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, ChevronDown, List, Menu, X, ChevronUp, Shield, Check, Loader2, Clock, Upload, Image as ImageIcon } from "lucide-react";
+import { Plus, ChevronDown, List, Menu, X, ChevronUp, Shield, Check, Loader2, Clock, Upload, Image as ImageIcon, Scroll } from "lucide-react";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { RightDashboardProps } from '@/types/user';
 import { InviteMemberDialog } from './InviteMemberDialog';
@@ -56,6 +56,7 @@ import KinnectAsset2 from "@/public/dashboard/KinnectedAsset.png";
 import { getContract, checkNetwork } from '@/utils/contract';
 import { toast } from "react-hot-toast";
 import { useDropzone } from "react-dropzone";
+import Link from "next/link";
 
 interface Workspace {
   workspaceId: {
@@ -809,108 +810,48 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </div>
 
         <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
-          <CardHeader className="py-2 px-3"> 
-            <CardTitle className="text-xs font-medium text-zinc-300 flex items-center justify-between">
-              <div className="flex items-center gap-2">
+          <CardHeader className="py-2 px-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-                Workspaces ({workspaces.length})
-              </div>
-              <div className="flex items-center gap-2">
+                Community Lore
+              </CardTitle>
+              <Link href="/community-lore">
                 <Button 
                   size="sm" 
-                  variant="ghost" 
+                  variant="ghost"
                   className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white"
-                  onClick={handleWorkspaceCreation}
                 >
-                  <Plus size={14} className="mr-1" />
-                  New
+                  <Scroll size={14} className="mr-1" />
+                  View
                 </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button 
-                      size="sm" 
-                      variant="ghost" 
-                      className="h-7 w-7 p-0 text-zinc-300 hover:bg-indigo-500/20 hover:text-white"
-                    >
-                      <List size={14} />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent 
-                    align="end" 
-                    className="w-[200px] bg-gradient-to-r from-indigo-950 to-purple-950 border border-indigo-400/10"
-                  >
-                    {workspaces.map((workspace) => (
-                      <DropdownMenuItem
-                        key={workspace.workspaceId?._id || 'default'}
-                        onClick={() => handleWorkspaceSwitch(workspace)}
-                        className={`
-                          text-sm py-2 px-3 cursor-pointer
-                          ${selectedWorkspace?.workspaceId?._id === workspace.workspaceId?._id
-                            ? 'bg-indigo-500/20 text-white'
-                            : 'text-zinc-300 hover:bg-indigo-500/10 hover:text-white'
-                          }
-                        `}
-                      >
-                        <div className="flex items-center justify-between w-full">
-                          <div className="flex items-center gap-2">
-                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                            <span>{workspace.workspaceId?.name || 'Unnamed Workspace'}</span>
-                          </div>
-                          {selectedWorkspace?.workspaceId?._id === workspace.workspaceId?._id ? (
-                            <span className="text-[10px] px-1.5 py-0.5 bg-indigo-500/20 rounded-full">
-                              Active
-                            </span>
-                          ) : null}
-                        </div>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </CardTitle>
+              </Link>
+            </div>
           </CardHeader>
           <CardContent className="px-3 pb-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <WorkspaceNameEditor
-                  workspaceId={selectedWorkspace?.workspaceId._id || ''}
-                  initialName={selectedWorkspace?.workspaceId.name || ''}
-                  isAdmin={isAdmin}
-                  onUpdate={(newName) => {
-                    if (selectedWorkspace) {
-                      const updatedWorkspace = {
-                        ...selectedWorkspace,
-                        workspaceId: {
-                          ...selectedWorkspace.workspaceId,
-                          name: newName
-                        }
-                      };
-                      setSelectedWorkspace(updatedWorkspace);
-                      
-                      // Update the workspaces list
-                      setWorkspaces(prevWorkspaces => 
-                        prevWorkspaces.map(workspace => 
-                          workspace.workspaceId._id === selectedWorkspace.workspaceId._id
-                            ? updatedWorkspace
-                            : workspace
-                        )
-                      );
-                    }
-                  }}
-                />
+            <div className="space-y-2">
+              <div className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-1 rounded-full bg-indigo-400/50" />
+                  <div>
+                    <p className="text-sm text-white">Ancestral Stories</p>
+                    <p className="text-[10px] text-zinc-400">
+                      Preserve and share your family's cultural heritage
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-2 flex-col">
-              {selectedWorkspace?.workspaceId._id === workspaces[0]?.workspaceId._id && (
-                <span className="text-[8px] px-2 py-1 bg-emerald-500/20 text-emerald-300 rounded-full">
-                  Primary Workspace
-                </span>
-              )}
-              <span className="px-1.5 py-0.5 text-[8px] bg-indigo-500/20 text-indigo-300 rounded-full border border-indigo-500/20">
-                  {selectedWorkspace?.role}
-                </span>
-               
+              <div className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-1 rounded-full bg-orange-400/50" />
+                  <div>
+                    <p className="text-sm text-white">Validation Requests</p>
+                    <p className="text-[10px] text-zinc-400">
+                      Multi-sig validation for cultural artifacts
+                    </p>
+                  </div>
+                </div>
               </div>
-             
             </div>
           </CardContent>
         </Card>
