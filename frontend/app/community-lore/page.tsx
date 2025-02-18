@@ -22,10 +22,11 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollText, BookOpen, Users, Shield, Upload, FileText, Globe, History, ArrowLeft, Sparkles } from 'lucide-react';
+import { ScrollText, BookOpen, Users, Shield, Upload, FileText, Globe, History, ArrowLeft, Sparkles, Bookmark, X } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'react-hot-toast';
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface Story {
   id: string;
@@ -41,33 +42,17 @@ interface Story {
 
 export default function CommunityLore() {
   const [activeTab, setActiveTab] = useState('stories');
-  const [stories, setStories] = useState<Story[]>([
-    {
-      id: '1',
-      title: 'The Great Migration Story',
-      content: 'Our family\'s journey from the old country...',
-      author: 'Grandmother Sarah',
-      date: '2024-03-15',
-      type: 'text',
-      status: 'validated',
-      validations: 3
-    },
-    {
-      id: '2',
-      title: 'Traditional Recipe Collection',
-      content: 'Passed down through generations...',
-      author: 'Uncle James',
-      date: '2024-03-14',
-      type: 'text',
-      status: 'pending',
-      validations: 1
-    }
-  ]);
+  const [stories, setStories] = useState<Story[]>([]);
   const [isAddingStory, setIsAddingStory] = useState(false);
-  const [newStory, setNewStory] = useState({
+  const [newStory, setNewStory] = useState<{
+    title: string;
+    content: string;
+    type: 'text';
+    media?: string;
+  }>({
     title: '',
     content: '',
-    type: 'text' as const
+    type: 'text'
   });
 
   const onDrop = async (acceptedFiles: File[]) => {
@@ -135,265 +120,403 @@ export default function CommunityLore() {
         story.id === storyId
           ? {
               ...story,
-              validations: story.validations + 1,
-              status: story.validations + 1 >= 2 ? 'validated' : 'pending'
+              validations: 1,
+              status: 'validated'
             }
           : story
       )
     );
-    toast.success('Story validated');
+    toast.success('Story validated and archived');
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      {/* Navigation Bar */}
-      <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
-        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-14">
-            <div className="flex items-center">
-              <Link href="/dashboard" className="flex items-center text-gray-600 hover:text-gray-900 transition-colors">
-                <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
-                <span className="text-xs font-medium tracking-wide">Back to Dashboard</span>
-              </Link>
+    <>
+      <Dialog open={isAddingStory} onOpenChange={setIsAddingStory}>
+        <DialogContent className="sm:max-w-[600px] bg-gradient-to-b from-white to-gray-50/80 p-0 overflow-hidden border-0">
+          <div className="relative h-48 bg-gradient-to-br from-purple-600 to-indigo-600 overflow-hidden">
+            <div className="absolute inset-0">
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-white/5 rounded-full" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-white/5 rounded-full" />
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-white/5 rounded-full" />
             </div>
-            <div className="flex items-center gap-3">
+            <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/30" />
+            <div className="relative h-full flex flex-col justify-between p-6">
               <Button 
                 variant="ghost" 
-                className="h-8 text-gray-600 hover:text-gray-900 hover:bg-gray-50"
-                size="sm"
+                className="self-end text-white hover:bg-white/20 h-8 w-8 p-0"
+                onClick={() => setIsAddingStory(false)}
               >
-                <Shield className="w-3.5 h-3.5 mr-1.5" />
-                <span className="text-xs tracking-wide">Validation Queue</span>
+                <X className="h-4 w-4" />
               </Button>
-              <Button 
-                className="h-8 bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-700 hover:to-indigo-700"
-                size="sm"
-              >
-                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                <span className="text-xs tracking-wide">New Story</span>
-              </Button>
+              <div>
+                <h2 className="text-xl font-semibold text-white mb-2">Create New Story</h2>
+                <p className="text-sm text-white/90 max-w-md">
+                  Share your family's history and preserve it for generations to come
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-      </nav>
 
-      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <header className="mb-8 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="space-y-2"
-          >
-            <h1 className="text-2xl font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-transparent bg-clip-text tracking-tight">
-              Community Lore
-            </h1>
-            <p className="text-sm text-gray-500 max-w-xl mx-auto tracking-wide leading-relaxed">
-              Preserve your family's cultural heritage and ancestral stories in an immutable, 
-              decentralized format. Each story is validated by the community and stored permanently.
-            </p>
-          </motion.div>
-        </header>
+          <div className="p-6 space-y-6">
+            <div className="space-y-5">
+              <div>
+                <label className="text-xs font-medium text-gray-700 mb-1.5 block">
+                  Story Title
+                </label>
+                <Input
+                  value={newStory.title}
+                  onChange={(e) => setNewStory(prev => ({ ...prev, title: e.target.value }))}
+                  className="h-10 bg-white border-gray-200 focus:border-purple-400 focus:ring-purple-400/10"
+                  placeholder="Enter a title for your story"
+                />
+              </div>
 
-        <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <div className="flex justify-center">
-            <TabsList className="bg-gray-50/50 border border-gray-100 p-0.5 shadow-sm">
-              <TabsTrigger 
-                value="stories" 
-                className="text-xs px-3 py-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white"
-              >
-                <ScrollText className="w-3.5 h-3.5 mr-1.5" />
-                Stories
-              </TabsTrigger>
-              <TabsTrigger 
-                value="artifacts" 
-                className="text-xs px-3 py-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white"
-              >
-                <History className="w-3.5 h-3.5 mr-1.5" />
-                Artifacts
-              </TabsTrigger>
-              <TabsTrigger 
-                value="validation" 
-                className="text-xs px-3 py-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white"
-              >
-                <Shield className="w-3.5 h-3.5 mr-1.5" />
-                Validation
-              </TabsTrigger>
-            </TabsList>
-          </div>
+              <div>
+                <label className="text-xs font-medium text-gray-700 mb-1.5 block">
+                  Story Content
+                </label>
+                <Textarea
+                  value={newStory.content}
+                  onChange={(e) => setNewStory(prev => ({ ...prev, content: e.target.value }))}
+                  className="min-h-[150px] resize-none bg-white border-gray-200 focus:border-purple-400 focus:ring-purple-400/10"
+                  placeholder="Share your family's story..."
+                />
+              </div>
 
-          <TabsContent value="stories" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {stories.map((story) => (
-                <motion.div
-                  key={story.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3 }}
+              <div>
+                <label className="text-xs font-medium text-gray-700 mb-1.5 block">
+                  Story Image
+                </label>
+                <div 
+                  {...getRootProps()} 
+                  className={`
+                    relative rounded-xl border-2 border-dashed transition-all duration-200
+                    ${isDragActive 
+                      ? 'border-purple-400 bg-purple-50/50' 
+                      : 'border-gray-200 hover:border-purple-400/50 hover:bg-gray-50/50'
+                    }
+                  `}
                 >
-                  <Card className="group hover:shadow-md transition-all duration-300 bg-white border-gray-100">
-                    <CardHeader className="p-4 pb-3">
-                      <CardTitle className="text-sm font-medium text-gray-900 leading-snug">{story.title}</CardTitle>
-                      <CardDescription className="text-xs text-gray-500 tracking-wide">
-                        By {story.author} • {story.date}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0">
-                      <p className="text-xs text-gray-600 mb-3 line-clamp-3 leading-relaxed">{story.content}</p>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className={`
-                            px-2 py-0.5 rounded-full text-[10px] font-medium tracking-wide
-                            ${story.status === 'validated' 
-                              ? 'bg-green-50 text-green-600' 
-                              : 'bg-amber-50 text-amber-600'
-                            }
-                          `}>
-                            {story.status === 'validated' ? 'Validated' : `${story.validations}/2 Validations`}
-                          </div>
-                        </div>
-                        {story.status !== 'validated' && (
+                  <input {...getInputProps()} />
+                  <div className="flex flex-col items-center justify-center gap-3 py-8 px-4">
+                    {newStory.media ? (
+                      <div className="relative w-full max-w-md h-48 rounded-lg overflow-hidden shadow-sm">
+                        <Image
+                          src={newStory.media}
+                          alt="Story preview"
+                          fill
+                          className="object-cover"
+                        />
+                        <div 
+                          className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0 
+                            flex items-end justify-center pb-4 opacity-0 hover:opacity-100 transition-opacity"
+                        >
                           <Button
-                            size="sm"
                             variant="ghost"
-                            className="h-7 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600"
-                            onClick={() => handleValidate(story.id)}
+                            size="sm"
+                            className="text-white hover:text-white hover:bg-white/20"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setNewStory(prev => ({ ...prev, media: undefined }));
+                            }}
                           >
-                            <span className="text-[10px] font-medium tracking-wide">Validate</span>
+                            Change Image
                           </Button>
-                        )}
+                        </div>
                       </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
+                    ) : (
+                      <>
+                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-50 to-indigo-50 
+                          flex items-center justify-center shadow-sm">
+                          <Upload className="w-6 h-6 text-purple-600" />
+                        </div>
+                        <div className="text-center">
+                          <p className="text-sm text-gray-600">
+                            {isDragActive ? (
+                              "Drop your image here"
+                            ) : (
+                              <>
+                                Drag & drop an image, or{" "}
+                                <span className="text-purple-600 font-medium">browse</span>
+                              </>
+                            )}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            Supports: JPG, PNG, JPEG
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
-          </TabsContent>
+          </div>
 
-          <TabsContent value="artifacts" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3 }}
-              >
-                <Card className="group hover:shadow-md transition-all duration-300 bg-white border-gray-100">
+          <DialogFooter className="px-6 py-4 bg-gradient-to-b from-gray-50 to-white border-t border-gray-100">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setIsAddingStory(false);
+                setNewStory({ title: '', content: '', type: 'text' });
+              }}
+              className="h-9 text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddStory}
+              disabled={!newStory.title || !newStory.content}
+              className="h-9 bg-gradient-to-r from-purple-600 to-indigo-600 text-white 
+                hover:from-purple-700 hover:to-indigo-700 shadow-sm hover:shadow-md transition-all
+                disabled:from-gray-100 disabled:to-gray-100 disabled:text-gray-400 disabled:shadow-none"
+            >
+              Create Story
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <div className="min-h-screen bg-gradient-to-b from-gray-50 via-white to-gray-50 relative overflow-hidden">
+        {/* Decorative Background Elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-purple-100 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob" />
+          <div className="absolute top-0 right-1/4 w-96 h-96 bg-indigo-100 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000" />
+          <div className="absolute -bottom-8 left-1/3 w-96 h-96 bg-pink-100 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000" />
+        </div>
+
+        {/* Navigation Bar */}
+        <nav className="border-b border-gray-100 bg-white/80 backdrop-blur-sm sticky top-0 z-50">
+          <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex justify-between items-center h-14">
+              <div className="flex items-center">
+                <Link href="/dashboard" className="flex items-center text-gray-600 hover:text-gray-900 transition-colors">
+                  <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
+                  <span className="text-xs font-medium tracking-wide">Back to Dashboard</span>
+                </Link>
+              </div>
+              <div className="flex items-center gap-3">
+                <Button 
+                  onClick={() => setActiveTab('validation')}
+                  variant="ghost" 
+                  className="h-8 text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                  size="sm"
+                >
+                  <Shield className="w-3.5 h-3.5 mr-1.5" />
+                  <span className="text-xs tracking-wide">Archive Queue</span>
+                </Button>
+                <Button 
+                  onClick={() => setIsAddingStory(true)}
+                  className="h-8 bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-700 hover:to-indigo-700"
+                  size="sm"
+                >
+                  <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                  <span className="text-xs tracking-wide">New Story</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </nav>
+
+        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <header className="mb-8 text-center relative">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="space-y-2"
+            >
+              <div className="flex justify-center mb-4">
+                <div className="w-16 h-16 bg-gradient-to-br from-purple-100 to-indigo-100 rounded-2xl p-3 shadow-sm">
+                  <Bookmark className="w-full h-full text-purple-600" />
+                </div>
+              </div>
+              <h1 className="text-2xl font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-transparent bg-clip-text tracking-tight">
+                Community Lore
+              </h1>
+              <p className="text-sm text-gray-500 max-w-xl mx-auto tracking-wide leading-relaxed">
+                Preserve your family's cultural heritage and ancestral stories in an immutable, 
+                decentralized format. Each story is archived permanently.
+              </p>
+            </motion.div>
+          </header>
+
+          <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <div className="flex justify-center">
+              <TabsList className="bg-white border border-gray-100 p-0.5 shadow-sm">
+                <TabsTrigger 
+                  value="stories" 
+                  className="text-xs px-3 py-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white"
+                >
+                  <ScrollText className="w-3.5 h-3.5 mr-1.5" />
+                  Stories
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="artifacts" 
+                  className="text-xs px-3 py-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white"
+                >
+                  <History className="w-3.5 h-3.5 mr-1.5" />
+                  Artifacts
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="validation" 
+                  className="text-xs px-3 py-1.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white"
+                >
+                  <Shield className="w-3.5 h-3.5 mr-1.5" />
+                  Archive
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="stories" className="space-y-6">
+              {stories.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {stories.map((story) => (
+                    <motion.div
+                      key={story.id}
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <Card className="group hover:shadow-md transition-all duration-300 bg-white border-gray-100 relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-bl-3xl opacity-50" />
+                        
+                        <CardHeader className="p-4 pb-3">
+                          <CardTitle className="text-sm font-medium text-gray-900 leading-snug">{story.title}</CardTitle>
+                          <CardDescription className="text-xs text-gray-500 tracking-wide">
+                            By {story.author} • {story.date}
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="p-4 pt-0">
+                          {story.media && (
+                            <div className="relative w-full h-32 mb-3 rounded-lg overflow-hidden">
+                              <Image
+                                src={story.media}
+                                alt={story.title}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          )}
+                          <p className="text-xs text-gray-600 mb-3 line-clamp-3 leading-relaxed">{story.content}</p>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <div className={`
+                                px-2 py-0.5 rounded-full text-[10px] font-medium tracking-wide
+                                ${story.status === 'validated' 
+                                  ? 'bg-green-50 text-green-600' 
+                                  : 'bg-amber-50 text-amber-600'
+                                }
+                              `}>
+                                {story.status === 'validated' ? 'Archived' : 'Pending Archive'}
+                              </div>
+                            </div>
+                            {story.status !== 'validated' && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600"
+                                onClick={() => handleValidate(story.id)}
+                              >
+                                <span className="text-[10px] font-medium tracking-wide">Archive Story</span>
+                              </Button>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12">
+                  <div className="w-16 h-16 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-2xl p-3 mb-4">
+                    <ScrollText className="w-full h-full text-purple-600" />
+                  </div>
+                  <h3 className="text-sm font-medium text-gray-900 mb-1">No Stories Yet</h3>
+                  <p className="text-xs text-gray-500 text-center max-w-md mb-4">
+                    Start preserving your family's stories by adding your first entry.
+                  </p>
+                  <Button
+                    onClick={() => setIsAddingStory(true)}
+                    className="h-8 bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-700 hover:to-indigo-700"
+                    size="sm"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                    <span className="text-xs tracking-wide">Add First Story</span>
+                  </Button>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="artifacts" className="space-y-6">
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="w-16 h-16 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-2xl p-3 mb-4">
+                  <History className="w-full h-full text-purple-600" />
+                </div>
+                <h3 className="text-sm font-medium text-gray-900 mb-1">No Artifacts Yet</h3>
+                <p className="text-xs text-gray-500 text-center max-w-md">
+                  Start preserving your family's physical artifacts by digitizing and uploading them here.
+                </p>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="validation" className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <Card className="bg-white border-gray-100 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-bl-[6rem] opacity-50" />
+                  
                   <CardHeader className="p-4 pb-3">
-                    <CardTitle className="text-sm font-medium text-gray-900 leading-snug">Traditional Family Recipe Book</CardTitle>
+                    <CardTitle className="text-sm font-medium text-gray-900">Archive Guidelines</CardTitle>
                     <CardDescription className="text-xs text-gray-500 tracking-wide">
-                      Digitized • Pending Validation
+                      Ensure the authenticity and accuracy of community contributions
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-4 pt-0">
-                    <p className="text-xs text-gray-600 mb-3 line-clamp-3 leading-relaxed">
-                      A collection of family recipes passed down through generations...
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <div className="px-2 py-0.5 rounded-full text-[10px] font-medium tracking-wide bg-amber-50 text-amber-600">
-                        1/3 Validations
+                    <div className="space-y-3">
+                      <div className="flex items-start gap-3">
+                        <div className="p-1.5 rounded-lg bg-gradient-to-br from-purple-50 to-indigo-50">
+                          <BookOpen className="w-4 h-4 text-purple-600" />
+                        </div>
+                        <div>
+                          <h3 className="text-xs font-medium mb-1 text-gray-900">Historical Accuracy</h3>
+                          <p className="text-[11px] text-gray-600 leading-relaxed">
+                            Verify dates, names, and events against family records
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <div className="p-1.5 rounded-lg bg-gradient-to-br from-purple-50 to-indigo-50">
+                          <Globe className="w-4 h-4 text-purple-600" />
+                        </div>
+                        <div>
+                          <h3 className="text-xs font-medium mb-1 text-gray-900">Cultural Context</h3>
+                          <p className="text-[11px] text-gray-600 leading-relaxed">
+                            Ensure stories respect and accurately represent cultural traditions
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-              </motion.div>
-            </div>
-          </TabsContent>
 
-          <TabsContent value="validation" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Card className="bg-white border-gray-100">
-                <CardHeader className="p-4 pb-3">
-                  <CardTitle className="text-sm font-medium text-gray-900">Pending Validations</CardTitle>
-                  <CardDescription className="text-xs text-gray-500 tracking-wide">
-                    Stories and artifacts waiting for community validation
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <div className="space-y-3">
-                    {stories
-                      .filter(story => story.status === 'pending')
-                      .map(story => (
-                        <motion.div
-                          key={story.id}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="p-3 rounded-lg bg-gray-50 border border-gray-100 hover:shadow-sm transition-all duration-300"
-                        >
-                          <div className="flex justify-between items-start mb-2">
-                            <h3 className="text-xs font-medium text-gray-900">{story.title}</h3>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-6 hover:bg-purple-50 hover:text-purple-600"
-                              onClick={() => handleValidate(story.id)}
-                            >
-                              <span className="text-[10px] font-medium tracking-wide">Validate</span>
-                            </Button>
-                          </div>
-                          <p className="text-[11px] text-gray-600 mb-2 line-clamp-2 leading-relaxed">
-                            {story.content}
-                          </p>
-                          <div className="flex items-center gap-2 text-[10px] text-gray-500">
-                            <span>{story.validations}/2 validations required</span>
-                            <span>•</span>
-                            <span>Added by {story.author}</span>
-                          </div>
-                        </motion.div>
-                    ))}
+                <Card className="bg-white border-gray-100 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-bl-[6rem] opacity-50" />
+                  
+                  <div className="flex flex-col items-center justify-center p-8">
+                    <div className="w-12 h-12 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl p-2.5 mb-3">
+                      <Shield className="w-full h-full text-purple-600" />
+                    </div>
+                    <h3 className="text-sm font-medium text-gray-900 mb-1">Archive Queue Empty</h3>
+                    <p className="text-xs text-gray-500 text-center max-w-md">
+                      No stories are currently waiting to be archived.
+                    </p>
                   </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white border-gray-100">
-                <CardHeader className="p-4 pb-3">
-                  <CardTitle className="text-sm font-medium text-gray-900">Validation Guidelines</CardTitle>
-                  <CardDescription className="text-xs text-gray-500 tracking-wide">
-                    Ensure the authenticity and accuracy of community contributions
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-3">
-                      <div className="p-1.5 rounded-lg bg-purple-50">
-                        <Shield className="w-4 h-4 text-purple-600" />
-                      </div>
-                      <div>
-                        <h3 className="text-xs font-medium mb-1 text-gray-900">Multi-Signature Validation</h3>
-                        <p className="text-[11px] text-gray-600 leading-relaxed">
-                          Each story or artifact requires validation from multiple family members
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <div className="p-1.5 rounded-lg bg-purple-50">
-                        <BookOpen className="w-4 h-4 text-purple-600" />
-                      </div>
-                      <div>
-                        <h3 className="text-xs font-medium mb-1 text-gray-900">Historical Accuracy</h3>
-                        <p className="text-[11px] text-gray-600 leading-relaxed">
-                          Verify dates, names, and events against family records
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <div className="p-1.5 rounded-lg bg-purple-50">
-                        <Globe className="w-4 h-4 text-purple-600" />
-                      </div>
-                      <div>
-                        <h3 className="text-xs font-medium mb-1 text-gray-900">Cultural Context</h3>
-                        <p className="text-[11px] text-gray-600 leading-relaxed">
-                          Ensure stories respect and accurately represent cultural traditions
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-        </Tabs>
+                </Card>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
       </div>
-    </div>
+    </>
   );
 } 
