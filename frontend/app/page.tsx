@@ -302,8 +302,8 @@ export default function Home() {
                   Legacy Forever
                 </h1>
                 <p className="max-w-[600px] text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-4">
-                At Kinnected Life, we promise to safeguard and celebrate your family's legacy by transforming your heritage into a secure, interactive, and ever-evolving digital narrative. 
-</p>
+                  At Kinnected Life, we promise to safeguard and celebrate your family's legacy by transforming your heritage into a secure, interactive, and ever-evolving digital narrative.
+                </p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 mt-6 w-full">
@@ -801,28 +801,28 @@ export default function Home() {
             className="flex-1 w-full max-w-[1400px] mx-auto p-2 sm:p-4"
           >
             <div className="relative w-full h-[300px] sm:h-[500px] flex items-center justify-center">
-              <video
-                autoPlay
-                muted
-                loop
-                playsInline
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
                 preload="auto"
                 className="w-full h-full object-cover rounded-lg"
-                style={{
+              style={{
                   boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)",
                   maxHeight: "700px",
-                }}
-                onError={(e) => {
+              }}
+              onError={(e) => {
                   console.error("Video failed to load:", e);
-                  const target = e.target as HTMLVideoElement;
-                  target.style.display = 'none';
+                const target = e.target as HTMLVideoElement;
+                target.style.display = 'none';
                   const fallback = document.getElementById('video-fallback');
                   if (fallback) fallback.style.display = 'flex';
                 }}
               >
                 <source src="https://teal-artistic-bonobo-612.mypinata.cloud/ipfs/bafybeifhghpgxqg3xozitdsseaewvrvwqbcrv7jqvvop7ttdqumh664fea" type="video/mp4" />
-                Your browser does not support the video tag.
-              </video>
+              Your browser does not support the video tag.
+            </video>
               {/* Fallback content */}
               <div 
                 id="video-fallback"
@@ -834,7 +834,7 @@ export default function Home() {
               </div>
             </div>
           </motion.div>
-        </div>
+          </div>
 
         {/* Footer Categories */}
         <div className="mt-6 md:mt-8 w-full overflow-x-hidden">
@@ -866,10 +866,10 @@ export default function Home() {
 
           <div className="flex justify-start mt-8 max-w-[800px] mx-auto">
             <Link href="/signup">
-              <button
+                    <button
                 className="text-sm font-medium text-white transition-all duration-500 flex items-center gap-2 px-6 py-2.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
                   boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
                   border: '1px solid rgba(255, 255, 255, 0.08)',
                 }}
@@ -878,11 +878,11 @@ export default function Home() {
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
                 <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
                   Sign up
-                </span>
-                <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
-              </button>
+                      </span>
+                      <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
+                    </button>
             </Link>
-          </div>
+                      </div>
 
           <footer className="max-w-[900px] mx-auto px-4 py-12 mt-12">
             <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl p-8 text-white">
@@ -895,13 +895,13 @@ export default function Home() {
                   <p className="text-blue-100">
                     Preserve your family's memories for generations to come.
                   </p>
-                </div>
+                      </div>
                 <Link href="/signup">
                   <button className="bg-white text-blue-600 px-8 py-3 rounded-xl font-semibold hover:bg-blue-50 transition-colors">
                     Sign up
                   </button>
                 </Link>
-              </div>
+                      </div>
             </div>
           </footer>
 
@@ -910,7 +910,7 @@ export default function Home() {
                 Radically Simplify Your Family History
               </h1>
 
-              <button
+                <button
                 className="text-base font-medium text-white transition-all duration-300 flex items-center gap-3 px-8 py-4 rounded-[10px] hover:shadow-lg transform hover:scale-[1.02] hover:gap-4"
                 style={{
                   background: 'linear-gradient(to right, #1800FF, #B8B1FF)',
@@ -930,9 +930,9 @@ export default function Home() {
               >
                 Save Your Lineage
                 <ArrowRight className="h-5 w-5 transition-all duration-300" />
-              </button>
+                </button>
           </div> */}
-        </div>
+              </div>
       </section>
 
       {/* Articles Section - Mobile Optimization */}
@@ -944,7 +944,7 @@ export default function Home() {
               Stay up to date
             </h2>
             <p className="text-gray-500 text-sm md:text-base">The Future depends on the past</p>
-          </div>
+            </div>
 
           {/* Articles Container - Now in horizontal format */}
           <div className="flex flex-col md:flex-row gap-6 md:gap-8">
@@ -970,7 +970,7 @@ export default function Home() {
                 <Link
                   href="/NewPillars.png"
                   className="text-sm max-w-[145px] font-medium text-white transition-all duration-500 flex items-center gap-2 px-4 py-2 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                  style={{
+                style={{
                     background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
                     boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
                     border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -1024,9 +1024,9 @@ export default function Home() {
                 </Link>
               </div>
             </div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
       {/* FAQ Section */}
       <FAQ />
@@ -1043,7 +1043,7 @@ export default function Home() {
           >
             <span className="inline-block text-[#3B35C3] font-medium mb-4 px-4 py-2 bg-[#F0EFFF] rounded-full text-sm">
               Development Roadmap
-            </span>
+                </span>
             <h2 className="text-4xl md:text-6xl font-bold text-black mb-6 bg-clip-text text-transparent bg-gradient-to-r from-black to-gray-600">
               Our Journey Together
             </h2>
@@ -1076,11 +1076,11 @@ export default function Home() {
                     Create and customize your digital family tree with our intuitive interface.
                     Connect generations and preserve relationships.
                   </p>
-                </div>
+                </div>  
                 <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full border-4 border-[#3B35C3] bg-white shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
                      style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.2)' }}>
                   <div className="w-4 h-4 rounded-full bg-[#3B35C3]" />
-                </div>
+              </div>
                 <div className="w-1/2 pl-16" />
               </motion.div>
 
@@ -1106,7 +1106,7 @@ export default function Home() {
                     Seamlessly integrate photos, documents, and memories into your family tree.
                     Preserve your legacy with blockchain technology.
                   </p>
-                </div>
+                    </div>
               </motion.div>
 
               {/* Phase 3 */}
@@ -1126,11 +1126,11 @@ export default function Home() {
                     Discover hidden connections and patterns in your family history through
                     advanced AI analysis and visualization.
                   </p>
-                </div>
+                    </div>
                 <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full border-4 border-[#3B35C3]/40 bg-white shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
                      style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.05)' }}>
                   <div className="w-4 h-4 rounded-full bg-[#3B35C3]/40" />
-                </div>
+                  </div>
                 <div className="w-1/2 pl-16" />
               </motion.div>
 
@@ -1180,7 +1180,7 @@ export default function Home() {
                 <div className="absolute left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full border-4 border-[#3B35C3]/10 bg-white shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
                      style={{ boxShadow: '0 0 20px rgba(59, 53, 195, 0.01)' }}>
                   <div className="w-4 h-4 rounded-full bg-[#3B35C3]/10" />
-                </div>
+              </div>
                 <div className="w-1/2 pl-16" />
               </motion.div>
             </div>
