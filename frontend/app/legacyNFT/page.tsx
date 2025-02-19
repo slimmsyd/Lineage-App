@@ -247,16 +247,16 @@ export default function LegacyNFTPage() {
           // console.log(`🎯 [Standard NFTs] Current address:`, address);
           
           if (owner.toLowerCase() === address.toLowerCase()) {
-            console.log(`✅ [Standard NFTs] Found matching token ${tokenId}, fetching metadata...`);
+            // console.log(`✅ [Standard NFTs] Found matching token ${tokenId}, fetching metadata...`);
             
             const tokenURI = await contract.tokenURI(tokenId);
-            console.log(`🔗 [Standard NFTs] Token URI:`, tokenURI);
+            // console.log(`🔗 [Standard NFTs] Token URI:`, tokenURI);
 
             if (tokenURI) {
               try {
                 const response = await fetch(tokenURI);
                 const metadata = await response.json();
-                console.log(`📝 [Standard NFTs] Metadata for token ${tokenId}:`, metadata);
+                // console.log(`📝 [Standard NFTs] Metadata for token ${tokenId}:`, metadata);
 
                 const nft: NFTCapsule = {
                   id: tokenId.toString(),
@@ -284,15 +284,13 @@ export default function LegacyNFTPage() {
                   minter: metadata.minter_details?.address,
                   creatorWallet: metadata.creator_details?.wallet,
                   mediaType: metadata.mediaType,
-              
-                  external_url: metadata.external_url,
                   attributes: metadata.attributes
                 };
 
                 // console.log(`💎 [Standard NFTs] Processed NFT ${tokenId}:`, nft);
                 nfts.push(nft);
               } catch (uriError) {
-                console.error(`❌ [Standard NFTs] Error fetching metadata from URI for token ${tokenId}:`, uriError);
+                // console.error(`❌ [Standard NFTs] Error fetching metadata from URI for token ${tokenId}:`, uriError);
                 // Create basic NFT object if metadata fetch fails
                 const nft: NFTCapsule = {
                   id: tokenId.toString(),
@@ -340,13 +338,13 @@ export default function LegacyNFTPage() {
 
       for (let requestId = 1; requestId <= requestCount; requestId++) {
         try {
-          console.log(`🔄 [MultiSig NFTs] Processing request ID ${requestId}...`);
+          // console.log(`🔄 [MultiSig NFTs] Processing request ID ${requestId}...`);
           const details = await contract.getRequestDetails(requestId);
-          console.log(`📝 [MultiSig NFTs] Request details for ${requestId}:`, details);
+          // console.log(`📝 [MultiSig NFTs] Request details for ${requestId}:`, details);
 
           if (details.creator.toLowerCase() === address.toLowerCase()) {
             const status = await contract.getRequestValidationStatus(requestId);
-            console.log(`✅ [MultiSig NFTs] Validation status for ${requestId}:`, status);
+            // console.log(`✅ [MultiSig NFTs] Validation status for ${requestId}:`, status);
             
             nfts.push({
               id: requestId.toString(),
@@ -374,7 +372,7 @@ export default function LegacyNFTPage() {
         }
       }
 
-      console.log('✨ [MultiSig NFTs] Final MultiSig NFTs array:', nfts);
+      // console.log('✨ [MultiSig NFTs] Final MultiSig NFTs array:', nfts);
       return nfts;
       
     } catch (error: any) {
@@ -385,7 +383,7 @@ export default function LegacyNFTPage() {
 
   // Combined fetch function
   const fetchUserNFTs = async (address: string) => {
-    console.log('🚀 [NFT Fetch] Starting NFT fetch process for address:', address);
+    // console.log('🚀 [NFT Fetch] Starting NFT fetch process for address:', address);
     setIsLoading(true);
     
     try {
@@ -448,14 +446,14 @@ export default function LegacyNFTPage() {
   // Effect to handle wallet connection
   useEffect(() => {
     const checkWalletConnection = async () => {
-      console.log("🔍 [Wallet] Starting wallet check...");
-      console.log("- Wagmi address:", web3ModalAddress);
-      console.log("- MetaMask address:", window.ethereum?.selectedAddress);
-      console.log("- User details wallet:", userDetails?.user?.primaryWallet);
+      // console.log("🔍 [Wallet] Starting wallet check...");
+      // console.log("- Wagmi address:", web3ModalAddress);
+      // console.log("- MetaMask address:", window.ethereum?.selectedAddress);
+      // console.log("- User details wallet:", userDetails?.user?.primaryWallet);
 
       // Use MetaMask address as primary
       if (window.ethereum?.selectedAddress) {
-        console.log("✅ Using MetaMask address:", window.ethereum.selectedAddress);
+        // console.log("✅ Using MetaMask address:", window.ethereum.selectedAddress);
         setWalletAddress(window.ethereum.selectedAddress);
         await fetchUserNFTs(window.ethereum.selectedAddress);
         return;
@@ -463,7 +461,7 @@ export default function LegacyNFTPage() {
 
       // Fallback to Wagmi address
       if (web3ModalAddress) {
-        console.log("↩️ Falling back to Wagmi address:", web3ModalAddress);
+        // console.log("↩️ Falling back to Wagmi address:", web3ModalAddress);
         setWalletAddress(web3ModalAddress);
         await fetchUserNFTs(web3ModalAddress);
         return;
@@ -471,7 +469,7 @@ export default function LegacyNFTPage() {
 
       // Last resort: user details
       if (userDetails?.user?.primaryWallet) {
-        console.log("⚠️ Using user details wallet:", userDetails.user.primaryWallet);
+        // console.log("⚠️ Using user details wallet:", userDetails.user.primaryWallet);
         setWalletAddress(userDetails.user.primaryWallet);
         await fetchUserNFTs(userDetails.user.primaryWallet);
         return;
@@ -484,19 +482,7 @@ export default function LegacyNFTPage() {
     checkWalletConnection();
   }, [web3ModalAddress, userDetails]);
 
-  // Modify the existing connectWallet function
-  const handleConnectWallet = async () => {
-    try {
-      const account = await connectWallet();
-      setWalletAddress(account);
-      await fetchUserNFTs(account);
-      return account;
-    } catch (error) {
-      console.error('Error connecting wallet:', error);
-      throw error;
-    }
-  };
-
+  
   // Modify handleFileSelect
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

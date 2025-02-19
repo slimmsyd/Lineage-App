@@ -86,9 +86,9 @@ export default function SettingsPage() {
 
   const handleNavigation = (path: string) => {
     if (path === 'settings') {
-      router.push(`/app/settings/${userId}`);
+      router.push(`/settings/${userId}`);
     } else {
-      router.push(`/app/${path}`);
+      router.push(`/${path}`);
     }
   };
 

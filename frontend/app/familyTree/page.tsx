@@ -115,7 +115,7 @@ export default function FamilyTreePage() {
   }, [workspaceId]);
 
   const handleNodeClick = (nodeId: string) => {
-    router.push(`/app/familyTree/${nodeId}`);
+    router.push(`/settings/${nodeId}`);
   };
 
   const handleNavigation = (page: string) => {
@@ -162,7 +162,7 @@ export default function FamilyTreePage() {
             </svg>
             List
           </button>
-          <button
+          {/* <button
             onClick={() => setViewMode('tree')}
             className={`px-3 py-1.5 rounded-md flex items-center gap-2 text-sm transition-all ${
               viewMode === 'tree'
@@ -174,7 +174,7 @@ export default function FamilyTreePage() {
               <path d="M12 3v13m0 0l-5-5m5 5l5-5M5 21h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
             </svg>
             Traditional
-          </button>
+          </button> */}
         </div>
       </div>
     );
