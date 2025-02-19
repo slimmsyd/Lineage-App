@@ -86,9 +86,9 @@ export default function SettingsPage() {
 
   const handleNavigation = (path: string) => {
     if (path === 'settings') {
-      router.push(`/app/settings/${userId}`);
+      router.push(`/settings/${userId}`);
     } else {
-      router.push(`/app/${path}`);
+      router.push(`/${path}`);
     }
   };
 
@@ -471,7 +471,13 @@ export default function SettingsPage() {
         
         <ResizableHandle withHandle className="bg-zinc-100 border-l border-r border-zinc-200" />
         
-        <ResizablePanel defaultSize={20} minSize={15} maxSize={30}>
+        <ResizablePanel 
+        
+        defaultSize={0} 
+        minSize={0} 
+        maxSize={0}
+        className="md:min-w-[25%] md:max-w-[30%]"        
+        >
           <RightDashboard 
             userName={currentUser?.user?.name?.split(' ')[0] || session?.user?.name?.split(' ')[0] || "User"}
             userAvatar={currentUser?.user?.profileImage || ""}
