@@ -883,33 +883,36 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </Card> */}
 
         <Card className="mb-4 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 border border-purple-400/10 backdrop-blur-sm">
-          <CardHeader className="py-2 px-3 cursor-pointer" onClick={() => toggleSection('members')}>
+          <CardHeader className="py-2 px-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
-                Family Members
-                <ChevronRight 
-                  className={cn(
-                    "h-4 w-4 transition-transform duration-200",
-                    collapsedSections.members ? "rotate-90" : "rotate-0"
-                  )} 
-                />
-              </CardTitle>
-              {!collapsedSections.members && (
-                <InviteMemberDialog
-                  workspaceId={selectedWorkspace?.workspaceId._id || ''}
-                  triggerButton={
-                    <Button 
-                      size="sm" 
-                      variant="ghost"
-                      className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
-                    >
-                      <Plus size={14} className="mr-1" />
-                      Invite
-                    </Button>
-                  }
-                />
-              )}
+              <div 
+                className="flex items-center gap-2 cursor-pointer"
+                onClick={() => toggleSection('members')}
+              >
+                <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse" />
+                  Family Members
+                  <ChevronRight 
+                    className={cn(
+                      "h-4 w-4 transition-transform duration-200",
+                      collapsedSections.members ? "rotate-90" : "rotate-0"
+                    )} 
+                  />
+                </CardTitle>
+              </div>
+              <InviteMemberDialog
+                workspaceId={selectedWorkspace?.workspaceId._id || ''}
+                triggerButton={
+                  <Button 
+                    size="sm" 
+                    variant="ghost"
+                    className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
+                  >
+                    <Plus size={14} className="mr-1" />
+                    Invite
+                  </Button>
+                }
+              />
             </div>
           </CardHeader>
           {!collapsedSections.members && (
@@ -1050,17 +1053,24 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </Card>
 
         <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10">
-          <CardHeader className="py-2 px-3 cursor-pointer" onClick={() => toggleSection('requests')}>
-            <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" />
-              Pending Requests ({relationshipRequests.length + nftValidationRequests.length})
-              <ChevronRight 
-                className={cn(
-                  "h-4 w-4 transition-transform duration-200",
-                  collapsedSections.requests ? "rotate-90" : "rotate-0"
-                )} 
-              />
-            </CardTitle>
+          <CardHeader className="py-2 px-3">
+            <div className="flex items-center justify-between">
+              <div 
+                className="flex items-center gap-2 cursor-pointer"
+                onClick={() => toggleSection('requests')}
+              >
+                <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" />
+                  Pending Requests ({relationshipRequests.length + nftValidationRequests.length})
+                  <ChevronRight 
+                    className={cn(
+                      "h-4 w-4 transition-transform duration-200",
+                      collapsedSections.requests ? "rotate-90" : "rotate-0"
+                    )} 
+                  />
+                </CardTitle>
+              </div>
+            </div>
           </CardHeader>
           {!collapsedSections.requests && (
             <CardContent className="px-3 pb-3">
@@ -1142,17 +1152,24 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         </Card>
 
         <Card className="flex-1 min-h-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm flex flex-col">
-          <CardHeader className="py-2 px-3 cursor-pointer" onClick={() => toggleSection('chat')}>
-            <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Family Chat
-              <ChevronRight 
-                className={cn(
-                  "h-4 w-4 transition-transform duration-200",
-                  collapsedSections.chat ? "rotate-90" : "rotate-0"
-                )} 
-              />
-            </CardTitle>
+          <CardHeader className="py-2 px-3">
+            <div className="flex items-center justify-between">
+              <div 
+                className="flex items-center gap-2 cursor-pointer"
+                onClick={() => toggleSection('chat')}
+              >
+                <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Family Chat
+                  <ChevronRight 
+                    className={cn(
+                      "h-4 w-4 transition-transform duration-200",
+                      collapsedSections.chat ? "rotate-90" : "rotate-0"
+                    )} 
+                  />
+                </CardTitle>
+              </div>
+            </div>
           </CardHeader>
           {!collapsedSections.chat && (
             <CardContent className="p-3 flex-1 min-h-0 flex flex-col">
@@ -1302,7 +1319,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                           <Button 
                             size="sm" 
                             variant="ghost"
-                            className="h-7 px-2 text-xs text-zinc-600 hover:bg-zinc-100"
+                            className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
                           >
                             <Plus size={14} className="mr-1" />
                             Invite
@@ -1409,7 +1426,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 <Card className="flex-1 bg-white border border-zinc-200 flex flex-col">
                   <CardHeader className="py-2 px-3">
                     <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                       Family Chat
                     </CardTitle>
                   </CardHeader>
