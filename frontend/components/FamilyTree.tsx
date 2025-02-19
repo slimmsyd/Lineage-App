@@ -687,7 +687,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
               </svg>
             </button>
             <a
-              href={`/app/settings/${hoveredNode.nodeId}`}
+              href={`/settings/${hoveredNode.nodeId}`}
               className="bg-white rounded-lg py-1 px-3 shadow-lg hover:bg-gray-50 transition-all duration-200 border border-gray-200 text-sm text-gray-700 whitespace-nowrap flex items-center gap-2"
             >
               <svg 
