@@ -22,11 +22,16 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollText, BookOpen, Users, Shield, Upload, FileText, Globe, History, ArrowLeft, Sparkles, Bookmark, X } from 'lucide-react';
+import { ScrollText, BookOpen, Users, Shield, Upload, FileText, Globe, History, ArrowLeft, Sparkles, Bookmark, X, Database, ArrowRight } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'react-hot-toast';
 import Link from 'next/link';
 import Image from 'next/image';
+import { cn } from "@/lib/utils";
+import { uploadFileToArweave } from '@/utils/arweave';
+import { useWeb3Modal } from '@web3modal/wagmi/react'
+import { useAccount, useDisconnect, useChainId } from 'wagmi'
+import { polygonZkEvmTestnet, polygonAmoy, ethereumMainnet, polygonMainnet } from "@/lib/networks"
 
 interface Story {
   id: string;
@@ -34,26 +39,38 @@ interface Story {
   content: string;
   author: string;
   date: string;
-  type: 'text' | 'audio' | 'video';
+  type: 'text' | 'image' | 'video';
   status: 'draft' | 'pending' | 'validated';
   validations: number;
-  media?: string;
+  mediaUrl?: string;
+  previewImageUrl?: string;
 }
 
 export default function CommunityLore() {
+  const { address, isConnected } = useAccount()
+  const { disconnect } = useDisconnect()
+  const { open } = useWeb3Modal()
+  const chainId = useChainId()
+
   const [activeTab, setActiveTab] = useState('stories');
   const [stories, setStories] = useState<Story[]>([]);
   const [isAddingStory, setIsAddingStory] = useState(false);
   const [newStory, setNewStory] = useState<{
     title: string;
     content: string;
-    type: 'text';
-    media?: string;
+    type: 'text' | 'image' | 'video';
+    mediaUrl?: string;
+    previewImageUrl?: string;
   }>({
     title: '',
     content: '',
     type: 'text'
   });
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [customPreviewFile, setCustomPreviewFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const onDrop = async (acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
@@ -74,7 +91,7 @@ export default function CommunityLore() {
           // Handle the uploaded file URI
           setNewStory(prev => ({
             ...prev,
-            media: data.uri
+            mediaUrl: data.uri
           }));
         }
       } catch (error) {
@@ -129,6 +146,148 @@ export default function CommunityLore() {
     toast.success('Story validated and archived');
   };
 
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      handleFileSelect(files[0]);
+    }
+  };
+
+  const handleFileSelect = (file: File) => {
+    if (file.type.startsWith('video/')) {
+      setSelectedFile(file);
+      // Reset preview file when selecting a new video
+      setCustomPreviewFile(null);
+    } else if (file.type.startsWith('image/')) {
+      setSelectedFile(file);
+    } else {
+      toast.error('Unsupported file type');
+    }
+  };
+
+  const renderPreview = () => {
+    if (!selectedFile) return null;
+
+    if (selectedFile.type.startsWith('video/')) {
+      return (
+        <div className="space-y-4">
+          <video 
+            className="w-full rounded-lg"
+            controls
+            src={URL.createObjectURL(selectedFile)}
+          />
+          {!customPreviewFile && (
+            <div className="p-4 bg-amber-50 rounded-lg">
+              <p className="text-sm text-amber-800">
+                Please add a preview image for your video
+              </p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <Image
+        src={URL.createObjectURL(selectedFile)}
+        alt="Preview"
+        width={400}
+        height={300}
+        className="w-full rounded-lg"
+      />
+    );
+  };
+
+  const handleCreateNFT = async () => {
+    try {
+      setIsUploading(true);
+      
+      const mediaType = selectedFile?.type.startsWith('video/') ? 'video' : 'image';
+      
+      // Track both URLs separately
+      let mediaUrl = '';
+      let previewImageUrl = '';
+      
+      console.log('Starting uploads with:', {
+        isVideo: mediaType === 'video',
+        hasPreviewFile: !!customPreviewFile,
+        mainFileName: selectedFile?.name,
+        previewFileName: customPreviewFile?.name
+      });
+
+      // For videos, upload both files
+      if (mediaType === 'video') {
+        if (!customPreviewFile) {
+          throw new Error('Preview image required for video uploads');
+        }
+
+        // Upload preview image first
+        console.log('Uploading preview image...');
+        const previewUpload = await uploadFileToArweave(customPreviewFile, true);
+        previewImageUrl = previewUpload.arweaveUrl;
+        console.log('Preview image uploaded:', previewImageUrl);
+
+        // Then upload video
+        console.log('Uploading video file...');
+        const videoUpload = await uploadFileToArweave(selectedFile!, false);
+        mediaUrl = videoUpload.arweaveUrl;
+        console.log('Video uploaded:', mediaUrl);
+      } else {
+        // For non-videos, just upload the main file
+        const mainUpload = await uploadFileToArweave(selectedFile!, false);
+        mediaUrl = mainUpload.arweaveUrl;
+        previewImageUrl = mainUpload.arweaveUrl; // Same URL for non-videos
+      }
+
+      const story: Story = {
+        id: Date.now().toString(),
+        title: newStory.title,
+        content: newStory.content,
+        author: 'Current User', // Replace with actual user name
+        date: new Date().toISOString().split('T')[0],
+        status: 'pending',
+        validations: 0,
+        type: mediaType,
+        mediaUrl,
+        previewImageUrl: mediaType === 'video' ? previewImageUrl : mediaUrl
+      };
+
+      setStories(prev => [...prev, story]);
+      setNewStory({ title: '', content: '', type: 'text' });
+      setIsAddingStory(false);
+      toast.success('Story added successfully');
+
+    } catch (error: any) {
+      console.error('Error creating story:', error);
+      toast.error('Failed to create story', {
+        description:  error.message || 'Please try again'
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   return (
     <>
       <Dialog open={isAddingStory} onOpenChange={setIsAddingStory}>
@@ -166,7 +325,7 @@ export default function CommunityLore() {
                 <Input
                   value={newStory.title}
                   onChange={(e) => setNewStory(prev => ({ ...prev, title: e.target.value }))}
-                  className="h-10 bg-white border-gray-200 focus:border-purple-400 focus:ring-purple-400/10"
+                  className="h-10 bg-white text-black border-gray-200 focus:border-purple-400 focus:ring-purple-400/10"
                   placeholder="Enter a title for your story"
                 />
               </div>
@@ -178,76 +337,44 @@ export default function CommunityLore() {
                 <Textarea
                   value={newStory.content}
                   onChange={(e) => setNewStory(prev => ({ ...prev, content: e.target.value }))}
-                  className="min-h-[150px] resize-none bg-white border-gray-200 focus:border-purple-400 focus:ring-purple-400/10"
+                  className="min-h-[150px] resize-none bg-white text-black border-gray-200 focus:border-purple-400 focus:ring-purple-400/10"
                   placeholder="Share your family's story..."
                 />
               </div>
 
               <div>
                 <label className="text-xs font-medium text-gray-700 mb-1.5 block">
-                  Story Image
+                  Media Upload
                 </label>
                 <div 
-                  {...getRootProps()} 
-                  className={`
-                    relative rounded-xl border-2 border-dashed transition-all duration-200
-                    ${isDragActive 
-                      ? 'border-purple-400 bg-purple-50/50' 
-                      : 'border-gray-200 hover:border-purple-400/50 hover:bg-gray-50/50'
-                    }
-                  `}
+                  className={cn(
+                    "border-2 border-dashed rounded-xl p-4 text-center transition-all",
+                    isDragging 
+                      ? "border-indigo-500 bg-indigo-50/80" 
+                      : "border-gray-200 hover:border-indigo-500/50 hover:bg-indigo-50/50"
+                  )}
+                  onDragEnter={handleDragEnter}
+                  onDragLeave={handleDragLeave}
+                  onDragOver={handleDragOver}
+                  onDrop={handleDrop}
                 >
-                  <input {...getInputProps()} />
-                  <div className="flex flex-col items-center justify-center gap-3 py-8 px-4">
-                    {newStory.media ? (
-                      <div className="relative w-full max-w-md h-48 rounded-lg overflow-hidden shadow-sm">
-                        <Image
-                          src={newStory.media}
-                          alt="Story preview"
-                          fill
-                          className="object-cover"
-                        />
-                        <div 
-                          className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0 
-                            flex items-end justify-center pb-4 opacity-0 hover:opacity-100 transition-opacity"
-                        >
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-white hover:text-white hover:bg-white/20"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setNewStory(prev => ({ ...prev, media: undefined }));
-                            }}
-                          >
-                            Change Image
-                          </Button>
-                        </div>
+                  {selectedFile ? (
+                    renderPreview()
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="mx-auto w-12 h-12 rounded-full flex items-center justify-center bg-gradient-to-r from-indigo-500/10 to-purple-500/10">
+                        <Upload className="w-6 h-6 text-indigo-500" />
                       </div>
-                    ) : (
-                      <>
-                        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-50 to-indigo-50 
-                          flex items-center justify-center shadow-sm">
-                          <Upload className="w-6 h-6 text-purple-600" />
-                        </div>
-                        <div className="text-center">
-                          <p className="text-sm text-gray-600">
-                            {isDragActive ? (
-                              "Drop your image here"
-                            ) : (
-                              <>
-                                Drag & drop an image, or{" "}
-                                <span className="text-purple-600 font-medium">browse</span>
-                              </>
-                            )}
-                          </p>
-                          <p className="text-xs text-gray-500 mt-1">
-                            Supports: JPG, PNG, JPEG
-                          </p>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-gray-900">
+                          {isDragging ? 'Drop your file here' : 'Drop your media here or browse'}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Support for images and videos
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -265,13 +392,23 @@ export default function CommunityLore() {
               Cancel
             </Button>
             <Button
-              onClick={handleAddStory}
-              disabled={!newStory.title || !newStory.content}
-              className="h-9 bg-gradient-to-r from-purple-600 to-indigo-600 text-white 
-                hover:from-purple-700 hover:to-indigo-700 shadow-sm hover:shadow-md transition-all
-                disabled:from-gray-100 disabled:to-gray-100 disabled:text-gray-400 disabled:shadow-none"
+              onClick={handleCreateNFT}
+              disabled={!newStory.title || !newStory.content || isUploading}
+              className={cn(
+                "h-9 bg-gradient-to-r from-purple-600 to-indigo-600 text-white",
+                "hover:from-purple-700 hover:to-indigo-700 shadow-sm hover:shadow-md transition-all",
+                "disabled:from-gray-100 disabled:to-gray-100 disabled:text-gray-400 disabled:shadow-none"
+              )}
             >
-              Create Story
+              {isUploading ? (
+                <>
+                  <span className="text-xs tracking-wide">Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-xs tracking-wide">Create Story</span>
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -305,10 +442,42 @@ export default function CommunityLore() {
                   <Shield className="w-3.5 h-3.5 mr-1.5" />
                   <span className="text-xs tracking-wide">Archive Queue</span>
                 </Button>
+                {isConnected ? (
+                  <Button 
+                    onClick={() => disconnect()}
+                    className="h-8 text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-4 py-2 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                    style={{
+                      border: '0.5px solid black',
+                      background: 'transparent',
+                    }}
+                  >
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                    <span className="!text-[12px] relative z-10 text-black font-medium truncate">
+                      {`${address?.slice(0, 6)}...${address?.slice(-4)}`}
+                    </span>
+                    <X className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                  </Button>
+                ) : (
+                  <Button 
+                    onClick={() => open()}
+                    className="h-8 text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-4 py-2 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                    style={{
+                      border: '0.5px solid black',
+                      background: 'transparent',
+                    }}
+                  >
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                    <span className="!text-[12px] relative z-10 text-black font-medium">
+                      Connect Wallet
+                    </span>
+                    <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                  </Button>
+                )}
                 <Button 
                   onClick={() => setIsAddingStory(true)}
                   className="h-8 bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-700 hover:to-indigo-700"
                   size="sm"
+                  disabled={!isConnected}
                 >
                   <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                   <span className="text-xs tracking-wide">New Story</span>
@@ -388,10 +557,10 @@ export default function CommunityLore() {
                           </CardDescription>
                         </CardHeader>
                         <CardContent className="p-4 pt-0">
-                          {story.media && (
+                          {story.mediaUrl && (
                             <div className="relative w-full h-32 mb-3 rounded-lg overflow-hidden">
                               <Image
-                                src={story.media}
+                                src={story.mediaUrl}
                                 alt={story.title}
                                 fill
                                 className="object-cover"

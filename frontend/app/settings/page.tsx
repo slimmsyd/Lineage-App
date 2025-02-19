@@ -186,11 +186,11 @@ export default function Dashboard() {
   }, [isConnected, chainId]);
 
   const handleNodeClick = (nodeId: string) => {
-    router.push(`/app/familyTree/${nodeId}`);
+    router.push(`//familyTree/${nodeId}`);
   };
 
   const handleNavigation = (page: string) => {
-    router.push(`/app/${page}`);
+    router.push(`/${page}`);
   };
 
   const handleRoleSelect = (value: string) => {

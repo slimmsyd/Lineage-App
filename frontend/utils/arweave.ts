@@ -61,17 +61,18 @@ export async function createArDrive(driveName: string): Promise<ArDriveResponse>
 }
 
 // Function to upload file to Arweave via API
-export async function uploadFileToArweave(file: File): Promise<{ arweaveUrl: string; arweaveId: string; storage: 'arweave' | 'pinata' }> {
+export async function uploadFileToArweave(file: File, isPreview: boolean = false): Promise<{ arweaveUrl: string; arweaveId: string; storage: 'arweave' | 'pinata' }> {
   try {
-    console.log('📤 Uploading file to Arweave:', {
+    console.log(`📤 Uploading ${isPreview ? 'preview' : 'main'} file to Arweave:`, {
       name: file.name,
       type: file.type,
-      size: file.size
+      size: file.size,
+      isPreview
     });
 
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('type', 'media');
+    formData.append('type', isPreview ? 'preview' : 'main');
 
     // Get user info from session if available
     let userInfo = {};
@@ -104,14 +105,14 @@ export async function uploadFileToArweave(file: File): Promise<{ arweaveUrl: str
     }
 
     const data = await response.json();
-    console.log('✅ File uploaded:', data);
+    console.log(`✅ ${isPreview ? 'Preview' : 'Main'} file uploaded:`, data);
     return {
       arweaveUrl: data.arweaveUrl,
       arweaveId: data.arweaveId,
       storage: data.storage
     };
   } catch (error: any) {
-    console.error('❌ Error uploading to Arweave:', error);
+    console.error(`❌ Failed to upload ${isPreview ? 'preview' : 'main'} file:`, error);
     throw new Error(`Failed to upload to Arweave: ${error.message}`);
   }
 }

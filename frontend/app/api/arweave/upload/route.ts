@@ -26,34 +26,50 @@ async function uploadToPinata(file: File | string, isMetadata: boolean = false, 
   console.log('\n=== Fallback: Uploading to Pinata ===');
   
   try {
+    // Log file details
+    if (!isMetadata) {
+      console.log('File details:', {
+        name: (file as File).name,
+        size: (file as File).size,
+        type: (file as File).type
+      });
+    }
+
+    // Verify Pinata credentials
+    if (!process.env.PINATA_JWT || !process.env.PINATA_API_KEY || !process.env.PINATA_API_SECRET) {
+      throw new Error('Missing Pinata credentials');
+    }
+
     const formData = new FormData();
     
     if (isMetadata) {
-      // If it's metadata, create a JSON file
+      console.log('Preparing metadata upload...');
       const blob = new Blob([file as string], { type: 'application/json' });
       formData.append('file', blob, 'metadata.json');
     } else {
-      // If it's a file, append directly
+      console.log('Preparing file upload...');
       formData.append('file', file as File);
     }
 
-    // Add metadata
-    formData.append('pinataMetadata', JSON.stringify({
-      name: isMetadata ? 'NFT Metadata' : (file as File).name,
-      keyvalues: {
-        app: 'Kinnected',
-        type: isMetadata ? 'metadata' : 'nft-media',
-        timestamp: new Date().toISOString(),
-        ...options
-      }
-    }));
+    // Log FormData contents
+    console.log('FormData contents:', {
+      metadata: JSON.stringify({
+        name: isMetadata ? 'NFT Metadata' : (file as File).name,
+        keyvalues: {
+          app: 'Kinnected',
+          type: isMetadata ? 'metadata' : 'nft-media',
+          timestamp: new Date().toISOString(),
+          ...options
+        }
+      }),
+      options: JSON.stringify({
+        cidVersion: 1,
+        wrapWithDirectory: false
+      })
+    });
 
-    // Add pinata options
-    formData.append('pinataOptions', JSON.stringify({
-      cidVersion: 1,
-      wrapWithDirectory: false
-    }));
-
+    // Make request to Pinata
+    console.log('Making request to Pinata...');
     const response = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
       method: 'POST',
       headers: {
@@ -64,9 +80,35 @@ async function uploadToPinata(file: File | string, isMetadata: boolean = false, 
       body: formData
     });
 
+    // Log response status and headers
+    console.log('Pinata response:', {
+      status: response.status,
+      statusText: response.statusText,
+      headers: Object.fromEntries(response.headers.entries())
+    });
+
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(`Pinata upload failed: ${errorData.error?.details || response.statusText}`);
+      const errorText = await response.text();
+      let errorJson;
+      try {
+        errorJson = JSON.parse(errorText);
+      } catch (e) {
+        errorJson = null;
+      }
+
+      console.error('Pinata error details:', {
+        status: response.status,
+        statusText: response.statusText,
+        errorText,
+        errorJson
+      });
+
+      throw new Error(`Pinata upload failed: ${
+        errorJson?.error?.details || 
+        errorJson?.message || 
+        errorText || 
+        response.statusText
+      }`);
     }
 
     const data = await response.json();
@@ -78,14 +120,68 @@ async function uploadToPinata(file: File | string, isMetadata: boolean = false, 
       timestamp: data.Timestamp,
       size: data.PinSize
     };
+  } catch (error: any) {
+    // Enhanced error logging
+    console.error('❌ Pinata upload failed with details:', {
+      error: error.message,
+      stack: error.stack,
+      cause: error.cause,
+      name: error.name
+    });
+
+    // Check for specific error conditions
+    if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+      throw new Error('Network error while connecting to Pinata. Please check your internet connection.');
+    }
+    if (error.message.includes('413')) {
+      throw new Error('File too large for Pinata upload. Maximum file size is 100MB.');
+    }
+    if (error.message.includes('401')) {
+      throw new Error('Authentication failed with Pinata. Please check your API credentials.');
+    }
+    if (error.message.includes('429')) {
+      throw new Error('Too many requests to Pinata. Please try again later.');
+    }
+
+    // Rethrow with more context
+    throw new Error(`Pinata upload failed: ${error.message}. Please ensure your file is valid and try again.`);
+  }
+}
+
+// Add this function to test Pinata connection
+async function testPinataConnection() {
+  try {
+    const response = await fetch('https://api.pinata.cloud/data/testAuthentication', {
+      headers: {
+        'Authorization': `Bearer ${process.env.PINATA_JWT}`,
+        'pinata_api_key': process.env.PINATA_API_KEY as string,
+        'pinata_secret_api_key': process.env.PINATA_API_SECRET as string
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Pinata authentication failed: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data.message === 'Congratulations! You are communicating with the Pinata API!';
   } catch (error) {
-    console.error('❌ Pinata upload failed:', error);
-    throw error;
+    console.error('Pinata connection test failed:', error);
+    return false;
   }
 }
 
 export async function POST(request: Request) {
   try {
+    // Test Pinata connection first
+    console.log('Testing Pinata connection...');
+    const pinataConnected = await testPinataConnection();
+    if (!pinataConnected) {
+      console.error('❌ Pinata connection test failed');
+    } else {
+      console.log('✅ Pinata connection test successful');
+    }
+
     console.log('\n=== Upload Process Started ===');
     const formData = await request.formData();
     const file = formData.get('file') as File;

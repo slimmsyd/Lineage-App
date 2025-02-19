@@ -65,12 +65,18 @@ import LineageNFT from '@/contracts/LineageNFT.json';
 import { uploadFileToArweave, uploadMetadataToArweave } from '@/utils/arweave';
 import { getContract, checkNetwork, connectWallet } from '@/utils/contract';
 import { toast } from 'sonner';
+import { useAccount, useConnect } from 'wagmi';
 
 interface NFTCapsule {
   id: string;
+  uri: string;
   title: string;
   description: string;
   mediaUrl: string;
+  mediaType: string;
+  imageUrl: string;
+  videoUrl: string;
+  external_url: string;
   type: "image" | "video" | "audio" | "document";
   status: "draft" | "minting" | "minted" | "pending" | "validating";
   date: string;
@@ -89,6 +95,11 @@ interface NFTCapsule {
   requiredValidations?: number;
   minter?: string;
   creatorWallet?: string;
+  nftType?: string;
+  storage?: string;
+  creationDate?: string;
+  previewImageUrl?: string;
+  attributes?: Record<string, string>;
 }
 
 interface UserState {
@@ -109,7 +120,13 @@ interface UserState {
     type: string;
   }>;
   primaryWallet: string | null;
+  user: {
+    primaryWallet: string | null;
+  };
 }
+
+// Add this near the top of your file
+const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB limit
 
 export default function LegacyNFTPage() {
   const router = useRouter();
@@ -132,7 +149,10 @@ export default function LegacyNFTPage() {
     familyRole: "Member",
     email: "",
     workspaces: [],
-    primaryWallet: null
+    primaryWallet: null,
+    user: {
+      primaryWallet: null
+    }
   });
   const [artifactDate, setArtifactDate] = useState<Date | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
@@ -151,6 +171,18 @@ export default function LegacyNFTPage() {
   const [standardNFTs, setStandardNFTs] = useState<NFTCapsule[]>([]);
   const [multiSigNFTs, setMultiSigNFTs] = useState<NFTCapsule[]>([]);
 
+  const { address: web3ModalAddress, connector: activeConnector, isConnected } = useAccount();
+
+
+  useEffect(() => {
+    console.log("🔍 [Wagmi] Connection details:", {
+      web3ModalAddress,
+      activeConnector: activeConnector?.name,
+      isConnected,
+     
+    });
+  }, [web3ModalAddress, activeConnector, isConnected]);
+
   useEffect(() => {
     const loadUserDetails = async () => {
       try {
@@ -164,8 +196,11 @@ export default function LegacyNFTPage() {
           role: details.role || "member",
           familyRole: details.familyRole || "Member",
           email: details.email,
-          workspaces: details.workspaces || [],
-          primaryWallet: details.primaryWallet || null
+          workspaces: details.workspaces || [], 
+          primaryWallet: details.primaryWallet || null,
+          user: {
+            primaryWallet: details.primaryWallet || null
+          }
         });
 
 
@@ -183,6 +218,7 @@ export default function LegacyNFTPage() {
     loadUserDetails();
   }, []);
 
+  // Separate fetch functions for each contract type
   // Separate fetch functions for each contract type
   const fetchStandardNFTs = async (address: string) => {
     try {
@@ -224,9 +260,13 @@ export default function LegacyNFTPage() {
 
                 const nft: NFTCapsule = {
                   id: tokenId.toString(),
+                  uri: tokenURI,
                   title: metadata.name || `NFT #${tokenId}`,
                   description: metadata.description || '',
                   mediaUrl: metadata.image || metadata.mediaUrl || metadata.media,
+                  videoUrl: metadata.video || '',
+                  imageUrl: metadata.image || '',
+                  external_url: metadata.external_url,
                   type: metadata.mediaType || "image",
                   status: "minted",
                   date: metadata.artifactDate ? new Date(metadata.artifactDate).toISOString() : new Date().toISOString(),
@@ -242,7 +282,11 @@ export default function LegacyNFTPage() {
                   contentHash: metadata.contentHash,
                   contractType: 'standard',
                   minter: metadata.minter_details?.address,
-                  creatorWallet: metadata.creator_details?.wallet
+                  creatorWallet: metadata.creator_details?.wallet,
+                  mediaType: metadata.mediaType,
+              
+                  external_url: metadata.external_url,
+                  attributes: metadata.attributes
                 };
 
                 // console.log(`💎 [Standard NFTs] Processed NFT ${tokenId}:`, nft);
@@ -252,13 +296,18 @@ export default function LegacyNFTPage() {
                 // Create basic NFT object if metadata fetch fails
                 const nft: NFTCapsule = {
                   id: tokenId.toString(),
+                  uri: tokenURI,
                   title: `NFT #${tokenId}`,
                   description: '',
                   mediaUrl: tokenURI,
                   type: "image",
                   status: "minted",
                   date: new Date().toISOString(),
-                  contractType: 'standard'
+                  contractType: 'standard',
+                  mediaType: "image",
+                  imageUrl: tokenURI,
+                  videoUrl: "",
+                  external_url: "",
                 };
                 nfts.push(nft);
               }
@@ -301,6 +350,7 @@ export default function LegacyNFTPage() {
             
             nfts.push({
               id: requestId.toString(),
+              uri: details.tokenURI,
               title: details.title,
               description: details.description,
               mediaUrl: details.mediaUrl,
@@ -311,7 +361,11 @@ export default function LegacyNFTPage() {
               requiredValidations: 3,
               contractType: 'multisig' as const,
               minter: details.minter_address,
-              creatorWallet: details.creator_wallet
+              creatorWallet: details.creator_wallet,
+              mediaType: details.mediaType,
+              imageUrl: details.imageUrl,
+              videoUrl: details.videoUrl,
+              external_url: details.external_url
             });
           }
         } catch (error) {
@@ -380,6 +434,7 @@ export default function LegacyNFTPage() {
       }
       
       setCapsules(allNFTs);
+      console.log('🎉 [NFT Fetch] NFTs fetched:', allNFTs);
     } catch (error: any) {
       console.error('❌ [NFT Fetch] Error in NFT fetch process:', error);
       toast.error(`Failed to load your NFTs: ${error.message}`);
@@ -392,70 +447,42 @@ export default function LegacyNFTPage() {
 
   // Effect to handle wallet connection
   useEffect(() => {
-    console.log("🔌 [Wallet] Starting wallet connection check");
     const checkWalletConnection = async () => {
-      console.log("🔍 [Wallet] Checking wallet connection", {
-        hasEthereum: typeof window !== 'undefined' && !!window.ethereum,
-        primaryWallet: userDetails.primaryWallet
-      });
+      console.log("🔍 [Wallet] Starting wallet check...");
+      console.log("- Wagmi address:", web3ModalAddress);
+      console.log("- MetaMask address:", window.ethereum?.selectedAddress);
+      console.log("- User details wallet:", userDetails?.user?.primaryWallet);
 
-      if (!userDetails.primaryWallet) {
-        console.log("⚠️ [Wallet] No primary wallet found in user details");
+      // Use MetaMask address as primary
+      if (window.ethereum?.selectedAddress) {
+        console.log("✅ Using MetaMask address:", window.ethereum.selectedAddress);
+        setWalletAddress(window.ethereum.selectedAddress);
+        await fetchUserNFTs(window.ethereum.selectedAddress);
         return;
       }
 
-      if (typeof window !== 'undefined' && window.ethereum) {
-        try {
-          const accounts = await window.ethereum.request({ method: 'eth_accounts' });
-          console.log("👥 [Wallet] Retrieved accounts:", accounts);
-          
-          if (accounts.length > 0) {
-            const address = accounts[0];
-            console.log("✅ [Wallet] Using connected wallet address:", address);
-            setWalletAddress(address);
-            await fetchUserNFTs(address);
-          } else {
-            console.log("↩️ [Wallet] No connected accounts, falling back to primary wallet:", userDetails.primaryWallet);
-            setWalletAddress(userDetails.primaryWallet);
-            await fetchUserNFTs(userDetails.primaryWallet);
-          }
-        } catch (error) {
-          console.error('❌ [Wallet] Error checking wallet connection:', error);
-          console.log("↩️ [Wallet] Provider error, falling back to primary wallet:", userDetails.primaryWallet);
-          setWalletAddress(userDetails.primaryWallet);
-          await fetchUserNFTs(userDetails.primaryWallet);
-        }
-      } else {
-        console.log("↩️ [Wallet] No ethereum provider, falling back to primary wallet:", userDetails.primaryWallet);
-        setWalletAddress(userDetails.primaryWallet);
-        await fetchUserNFTs(userDetails.primaryWallet);
+      // Fallback to Wagmi address
+      if (web3ModalAddress) {
+        console.log("↩️ Falling back to Wagmi address:", web3ModalAddress);
+        setWalletAddress(web3ModalAddress);
+        await fetchUserNFTs(web3ModalAddress);
+        return;
       }
+
+      // Last resort: user details
+      if (userDetails?.user?.primaryWallet) {
+        console.log("⚠️ Using user details wallet:", userDetails.user.primaryWallet);
+        setWalletAddress(userDetails.user.primaryWallet);
+        await fetchUserNFTs(userDetails.user.primaryWallet);
+        return;
+      }
+
+      console.log("❌ No wallet connection found");
+      setWalletAddress(null);
     };
 
     checkWalletConnection();
-
-    // Add listener logging
-    if (typeof window !== 'undefined' && window.ethereum) {
-      window.ethereum.on('accountsChanged', async (accounts: string[]) => {
-        console.log("👥 [Wallet] Accounts changed:", accounts);
-        if (accounts.length > 0) {
-          setWalletAddress(accounts[0]);
-          await fetchUserNFTs(accounts[0]);
-        } else {
-          console.log("⚠️ [Wallet] No accounts available after change");
-          setWalletAddress(null);
-          setCapsules([]);
-        }
-      });
-    }
-
-    return () => {
-      if (window.ethereum) {
-        console.log("🔌 [Wallet] Removing account change listener");
-        window.ethereum.removeListener('accountsChanged', () => {});
-      }
-    };
-  }, [userDetails]);
+  }, [web3ModalAddress, userDetails]);
 
   // Modify the existing connectWallet function
   const handleConnectWallet = async () => {
@@ -470,15 +497,23 @@ export default function LegacyNFTPage() {
     }
   };
 
+  // Modify handleFileSelect
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Check file size
+      // if (file.size > MAX_FILE_SIZE) {
+      //   toast.error('File is too large', {
+      //     description: 'Please select a file smaller than 100MB'
+      //   });
+      //   return;
+      // }
+
       setSelectedFile(file);
       if (file.type.startsWith('image/')) {
         const url = URL.createObjectURL(file);
         setPreviewUrl(url);
       } else {
-        // For non-image files, show default icon preview
         setPreviewUrl(null);
       }
     }
@@ -487,9 +522,11 @@ export default function LegacyNFTPage() {
   const handleCustomPreviewSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file && file.type.startsWith('image/')) {
+      console.log('Preview image selected:', file.name);
       setCustomPreviewFile(file);
       const url = URL.createObjectURL(file);
       setCustomPreviewUrl(url);
+      console.log('Preview URL set:', url);
     }
   };
 
@@ -510,6 +547,7 @@ export default function LegacyNFTPage() {
     e.stopPropagation();
   };
 
+  // Modify handleDrop
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -517,21 +555,16 @@ export default function LegacyNFTPage() {
 
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      // Check if the file type is supported
-      const supportedTypes = ['image/', 'video/', 'audio/', 'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-      if (supportedTypes.some(type => file.type.startsWith(type))) {
+      console.log('Dropped file type:', file.type);
+      
+      if (file.type.startsWith('video/')) {
+        console.log('Video file detected - should prompt for preview image');
         setSelectedFile(file);
-        if (file.type.startsWith('image/')) {
-          const url = URL.createObjectURL(file);
-          setPreviewUrl(url);
-          setCustomPreviewUrl(null);
-          setCustomPreviewFile(null);
-        } else {
-          setPreviewUrl(null);
-        }
-      } else {
-        toast.error('File type not supported');
+        setPreviewUrl(null);
+        // Automatically open preview image upload
+        document.getElementById("custom-preview")?.click();
       }
+      // ... rest of the code
     }
   };
 
@@ -540,155 +573,77 @@ export default function LegacyNFTPage() {
   };
 
   const mintNFTCapsule = async (
-    account: string, // This should be an Ethereum address
-    tokenURI: string,
-    title: string,
-    description: string,
-    mainFileUrl: string,
-    mediaType: string,
-    fileFormat: string,
+    account: string,          // Wallet address of minter
+    tokenURI: string,        // URL to complete metadata JSON
+    title: string,           
+    description: string,     
+    mediaUrl: string,        // Primary content URL (video for videos, image for images)
+    mediaType: string,       // 'video', 'image', etc.
+    fileFormat: string,      // file extension (mp4, jpg, etc.)
     language: string,
-    userDetails: { name: string, familyRole: string },
-    artifactDate: Date | number | string,
+    userDetails: { 
+      name: string, 
+      familyRole: string 
+    },
+    artifactDate: number,
     subjects: string[],
     originalSource: string,
     accessRights: string,
-    contentHash: string
+    contentHash: string      // Hash of primary content URL
   ) => {
     try {
-      // Validate account is an address
-      // Get the wallet address from state
-      if (!walletAddress) {
+      // Validate wallet connection
+      if (!account) {
         throw new Error('No wallet connected');
       }
-      
-      // If userDetails is not provided, fetch them
-      if (!userDetails) {
-        try {
-          const details = await fetchUserDetails();
-          userDetails = {
-            name: details.name || "User",
-            familyRole: details.familyRole || "Member"
-          };
-        } catch (error) {
-          console.error('Error fetching user details:', error);
-          throw new Error('Failed to fetch user details for minting');
-        }
-      }
 
-      setIsUploading(true);
-
-      // 1. Check network and connect wallet
-      console.log('Step 1: Checking network and connecting wallet');
-      const isCorrectNetwork = await checkNetwork();
-      if (!isCorrectNetwork) {
-        console.error('❌ Network check failed');
-        toast.error('Please connect to Polygon Amoy network');
-        return;
-      }
-      const account = await handleConnectWallet();
-      console.log('Connected account:', account);
-
-      // Create metadata using the passed in mainFileUrl
-      console.log('Creating metadata with mainFileUrl:', mainFileUrl);
-      const metadata = {
-        name: title,
-        description,
-        image: mainFileUrl,
-        external_url: mainFileUrl,
-        animation_url: mediaType !== 'image' ? mainFileUrl : undefined,
+      // Log mint parameters
+      console.log('Minting NFT with params:', {
+        account,
+        tokenURI,
+        mediaUrl,
         mediaType,
-        artifactDate: new Date().toString(),
-        type: "LegacyNFT",
-        version: "1.0",
-        storage: "arweave",
-        attributes: [
-          {
-            trait_type: "NFT Type",
-            value: "LegacyNFT"
-          },
-          {
-            trait_type: "Media Type",
-            value: mediaType
-          },
-          {
-            trait_type: "Storage",
-            value: "arweave"
-          },
-          {
-            trait_type: "Creation Date",
-            value: new Date().toString()
-          },
-          {
-            trait_type: "Artifact Date",
-            value: new Date().toString()
-          },
-          {
-            trait_type: "Creator Name",
-            value: userDetails.name
-          },
-          {
-            trait_type: "Creator Role",
-            value: userDetails.familyRole
-          }
-        ]
-      };
-      console.log('Metadata created:', metadata);
+        contentHash
+      });
 
-      // Upload metadata to Arweave
-      console.log('Uploading metadata to Arweave');
-      const metadataToastId = toast.loading('Preparing metadata...');
-      const { arweaveUrl: tokenURI, arweaveId: metadataId } = await uploadMetadataToArweave(metadata);
-      toast.dismiss(metadataToastId);
-      console.log('Metadata uploaded to Arweave:', { tokenURI, metadataId });
+      // Get contract instance
+      const contract = await getContract('LineageNFT');
 
-      // Validate required fields
-      if (!mainFileUrl) throw new Error('Media URL is required');
-      if (!mediaType) throw new Error('Media type is required');
-      if (!fileFormat) throw new Error('File format is required');
-
-      // First, create the MintParams object correctly
+      // Create mint parameters struct
       const mintParams = {
         recipient: account,
         uri: tokenURI,
         title: title,
         description: description,
-        mediaUrl: mainFileUrl,
+        mediaUrl: mediaUrl,        // Primary content URL
         mediaType: mediaType,
         format: fileFormat,
-        language: language || 'English',
+        language: language,
         creator: userDetails.name,
         creatorRole: userDetails.familyRole,
-        artifactDate: Math.floor(new Date(artifactDate || Date.now()).getTime() / 1000),
-        subjects: subjects || [],
-        originalSource: originalSource || '',
-        accessRights: accessRights || 'Family Members',
+        artifactDate: artifactDate,
+        subjects: subjects,
+        originalSource: originalSource,
+        accessRights: accessRights,
         contentHash: contentHash
       };
 
+      // Log final parameters before minting
       console.log('Proceeding with mint params:', mintParams);
 
-      try {
-        // Get the contract instance
-        const contract = await getContract('LineageNFT');
-        
-        // Call mintNFT with the struct as a single argument
-        const tx = await contract.mintNFT(mintParams);
+      // Execute mint transaction
+      const tx = await contract.mintNFT(mintParams);
+      console.log('Mint transaction submitted:', tx.hash);
 
-        return tx;
-      } catch (error) {
-        console.error('Minting error:', error);
-        throw error;
-      }
+      // Wait for confirmation
+      const receipt = await tx.wait();
+      console.log('Mint transaction confirmed:', receipt);
+
+      return receipt;
+
     } catch (error: any) {
-      console.error('Detailed minting error:', {
-        error,
-        userDetails,
-        account
-      });
+      console.error('NFT Minting failed:', error);
       throw new Error(`Minting failed: ${error.message}`);
-    } finally {
-      setIsUploading(false);
     }
   };
 
@@ -769,8 +724,10 @@ export default function LegacyNFTPage() {
                       className="object-cover"
                     />
                   ) : capsule.type === "video" ? (
+                    console.log("🔍 [Video] Capsule:", capsule),
+                    console.log("🔍 [Video] Capsule external_url:", capsule.external_url),
                     <video
-                      src={capsule.mediaUrl}
+                      src={capsule.external_url}
                       controls
                       className="w-full h-full object-cover"
                     />
@@ -1015,7 +972,10 @@ export default function LegacyNFTPage() {
 
             <Button
               className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white"
-              onClick={() => setSelectedCapsule(capsule)}
+              onClick={() => {
+             
+                setSelectedCapsule(capsule);
+              }}
             >
               View Details
               <ArrowRight className="w-4 h-4 ml-2" />
@@ -1084,15 +1044,18 @@ export default function LegacyNFTPage() {
                     }`}
                   >
                     <div 
-                      onClick={() => setSelectedCapsule(capsule)}
+                      onClick={() => {
+                     
+                        setSelectedCapsule(capsule);
+                      }}
                       className="group cursor-pointer"
                     >
                       <div className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden border border-indigo-50">
                         {/* Media Preview */}
                         <div className="relative aspect-video w-full overflow-hidden">
                           <Image
-                            src={capsule.mediaUrl}
-                            alt={capsule.title}
+                    src={capsule.imageUrl || capsule.videoUrl}
+                    alt={capsule.title}
                             fill
                             className="object-cover transform group-hover:scale-105 transition-transform duration-500"
                           />
@@ -1190,13 +1153,30 @@ export default function LegacyNFTPage() {
               <Card 
                 key={capsule.id} 
                 className="group relative overflow-hidden rounded-xl bg-white border-0 shadow-lg shadow-indigo-100/10 hover:shadow-xl hover:shadow-indigo-200/20 transition-all duration-300 cursor-pointer"
-                onClick={() => setSelectedCapsule(capsule)}
+                onClick={() => {
+                  console.log('Capsule Details:', {
+                    id: capsule.id,
+                    title: capsule.title,
+                    description: capsule.description,
+                    mediaUrl: capsule.mediaUrl,
+                    type: capsule.type,
+                    status: capsule.status,
+                    date: capsule.date,
+                    mediaType: capsule.mediaType,
+                    imageUrl: capsule.imageUrl,
+                    videoUrl: capsule.videoUrl,
+                    attributes: capsule.attributes,
+                    uri: capsule.uri,
+                    external_url: capsule.external_url
+                  });
+                  setSelectedCapsule(capsule);
+                }}
               >
                 {/* Media Container with Gradient Overlay */}
                 <div className="aspect-square relative overflow-hidden rounded-t-xl">
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-black/10 to-transparent z-10" />
                   <Image
-                    src={capsule.mediaUrl}
+                    src={capsule.imageUrl || capsule.videoUrl}
                     alt={capsule.title}
                     fill
                     className="object-cover transform group-hover:scale-105 transition-transform duration-500"
@@ -1499,209 +1479,249 @@ export default function LegacyNFTPage() {
     return true;
   };
 
-  // Update the beginning of the multi-sig section in handleCreateNFT:
-  const handleCreateNFT = async () => {  // Add async here
-    if (!selectedFile || !title || !description) {
-      toast.error("Please fill in all required fields");
-      return;
-    }
+  // In handleCreateNFT function, modify the metadata creation:
 
-    // Since you're already a validator, we only need 2 more
-    if (isMultiSig && validators.length < 2) {
-      toast.error("Please add 2 more validators (you are already the first validator)");
-      return;
-    }
+  const createNFTMetadata = async (arweaveUrl: string, mediaType: string, previewImageUrl?: string) => {
+    // Add detailed logging
+    console.log('🔍 Metadata Creation Debug:', {
+      arweaveUrl,
+      mediaType,
+      previewImageUrl,
+      isVideo: mediaType === 'video',
+      hasPreview: !!previewImageUrl
+    });
 
+    const metadata = {
+      name: title,
+      description,
+      // Fix the image field logic
+      image: mediaType === 'video' 
+        ? (previewImageUrl || '') // For videos, must use preview image
+        : arweaveUrl, // For other types, use main file
+      animation_url: mediaType === 'video' ? arweaveUrl : undefined,
+      external_url: arweaveUrl,
+      mediaType,
+      artifactDate: new Date().toString(),
+      type: "LegacyNFT",
+      version: "1.0",
+      storage: "arweave",
+      attributes: [
+        {
+          trait_type: "NFT Type",
+          value: "LegacyNFT"
+        },
+        {
+          trait_type: "Media Type",
+          value: mediaType
+        },
+        {
+          trait_type: "Storage",
+          value: "arweave"
+        },
+        {
+          trait_type: "Creation Date",
+          value: new Date().toString()
+        },
+        {
+          trait_type: "Artifact Date",
+          value: new Date().toString()
+        },
+        {
+          trait_type: "Creator Name",
+          value: userDetails.name
+        },
+        {
+          trait_type: "Creator Role",
+          value: userDetails.familyRole
+        }
+      ]
+    };
+
+    // Log the final URLs
+    console.log('🎯 Final URLs in metadata:', {
+      image: metadata.image,
+      animation_url: metadata.animation_url,
+      external_url: metadata.external_url,
+      previewProvided: !!previewImageUrl
+    });
+
+    return metadata;
+  };
+
+  // Then in your handleCreateNFT function:
+  const handleCreateNFT = async () => {
     try {
       setIsUploading(true);
+      
+      const mediaType = selectedFile?.type.startsWith('video/') ? 'video' : 'image';
+      
+      // Track both URLs separately
+      let videoUrl = '';
+      let previewImageUrl = '';
+      
+      console.log('Starting uploads with:', {
+        isVideo: mediaType === 'video',
+        hasPreviewFile: !!customPreviewFile,
+        mainFileName: selectedFile?.name,
+        previewFileName: customPreviewFile?.name
+      });
 
-      if (isMultiSig) {
-        try {
-          // Upload to Arweave first
-          if (!selectedFile) {
-            throw new Error('No file selected');
-          }
-
-          const uploadToastId = toast.loading('Uploading to Arweave...');
-          const { arweaveUrl, arweaveId, storage } = await uploadFileToArweave(selectedFile);
-          toast.dismiss(uploadToastId);
-
-          // Create multi-sig NFT request
-          const mediaType = selectedFile.type.split('/')[0];
-          const fileFormat = selectedFile.type.split('/')[1];
-          const timestamp = Math.floor((artifactDate?.getTime() || Date.now()) / 1000);
-          const contentHash = ethers.keccak256(ethers.toUtf8Bytes(arweaveUrl));
-
-          const nftParams = {
-            tokenURI: arweaveUrl,
-          title,
-          description,
-            mediaUrl: arweaveUrl,
-          mediaType,
-            format: fileFormat,
-          language,
-            creator_name: userDetails.name,
-            creatorRole: userDetails.familyRole,
-            artifactDate: timestamp,
-            subjects: subjects || [],
-            originalSource: originalSource || '',
-            accessRights: accessRights || 'Family Members',
-            contentHash
-          };
-
-          console.log('Creating multi-sig NFT request with params:', nftParams);
-
-          try {
-            // Validate parameters
-            validateNFTParameters(nftParams);
-
-            // Get gas estimate
-            const contract = await getContract('MultiSigLineage');
-            const gasEstimate = await contract.createNFTRequest.estimateGas(
-              arweaveUrl,                // tokenURI
-              title,                     // title
-              description,               // description
-              arweaveUrl,                // mediaUrl
-              mediaType,                 // mediaType
-              fileFormat,                // format
-              language || 'English',     // language
-              userDetails.name,          // creator_name
-              userDetails.familyRole,    // creatorRole
-              timestamp,                 // artifactDate
-              subjects || [],            // subjects array
-              originalSource || '',      // originalSource
-              accessRights || 'Family Members', // accessRights
-              contentHash                // contentHash
-            );
-
-            // Add 20% buffer to gas estimate
-            const gasLimit = Math.floor(Number(gasEstimate) * 1.2);
-
-            // Create the NFT request with optimized gas
-            const transaction = await contract.createNFTRequest(
-              arweaveUrl,                // tokenURI
-              title,                     // title
-              description,               // description
-              arweaveUrl,                // mediaUrl
-              mediaType,                 // mediaType
-              fileFormat,                // format
-              language || 'English',     // language
-              userDetails.name,          // creator_name
-              userDetails.familyRole,    // creatorRole
-              timestamp,                 // artifactDate
-              subjects || [],            // subjects array
-              originalSource || '',      // originalSource
-              accessRights || 'Family Members', // accessRights
-              contentHash,  
-              // @ts-ignore
-              { gasLimit }              // Transaction options with optimized gas
-            );
-
-            console.log('Transaction submitted:', transaction.hash);
-            
-            // Wait for transaction confirmation
-            const receipt = await transaction.wait();
-            console.log('Transaction receipt:', receipt);
-
-            if (!receipt.status) {
-              throw new Error('Transaction failed');
-            }
-
-            // Get the request ID from the event
-            const event = receipt.logs.find(
-              (log: any) => log.fragment?.name === 'NFTRequestCreated'
-            );
-
-            if (event) {
-              const requestId = event.args[0];
-              console.log('NFT Request created with ID:', requestId.toString());
-            }
-
-            toast.success('Multi-sig NFT request created! Waiting for validation...');
-            
-            // Update UI state
-            const newNFT: NFTCapsule = {
-              id: Date.now().toString(), // Temporary ID until minted
-              title,
-              description,
-              mediaUrl: arweaveUrl,
-              type: mediaType as "image" | "video" | "audio" | "document",
-              status: "pending",
-              date: new Date().toISOString(),
-              format: fileFormat,
-              language,
-              creator: userDetails.name,
-              creatorRole: userDetails.familyRole,
-          subjects,
-          originalSource,
-          accessRights,
-          contentHash,
-              contractType: 'multisig',
-              validationCount: 0,
-              requiredValidations: 3
-            };
-
-            setCapsules(prev => [newNFT, ...prev]);
-            setIsCreateDialogOpen(false);
-            resetForm();
-
-          } catch (error: any) {
-            console.error('Transaction failed:', error);
-            toast.error(`Failed to create multi-sig NFT: ${error.message}`);
-            throw error;
-          }
-        } catch (error: any) {
-          console.error('Error in multi-sig NFT creation:', error);
-          toast.error(error.message || 'Failed to create multi-sig NFT');
-          throw error;
+      // For videos, upload both files
+      if (mediaType === 'video') {
+        if (!customPreviewFile) {
+          throw new Error('Preview image required for video NFTs');
         }
+
+        // Upload preview image first
+        console.log('Uploading preview image...');
+        const previewUpload = await uploadFileToArweave(customPreviewFile, true);
+        previewImageUrl = previewUpload.arweaveUrl;
+        console.log('Preview image uploaded:', previewImageUrl);
+
+        // Then upload video
+        console.log('Uploading video file...');
+        const videoUpload = await uploadFileToArweave(selectedFile!, false);
+        videoUrl = videoUpload.arweaveUrl;
+        console.log('Video uploaded:', videoUrl);
       } else {
-        // Standard NFT minting
-        const mediaType = selectedFile.type.startsWith('image/') 
-          ? 'image' 
-          : selectedFile.type.startsWith('video/') 
-            ? 'video' 
-            : selectedFile.type.startsWith('audio/') 
-              ? 'audio' 
-              : 'document';
-
-        const fileFormat = selectedFile.type.split('/')[1];
-        const timestamp = Math.floor((artifactDate?.getTime() || Date.now()) / 1000);
-        const contentHash = ethers.keccak256(ethers.toUtf8Bytes(selectedFile.name));
-
-        // First upload to Arweave
-        console.log('Uploading to Arweave...');
-        const uploadToastId = toast.loading('Uploading file to storage...');
-        const { arweaveUrl } = await uploadFileToArweave(selectedFile);
-        toast.dismiss(uploadToastId);
-        console.log('File uploaded:', { arweaveUrl });
-
-        await mintNFTCapsule(
-          walletAddress!, // account
-          '', // tokenURI (will be set inside mintNFTCapsule)
-          title,
-          description,
-          arweaveUrl, // mainFileUrl - now passing the Arweave URL
-          mediaType,
-          fileFormat,
-          language || 'English',
-          {
-            name: userDetails.name,
-            familyRole: userDetails.familyRole
-          },
-          timestamp,
-          subjects || [],
-          originalSource || '',
-          accessRights || 'Family Members',
-          contentHash
-        );
+        // For non-videos, just upload the main file
+        const mainUpload = await uploadFileToArweave(selectedFile!, false);
+        videoUrl = mainUpload.arweaveUrl;
+        previewImageUrl = mainUpload.arweaveUrl; // Same URL for non-videos
       }
 
+      // Create metadata with correct URLs
+      const metadata = {
+        name: title,
+        description,
+        // For videos, use preview image for 'image' field
+        image: mediaType === 'video' ? previewImageUrl : videoUrl,
+        // For videos, use video URL for 'animation_url'
+        animation_url: mediaType === 'video' ? videoUrl : undefined,
+        // Use video URL for external_url
+        external_url: videoUrl,
+        mediaType,
+        artifactDate: new Date().toString(),
+        type: "LegacyNFT",
+        version: "1.0",
+        storage: "arweave",
+        // Add URLs to attributes for verification
+        attributes: [
+          {
+            trait_type: "NFT Type",
+            value: "LegacyNFT"
+          },
+          {
+            trait_type: "Media Type",
+            value: mediaType
+          },
+          {
+            trait_type: "Storage",
+            value: "arweave"
+          },
+          {
+            trait_type: "Creation Date",
+            value: new Date().toString()
+          },
+          {
+            trait_type: "Artifact Date",
+            value: new Date().toString()
+          },
+          {
+            trait_type: "Creator Name",
+            value: userDetails.name
+          },
+          {
+            trait_type: "Creator Role",
+            value: userDetails.familyRole
+          },
+          {
+            trait_type: "Preview Image URL",
+            value: mediaType === 'video' ? previewImageUrl : videoUrl
+          },
+          {
+            trait_type: "Media URL",
+            value: videoUrl
+          }
+        ]
+      };
+
+      // Add verification before upload
+      console.log('🔍 Verifying metadata URLs:', {
+        isVideo: mediaType === 'video',
+        previewUrl: previewImageUrl,
+        videoUrl: videoUrl,
+        metadata: {
+          image: metadata.image,
+          animation_url: metadata.animation_url,
+          external_url: metadata.external_url
+        }
+      });
+
+      // Verify URLs are correct
+      if (mediaType === 'video') {
+        if (metadata.image === metadata.animation_url) {
+          throw new Error('Video NFT must have different URLs for preview and video');
+        }
+        if (!metadata.animation_url) {
+          throw new Error('Video NFT must have animation_url set');
+        }
+      }
+
+      console.log('Final metadata before upload:', {
+        urls: {
+          preview: previewImageUrl,
+          video: videoUrl,
+          metadata_image: metadata.image,
+          metadata_animation: metadata.animation_url
+        }
+      });
+
+      // Upload metadata and mint
+      const { arweaveUrl: metadataUrl } = await uploadMetadataToArweave(metadata);
+
+      // Log the final state before minting
+      console.log('Pre-mint state:', {
+        metadata: metadata,
+        uploadedMetadataUrl: metadataUrl,
+        previewUrl: previewImageUrl,
+        videoUrl: videoUrl
+      });
+
+      await mintNFTCapsule(
+        walletAddress!,
+        metadataUrl,        // Contains both URLs in its metadata
+        title,
+        description,
+        videoUrl,           // ALWAYS use video URL here, not preview
+        mediaType,
+        selectedFile?.type.split('/')[1] || '',
+        language || 'English',
+        {
+          name: userDetails.name,
+          familyRole: userDetails.familyRole
+        },
+        Math.floor((artifactDate?.getTime() || Date.now()) / 1000),
+        subjects || [],
+        originalSource || '',
+        accessRights || 'Family Members',
+        ethers.keccak256(ethers.toUtf8Bytes(videoUrl))  // Hash of video URL
+      );
+
+
+      toast.success('NFT created successfully!');
       setIsCreateDialogOpen(false);
       resetForm();
+      
+      if (walletAddress) {
+        await fetchUserNFTs(walletAddress);
+      }
+
     } catch (error: any) {
       console.error('Error creating NFT:', error);
-      toast.error(`Failed to create NFT: ${error.message}`);
+      toast.error('Failed to create NFT', {
+        description: error.message || 'Please try again or contact support'
+      });
     } finally {
       setIsUploading(false);
     }
@@ -1813,6 +1833,15 @@ export default function LegacyNFTPage() {
         </div>
       </div>
     );
+  };
+
+  // Add this helper function
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   return (

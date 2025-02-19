@@ -221,12 +221,10 @@ export default function Dashboard() {
   const pathname = usePathname();
   const currentMember = pathname.split("/").pop() || "me";
 
-  const handleNodeClick = (nodeId: string) => {
-    router.push(`/app/familyTree/${nodeId}`);
-  };
+
 
   const handleNavigation = (page: string) => {
-    router.push(`/app/${page}`);
+    router.push(`/${page}`); 
   };
 
   return (
