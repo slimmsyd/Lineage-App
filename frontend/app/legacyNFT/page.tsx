@@ -1896,12 +1896,10 @@ export default function LegacyNFTPage() {
         <ResizableHandle withHandle />
 
         <ResizablePanel
-     defaultSize={0} 
-     minSize={0} 
-     maxSize={0}
-     className="md:min-w-[25%] md:max-w-[30%]"        
-        
-        
+          defaultSize={0} 
+          minSize={0} 
+          maxSize={0}
+          className="md:min-w-[25%] md:max-w-[30%] border-l border-gray-200 bg-white/80 text-black"        
         >
           <RightDashboard
             userName={userDetails.name}

@@ -41,15 +41,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { WorkspaceNameEditor } from "./workspace-name-editor";
 import KinnectedAsset from "@/public/dashboard/KinnectAsset1.png";
 import KinnectAsset1 from "@/public/dashboard/KinnectAsset3.png";
 import KinnectAsset2 from "@/public/dashboard/KinnectedAsset.png";
@@ -829,7 +823,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </div>
         </div>
 
-        <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
+        {/* Temp Commubiuty Lore weill add back later  */}
+
+        {/* <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
           <CardHeader className="py-2 px-3 cursor-pointer" onClick={() => toggleSection('workspace')}>
             <div className="flex items-center justify-between">
               <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
@@ -884,7 +880,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
               </div>
             </CardContent>
           )}
-        </Card>
+        </Card> */}
 
         <Card className="mb-4 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 border border-purple-400/10 backdrop-blur-sm">
           <CardHeader className="py-2 px-3 cursor-pointer" onClick={() => toggleSection('members')}>

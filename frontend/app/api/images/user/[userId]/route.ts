@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { MongoClient } from 'mongodb';
+import clientPromise from '@/lib/mongodb';
+import { ObjectId } from 'mongodb';
 
 export async function GET(
   request: Request,
@@ -10,11 +11,10 @@ export async function GET(
       throw new Error('MongoDB URI is not configured');
     }
 
-    // Connect to MongoDB
-    const client = await MongoClient.connect(process.env.MONGODB_URI);
-    console.log('Connected to MongoDB HERE');
-    console.log('MONGODB_URI:', process.env.MONGODB_URI);
+    // Get MongoDB client from the connection pool
+    const client = await clientPromise;
     const db = client.db();
+    console.log('Connected to MongoDB');
 
     // Find all files for this user
     const files = await db.collection('images.files')
@@ -23,9 +23,6 @@ export async function GET(
       })
       .sort({ uploadDate: -1 })
       .toArray();
-
-    // Close the connection
-    await client.close();
 
     // Transform the data
     const images = files.map(file => ({
@@ -44,7 +41,12 @@ export async function GET(
     });
 
   } catch (error) {
-    console.error('Error listing files:', error);
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      code: error instanceof Error ? (error as any).code : undefined,
+      stack: error instanceof Error ? error.stack : undefined
+    });
+    
     return NextResponse.json({
       success: false,
       error: error instanceof Error ? error.message : 'Failed to list files'

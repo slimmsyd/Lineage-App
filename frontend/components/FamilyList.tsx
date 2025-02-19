@@ -69,11 +69,11 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
         const familyMembers: FamilyMember[] = workspace.members.map((member: any) => {
           const userData = typeof member.userId === 'object' ? member.userId : member;
           
-          console.log('Processing member data:', {
-            id: userData._id,
-            name: userData.name,
-            connections: userData.familyConnections
-          });
+          // console.log('Processing member data:', {
+          //   id: userData._id,
+          //   name: userData.name,
+          //   connections: userData.familyConnections
+          // });
           
           return {
             id: userData._id,
@@ -97,7 +97,7 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
           });
         }
 
-        console.log('Final family members:', familyMembers);
+        // console.log('Final family members:', familyMembers);
         setMembers(familyMembers);
         setIsLoading(false);
 
@@ -111,8 +111,7 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
   }, [session]);
 
   // Debug logging
-  console.log('FamilyList received members:', members);
-
+ 
   // Relationship category definitions
   const RELATIONSHIP_CATEGORIES = {
     IMMEDIATE: {
@@ -172,7 +171,7 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
   };
 
   const getRelationshipCategory = (familyConnections: FamilyMember['familyConnections']) => {
-    console.log('Checking connections for member:', familyConnections);
+    // console.log('Checking connections for member:', familyConnections);
     
     if (!familyConnections || familyConnections.length === 0) {
       console.warn('No family connections found for this member');
@@ -191,22 +190,22 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
         (conn.relatedUserId as { _id: string })._id : conn.relatedUserId;
       
       const isConnectedToCurrentUser = relatedId === currentUserId;
-      console.log(
-        'Connection check:', 
-        `relatedUserId: ${relatedId}`,
-        `currentUserId: ${currentUserId}`,
-        `relationship: ${conn.relationship}`,
-        `isConnected: ${isConnectedToCurrentUser}`
-      );
+      // console.log(
+      //   'Connection check:', 
+      //   `relatedUserId: ${relatedId}`,
+      //   `currentUserId: ${currentUserId}`,
+      //   `relationship: ${conn.relationship}`,
+      //   `isConnected: ${isConnectedToCurrentUser}`
+      // );
       return isConnectedToCurrentUser;
     });
     
-    console.log('Filtered user connections:', userConnections);
+    // console.log('Filtered user connections:', userConnections);
 
     const hasImmediate = userConnections.some(conn => {
       const type = conn.relationship.toLowerCase();
       const isImmediate = RELATIONSHIP_CATEGORIES.IMMEDIATE.types.includes(type);
-      console.log(`Relationship "${type}" immediate check:`, isImmediate);
+      // console.log(`Relationship "${type}" immediate check:`, isImmediate);
       return isImmediate;
     });
 
@@ -260,14 +259,14 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
   ];
 
   const filteredMembers = members.filter(member => {
-    console.log('Filtering member:', member.name);
-    console.log('Member connections:', member.familyConnections);
+    // console.log('Filtering member:', member.name);
+    // console.log('Member connections:', member.familyConnections);
     
     const matchesSearch = member.name.toLowerCase().includes(searchQuery.toLowerCase());
     if (filterType === 'all') return matchesSearch;
     
     const category = getRelationshipCategory(member.familyConnections);
-    console.log('Member category:', category);
+    // console.log('Member category:', category);
     return matchesSearch && category === filterType;
   });
 

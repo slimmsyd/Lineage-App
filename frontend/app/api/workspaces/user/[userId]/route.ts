@@ -43,8 +43,7 @@ export async function GET(
       }
     });
 
-    console.log('Found workspace:', JSON.stringify(workspace, null, 2));
-
+ 
     if (!workspace) {
       return NextResponse.json(
         { success: false, error: 'No workspace found for this user' },
