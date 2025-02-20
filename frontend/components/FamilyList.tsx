@@ -65,39 +65,84 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
 
         const workspace = workspaceData.workspace;
 
-        // Create members from workspace members
-        const familyMembers: FamilyMember[] = workspace.members.map((member: any) => {
-          const userData = typeof member.userId === 'object' ? member.userId : member;
-          
-          // console.log('Processing member data:', {
-          //   id: userData._id,
-          //   name: userData.name,
-          //   connections: userData.familyConnections
-          // });
-          
-          return {
-            id: userData._id,
-            name: userData.name || 'Unknown Member',
-            email: userData.email,
-            profileImage: userData.profileImage,
-            familyRole: userData.familyRole || 'Member',
-            familyConnections: userData.familyConnections || []
-          };
-        });
+        // Create members from workspace members with null checks
+        const familyMembers: FamilyMember[] = workspace.members
+          .filter((member: any) => member && (member.userId || member)) // Filter out null/undefined members
+          .map((member: any) => {
+            try {
+              // Safely extract user data with fallbacks
+              const userData = typeof member.userId === 'object' ? member.userId : member;
+              if (!userData) return null;
 
-        // Add current user to the members if not already present
-        if (!familyMembers.find(member => member.id === currentUser.id)) {
+              // Safely process family connections with null checks
+              const familyConnections = (userData.familyConnections || [])
+                .filter((conn: any) => conn && conn.relatedUserId) // Filter out invalid connections
+                .map((conn: any) => {
+                  try {
+                    // Handle cases where relatedUserId might be an object or string
+                    const relatedUserId = typeof conn.relatedUserId === 'object' ? 
+                      conn.relatedUserId._id || conn.relatedUserId.id : 
+                      conn.relatedUserId;
+
+                    return {
+                      relatedUserId: relatedUserId || '',
+                      relationship: conn.relationship || 'Unknown',
+                      confirmed: !!conn.confirmed
+                    };
+                  } catch (error) {
+                    console.warn('Error processing family connection:', error);
+                    return null;
+                  }
+                })
+                .filter(Boolean); // Remove any null connections
+
+              return {
+                id: userData._id || userData.id || 'unknown',
+                name: userData.name || 'Unknown Member',
+                email: userData.email || '',
+                profileImage: userData.profileImage || null,
+                familyRole: userData.familyRole || 'Member',
+                familyConnections: familyConnections || []
+              };
+            } catch (error) {
+              console.warn('Error processing family member:', error);
+              return null;
+            }
+          })
+          .filter(Boolean); // Remove any null members
+
+        // Add current user to the members if not already present and has valid data
+        if (currentUser?.id && !familyMembers.find(member => member.id === currentUser.id)) {
+          const currentUserConnections = (currentUser.familyConnections || [])
+            .filter((conn: any) => conn && conn.relatedUserId)
+            .map((conn: any) => {
+              try {
+                const relatedUserId = typeof conn.relatedUserId === 'object' ? 
+                  conn.relatedUserId._id || conn.relatedUserId.id : 
+                  conn.relatedUserId;
+
+                return {
+                  relatedUserId: relatedUserId || '',
+                  relationship: conn.relationship || 'Unknown',
+                  confirmed: !!conn.confirmed
+                };
+              } catch (error) {
+                console.warn('Error processing current user connection:', error);
+                return null;
+              }
+            })
+            .filter(Boolean);
+
           familyMembers.push({
             id: currentUser.id,
-            name: currentUser.name,
-            email: currentUser.email,
-            profileImage: currentUser.profileImage,
+            name: currentUser.name || 'Current User',
+            email: currentUser.email || '',
+            profileImage: currentUser.profileImage || null,
             familyRole: currentUser.familyRole || 'Member',
-            familyConnections: currentUser.familyConnections || []
+            familyConnections: currentUserConnections
           });
         }
 
-        // console.log('Final family members:', familyMembers);
         setMembers(familyMembers);
         setIsLoading(false);
 
@@ -171,59 +216,64 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
   };
 
   const getRelationshipCategory = (familyConnections: FamilyMember['familyConnections']) => {
-    // console.log('Checking connections for member:', familyConnections);
-    
-    if (!familyConnections || familyConnections.length === 0) {
-      console.warn('No family connections found for this member');
+    if (!Array.isArray(familyConnections) || familyConnections.length === 0) {
       return 'all';
     }
 
     if (!currentUserId) {
-      console.warn('No currentUserId available');
       return 'all';
     }
 
     // Only consider connections that are with the current user
     const userConnections = familyConnections.filter(conn => {
-      // Handle case where relatedUserId might be an object
-      const relatedId = typeof conn.relatedUserId === 'object' ? 
-        (conn.relatedUserId as { _id: string })._id : conn.relatedUserId;
-      
-      const isConnectedToCurrentUser = relatedId === currentUserId;
-      // console.log(
-      //   'Connection check:', 
-      //   `relatedUserId: ${relatedId}`,
-      //   `currentUserId: ${currentUserId}`,
-      //   `relationship: ${conn.relationship}`,
-      //   `isConnected: ${isConnectedToCurrentUser}`
-      // );
-      return isConnectedToCurrentUser;
+      try {
+        // Handle case where relatedUserId might be an object or string
+        const relatedId = typeof conn.relatedUserId === 'object' ? 
+          (conn.relatedUserId as { _id: string })._id : 
+          conn.relatedUserId;
+        
+        return relatedId === currentUserId;
+      } catch (error) {
+        console.warn('Error processing connection in category check:', error);
+        return false;
+      }
     });
-    
-    // console.log('Filtered user connections:', userConnections);
+
+    if (userConnections.length === 0) {
+      return 'all';
+    }
 
     const hasImmediate = userConnections.some(conn => {
-      const type = conn.relationship.toLowerCase();
-      const isImmediate = RELATIONSHIP_CATEGORIES.IMMEDIATE.types.includes(type);
-      // console.log(`Relationship "${type}" immediate check:`, isImmediate);
-      return isImmediate;
+      try {
+        const type = (conn.relationship || '').toLowerCase();
+        return RELATIONSHIP_CATEGORIES.IMMEDIATE.types.includes(type);
+      } catch (error) {
+        return false;
+      }
     });
 
     const hasInLaw = userConnections.some(conn => {
-      const type = conn.relationship.toLowerCase();
-      return RELATIONSHIP_CATEGORIES.INLAW.types.includes(type);
+      try {
+        const type = (conn.relationship || '').toLowerCase();
+        return RELATIONSHIP_CATEGORIES.INLAW.types.includes(type);
+      } catch (error) {
+        return false;
+      }
     });
 
     const hasExtended = userConnections.some(conn => {
-      const type = conn.relationship.toLowerCase();
-      return RELATIONSHIP_CATEGORIES.EXTENDED.types.includes(type);
+      try {
+        const type = (conn.relationship || '').toLowerCase();
+        return RELATIONSHIP_CATEGORIES.EXTENDED.types.includes(type);
+      } catch (error) {
+        return false;
+      }
     });
 
-    // Prioritize immediate family over other categories
     if (hasImmediate) return 'immediate';
     if (hasInLaw) return 'inlaw';
     if (hasExtended) return 'extended';
-    return 'all'; // Default category for uncategorized relationships
+    return 'all';
   };
 
   // Update relationship types array to use the categories
@@ -259,15 +309,16 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
   ];
 
   const filteredMembers = members.filter(member => {
-    // console.log('Filtering member:', member.name);
-    // console.log('Member connections:', member.familyConnections);
-    
-    const matchesSearch = member.name.toLowerCase().includes(searchQuery.toLowerCase());
-    if (filterType === 'all') return matchesSearch;
-    
-    const category = getRelationshipCategory(member.familyConnections);
-    // console.log('Member category:', category);
-    return matchesSearch && category === filterType;
+    try {
+      const matchesSearch = (member.name || '').toLowerCase().includes(searchQuery.toLowerCase());
+      if (filterType === 'all') return matchesSearch;
+      
+      const category = getRelationshipCategory(member.familyConnections || []);
+      return matchesSearch && category === filterType;
+    } catch (error) {
+      console.warn('Error filtering member:', error);
+      return false;
+    }
   });
 
   const getRelationshipColor = (relationship: string) => {
