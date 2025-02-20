@@ -805,8 +805,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       {/* Desktop View */}
       <div className="hidden md:flex h-full border-l border-zinc-200 p-4 flex-col">
         <div className="flex items-center gap-3 mb-6">
-        <Avatar className="h-12 w-12 border border-black border-[0.5px]">
-        <AvatarImage src={userAvatar || "/dashboard/avatar.jpeg"} />
+          <Avatar className="h-12 w-12 border border-black border-[0.5px]">
+            <AvatarImage src={userAvatar || "/dashboard/avatar.jpeg"} />
             <AvatarFallback className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
               {userName ? getInitials(userName) : 'U'}
             </AvatarFallback>
@@ -823,64 +823,185 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           </div>
         </div>
 
-        {/* Temp Commubiuty Lore weill add back later  */}
-
-        {/* <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
-          <CardHeader className="py-2 px-3 cursor-pointer" onClick={() => toggleSection('workspace')}>
+        {/* Workspace Selector */}
+        <Card className="mb-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 border border-indigo-400/10 backdrop-blur-sm">
+          <CardHeader className="py-2 px-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-                Community Lore
-                <ChevronRight 
-                  className={cn(
-                    "h-4 w-4 transition-transform duration-200",
-                    collapsedSections.workspace ? "rotate-90" : "rotate-0"
-                  )} 
-                />
+                Current Workspace
               </CardTitle>
-              {!collapsedSections.workspace && (
-                <Link href="/community-lore">
+              <Dialog>
+                <DialogTrigger asChild>
                   <Button 
                     size="sm" 
                     variant="ghost"
-                    className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white"
+                    className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white flex items-center gap-1"
                   >
-                    <Scroll size={14} className="mr-1" />
-                    View
+                    <ChevronDown size={14} />
+                    Manage Workspace
                   </Button>
-                </Link>
-              )}
+                </DialogTrigger>
+                <DialogContent className="bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10">
+                  <DialogHeader>
+                    <DialogTitle className="text-white">Manage Workspace</DialogTitle>
+                    <DialogDescription className="text-zinc-400">
+                      Edit workspace details or switch to a different workspace.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-zinc-300">
+                        Workspace Name
+                      </label>
+                      <div className="flex gap-2">
+                        <Input
+                          value={selectedWorkspace?.workspaceId.name || ''}
+                          onChange={async (e) => {
+                            if (selectedWorkspace) {
+                              try {
+                                const response = await fetch(`/api/workspaces/${selectedWorkspace.workspaceId._id}`, {
+                                  method: 'PATCH',
+                                  headers: {
+                                    'Content-Type': 'application/json',
+                                  },
+                                  body: JSON.stringify({
+                                    name: e.target.value,
+                                  }),
+                                });
+                                if (response.ok) {
+                                  fetchWorkspaces();
+                                  toast.success('Workspace name updated successfully!');
+                                }
+                              } catch (error) {
+                                console.error('Error updating workspace name:', error);
+                                toast.error('Failed to update workspace name');
+                              }
+                            }
+                          }}
+                          className="bg-black/20 border-purple-400/20 text-white flex-1"
+                          placeholder="Enter workspace name"
+                        />
+                        <Button
+                          size="sm"
+                          className="bg-purple-500 text-white hover:bg-purple-600"
+                          onClick={() => fetchWorkspaces()}
+                        >
+                          Save
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-zinc-300">
+                        Switch Workspace
+                      </label>
+                      <Select
+                        value={selectedWorkspace?.workspaceId._id}
+                        onValueChange={(value) => {
+                          const workspace = workspaces.find(w => w.workspaceId._id === value);
+                          if (workspace) {
+                            handleWorkspaceSwitch(workspace);
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="bg-black/20 border-purple-400/20 text-white">
+                          <SelectValue placeholder="Select workspace" />
+                        </SelectTrigger>
+                        <SelectContent className="bg-black/90 border border-purple-400/20">
+                          {workspaces.map((workspace) => (
+                            <SelectItem 
+                              key={workspace.workspaceId._id} 
+                              value={workspace.workspaceId._id}
+                              className="text-zinc-300"
+                            >
+                              {workspace.workspaceId.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      variant="ghost"
+                      className="text-zinc-400 hover:text-white hover:bg-white/10"
+                      onClick={() => fetchWorkspaces()}
+                    >
+                      Cancel
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
           </CardHeader>
-          {!collapsedSections.workspace && (
-            <CardContent className="px-3 pb-3">
-              <div className="space-y-2">
-                <div className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10">
+          <CardContent className="px-3 pb-3">
+            <div className="flex items-center justify-between p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10">
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-1 rounded-full bg-indigo-400/50" />
+                <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-1 h-1 rounded-full bg-indigo-400/50" />
-                    <div>
-                      <p className="text-sm text-white">Ancestral Stories</p>
-                      <p className="text-[10px] text-zinc-400">
-                        Preserve and share your family's cultural heritage
-                      </p>
-                    </div>
+                    <p className="text-sm text-white">{selectedWorkspace?.workspaceId.name || 'No workspace selected'}</p>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-5 w-5 p-0 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full"
+                        >
+                          <ChevronDown size={12} />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10">
+                        <DialogHeader>
+                          <DialogTitle className="text-white">Quick Edit Workspace</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <Input
+                            value={selectedWorkspace?.workspaceId.name || ''}
+                            onChange={async (e) => {
+                              if (selectedWorkspace) {
+                                try {
+                                  const response = await fetch(`/api/workspaces/${selectedWorkspace.workspaceId._id}`, {
+                                    method: 'PATCH',
+                                    headers: {
+                                      'Content-Type': 'application/json',
+                                    },
+                                    body: JSON.stringify({
+                                      name: e.target.value,
+                                    }),
+                                  });
+                                  if (response.ok) {
+                                    fetchWorkspaces();
+                                    toast.success('Workspace name updated!');
+                                  }
+                                } catch (error) {
+                                  console.error('Error updating workspace name:', error);
+                                  toast.error('Failed to update workspace name');
+                                }
+                              }
+                            }}
+                            className="bg-black/20 border-purple-400/20 text-white"
+                            placeholder="Enter workspace name"
+                          />
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
-                </div>
-                <div className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10">
-                  <div className="flex items-center gap-2">
-                    <div className="w-1 h-1 rounded-full bg-orange-400/50" />
-                    <div>
-                      <p className="text-sm text-white">Validation Requests</p>
-                      <p className="text-[10px] text-zinc-400">
-                        Multi-sig validation for cultural artifacts
-                      </p>
-                    </div>
-                  </div>
+                  <p className="text-[10px] text-zinc-400">
+                    {selectedWorkspace?.role === 'admin' ? 'Workspace Admin' : 'Family Member'}
+                  </p>
                 </div>
               </div>
-            </CardContent>
-          )}
-        </Card> */}
+              <div className="flex items-center gap-2">
+                <div className="px-2 py-1 rounded-full bg-indigo-500/10 border border-indigo-400/20">
+                  <p className="text-[10px] text-indigo-400">
+                    {workspaceMembers.length} {workspaceMembers.length === 1 ? 'Member' : 'Members'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         <Card className="mb-4 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 border border-purple-400/10 backdrop-blur-sm">
           <CardHeader className="py-2 px-3">
