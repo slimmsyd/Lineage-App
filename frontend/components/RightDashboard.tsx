@@ -164,6 +164,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     requests: false,
     chat: false,
   });
+  const [editingWorkspaceName, setEditingWorkspaceName] = useState('');
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   const fetchCurrentUser = async () => {
     try {
@@ -213,12 +215,16 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       
       if (data.success) {
         const currentUserMember = data.workspace.members.find(
-          (member: any) => member.userId._id === currentUser?.id || member.userId === currentUser?.id
+          (member: any) => {
+            const memberId = member?.userId?._id || member?.userId;
+            return memberId === currentUser?.id;
+          }
         );
         setIsAdmin(currentUserMember?.role === 'admin');
 
-        // Filter out current user immediately
+        // Filter out current user and handle null cases
         const otherMembers = data.workspace.members.filter((member: any) => {
+          if (!member || !member.userId) return false;
           const memberId = member.userId._id || member.userId;
           return memberId !== currentUser?.id;
         });
@@ -226,10 +232,14 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         const uniqueMembers = new Map<string, WorkspaceMember>();
         
         otherMembers.forEach((member: any) => {
+          if (!member || !member.userId) return;
+          
           const memberId = member.userId._id || member.userId;
+          if (!memberId) return;
+
           const validFamilyConnections = member.userId.familyConnections?.filter(
             (conn: any) => 
-              conn.relatedUserId && 
+              conn?.relatedUserId && 
               typeof conn.relatedUserId === 'object' &&
               conn.relatedUserId._id &&
               conn.confirmed
@@ -237,12 +247,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
           uniqueMembers.set(memberId, {
             userId: memberId,
-            name: member.userId.name || member.name,
-            email: member.userId.email || member.email,
-            profileImage: member.userId.profileImage || member.profileImage,
+            name: member.userId?.name || member.name || 'Unknown Member',
+            email: member.userId?.email || member.email || '',
+            profileImage: member.userId?.profileImage || member.profileImage,
             role: member.role || 'member',
             familyConnections: validFamilyConnections,
-            joinedAt: member.joinedAt,
+            joinedAt: member.joinedAt || new Date().toISOString(),
           });
         });
 
@@ -251,6 +261,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       }
     } catch (error) {
       console.error('Error fetching workspace members:', error);
+      // Set empty array instead of leaving previous state
+      setWorkspaceMembers([]);
     }
   };
 
@@ -690,6 +702,44 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }));
   };
 
+  const handleSaveWorkspaceName = async () => {
+    if (selectedWorkspace && editingWorkspaceName.trim()) {
+      console.log("this is laoding and clicking ")
+
+      try {
+        const response = await fetch(`/api/workspaces/${selectedWorkspace.workspaceId._id}/update`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            name: editingWorkspaceName,
+          }),
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+          await fetchWorkspaces();
+          toast.success('Workspace name updated successfully!');
+          setIsEditDialogOpen(false);
+        } else {
+          toast.error(data.error || 'Failed to update workspace name');
+        }
+      } catch (error) {
+        console.error('Error updating workspace name:', error);
+        toast.error('Failed to update workspace name');
+      }
+    }
+  };
+
+  // Update this useEffect to set the initial editing name when dialog opens
+  useEffect(() => {
+    if (isEditDialogOpen && selectedWorkspace) {
+      setEditingWorkspaceName(selectedWorkspace.workspaceId.name);
+    }
+  }, [isEditDialogOpen, selectedWorkspace]);
+
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
   }
@@ -831,12 +881,19 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
                 Current Workspace
               </CardTitle>
-              <Dialog>
+              <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                 <DialogTrigger asChild>
                   <Button 
                     size="sm" 
                     variant="ghost"
                     className="h-7 px-2 text-xs text-zinc-300 hover:bg-indigo-500/20 hover:text-white flex items-center gap-1"
+                    onClick={() => {
+                      console.log("Opening dialog");
+                      setIsEditDialogOpen(true);
+                      if (selectedWorkspace) {
+                        setEditingWorkspaceName(selectedWorkspace.workspaceId.name);
+                      }
+                    }}
                   >
                     <ChevronDown size={14} />
                     Manage Workspace
@@ -856,28 +913,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                       </label>
                       <div className="flex gap-2">
                         <Input
-                          value={selectedWorkspace?.workspaceId.name || ''}
-                          onChange={async (e) => {
-                            if (selectedWorkspace) {
-                              try {
-                                const response = await fetch(`/api/workspaces/${selectedWorkspace.workspaceId._id}`, {
-                                  method: 'PATCH',
-                                  headers: {
-                                    'Content-Type': 'application/json',
-                                  },
-                                  body: JSON.stringify({
-                                    name: e.target.value,
-                                  }),
-                                });
-                                if (response.ok) {
-                                  fetchWorkspaces();
-                                  toast.success('Workspace name updated successfully!');
-                                }
-                              } catch (error) {
-                                console.error('Error updating workspace name:', error);
-                                toast.error('Failed to update workspace name');
-                              }
-                            }
+                          value={editingWorkspaceName}
+                          onChange={(e) => {
+                            console.log("Input changing:", e.target.value);
+                            setEditingWorkspaceName(e.target.value);
                           }}
                           className="bg-black/20 border-purple-400/20 text-white flex-1"
                           placeholder="Enter workspace name"
@@ -885,7 +924,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                         <Button
                           size="sm"
                           className="bg-purple-500 text-white hover:bg-purple-600"
-                          onClick={() => fetchWorkspaces()}
+                          onClick={() => {
+                            console.log("Save button clicked");
+                            handleSaveWorkspaceName();
+                          }}
                         >
                           Save
                         </Button>
@@ -925,7 +967,10 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                     <Button
                       variant="ghost"
                       className="text-zinc-400 hover:text-white hover:bg-white/10"
-                      onClick={() => fetchWorkspaces()}
+                      onClick={() => {
+                        console.log("Closing dialog");
+                        setIsEditDialogOpen(false);
+                      }}
                     >
                       Cancel
                     </Button>
@@ -941,12 +986,19 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="text-sm text-white">{selectedWorkspace?.workspaceId.name || 'No workspace selected'}</p>
-                    <Dialog>
+                    <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                       <DialogTrigger asChild>
                         <Button
                           size="sm"
                           variant="ghost"
                           className="h-5 w-5 p-0 text-zinc-400 hover:text-white hover:bg-white/10 rounded-full"
+                          onClick={() => {
+                            console.log("Opening quick edit");
+                            setIsEditDialogOpen(true);
+                            if (selectedWorkspace) {
+                              setEditingWorkspaceName(selectedWorkspace.workspaceId.name);
+                            }
+                          }}
                         >
                           <ChevronDown size={12} />
                         </Button>
@@ -956,33 +1008,21 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                           <DialogTitle className="text-white">Quick Edit Workspace</DialogTitle>
                         </DialogHeader>
                         <div className="space-y-4 py-4">
-                          <Input
-                            value={selectedWorkspace?.workspaceId.name || ''}
-                            onChange={async (e) => {
-                              if (selectedWorkspace) {
-                                try {
-                                  const response = await fetch(`/api/workspaces/${selectedWorkspace.workspaceId._id}`, {
-                                    method: 'PATCH',
-                                    headers: {
-                                      'Content-Type': 'application/json',
-                                    },
-                                    body: JSON.stringify({
-                                      name: e.target.value,
-                                    }),
-                                  });
-                                  if (response.ok) {
-                                    fetchWorkspaces();
-                                    toast.success('Workspace name updated!');
-                                  }
-                                } catch (error) {
-                                  console.error('Error updating workspace name:', error);
-                                  toast.error('Failed to update workspace name');
-                                }
-                              }
-                            }}
-                            className="bg-black/20 border-purple-400/20 text-white"
-                            placeholder="Enter workspace name"
-                          />
+                          <div className="flex gap-2">
+                            <Input
+                              value={editingWorkspaceName}
+                              onChange={(e) => setEditingWorkspaceName(e.target.value)}
+                              className="bg-black/20 border-purple-400/20 text-white flex-1"
+                              placeholder="Enter workspace name"
+                            />
+                            <Button
+                              size="sm"
+                              className="bg-purple-500 text-white hover:bg-purple-600"
+                              onClick={handleSaveWorkspaceName}
+                            >
+                              Save
+                            </Button>
+                          </div>
                         </div>
                       </DialogContent>
                     </Dialog>

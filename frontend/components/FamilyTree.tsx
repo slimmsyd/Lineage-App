@@ -132,51 +132,64 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
         const workspace = workspaceData.workspace;
 
         // Create nodes from workspace members
-        const treeNodes: TreeNode[] = workspace.members.map((member: any) => {
-          const userData = typeof member.userId === 'object' ? member.userId : member;
+        const treeNodes: TreeNode[] = workspace.members
+          .filter((member: any) => member && (member.userId || member)) // Filter out null/undefined members
+          .map((member: any) => {
+            try {
+              // Safely extract user data with fallbacks
+              const userData = typeof member.userId === 'object' ? member.userId : member;
+              if (!userData) return null;
 
+              // Safely process family connections with null checks
+              const memberRelationships = (userData.familyConnections || [])
+                .filter((conn: any) => conn && conn.relatedUserId) // Filter out invalid connections
+                .map((conn: any) => {
+                  try {
+                    const relatedUserId = conn.relatedUserId._id || conn.relatedUserId;
+                    return {
+                      relatedUserId: relatedUserId || '',
+                      relationship: conn.relationship || 'Unknown',
+                      confirmed: !!conn.confirmed
+                    };
+                  } catch (error) {
+                    console.warn('Error processing relationship:', error);
+                    return null;
+                  }
+                })
+                .filter(Boolean); // Remove any null relationships
 
+              return {
+                id: userData._id || userData.id || 'unknown',
+                name: userData.name || 'Unknown Member',
+                email: userData.email || '',
+                profileImage: userData.profileImage || null,
+                familyRole: userData.familyRole || 'Member',
+                relationships: memberRelationships || [],
+                x: 0,
+                y: 0
+              };
+            } catch (error) {
+              console.warn('Error processing member:', error);
+              return null;
+            }
+          })
+          .filter(Boolean); // Remove any null nodes
 
-          
-          console.log('Processing member userData:', userData);
-          
-          // Get all relationships for this member, but avoid duplicates
-          const memberRelationships = userData.familyConnections?.map((conn: any) => {
-          
-            const relatedUserId = conn.relatedUserId._id || conn.relatedUserId;
-            return {
-              relatedUserId: relatedUserId,
-              relationship: conn.relationship,
-              confirmed: conn.confirmed
-            };
-          }) || [];
-
-          console.log('Member relationships:', memberRelationships);
-
-          const node = {
-            id: userData._id,
-            name: userData.name || 'Unknown Member',
-            email: userData.email,
-            profileImage: userData.profileImage,
-            familyRole: userData.familyRole || 'Member',
-            relationships: memberRelationships,
-            x: 0,
-            y: 0
-          };
-
-          console.log('Created node with details:', node);
-          return node;
-        });
-
-        // Add current user to the nodes if not already present
-        if (!treeNodes.find(node => node.id === currentUser.id)) {
+        // Add current user to the nodes if not already present and has valid data
+        if (currentUser?.id && !treeNodes.find(node => node.id === currentUser.id)) {
           treeNodes.push({
             id: currentUser.id,
-            name: currentUser.name,
-            email: currentUser.email,
-            profileImage: currentUser.profileImage,
+            name: currentUser.name || 'Current User',
+            email: currentUser.email || '',
+            profileImage: currentUser.profileImage || null,
             familyRole: currentUser.familyRole || 'Member',
-            relationships: currentUser.familyConnections || [],
+            relationships: (currentUser.familyConnections || [])
+              .filter((conn: any) => conn && conn.relatedUserId)
+              .map((conn: any) => ({
+                relatedUserId: conn.relatedUserId._id || conn.relatedUserId || '',
+                relationship: conn.relationship || 'Unknown',
+                confirmed: !!conn.confirmed
+              })),
             x: 0,
             y: 0
           });
@@ -184,37 +197,37 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
 
         console.log('Final tree nodes with details:', treeNodes);
 
-        // Create links only for parent-child relationships
+        // Create links only for parent-child relationships with null checks
         const treeLinks: TreeLink[] = [];
         treeNodes.forEach(node => {
-          if (node.relationships && node.relationships.length > 0) {
-            node.relationships.forEach(rel => {
-              // Only create links for parent-child relationships
-              const relType = rel.relationship.toLowerCase();
-              const isParentChildRel = ['mother', 'father', 'son', 'daughter', 'parent', 'child'].includes(relType);
-              
-              // Check if the related user exists in our nodes
-              const relatedUserExists = treeNodes.some(n => n.id === rel.relatedUserId);
-              
-              if (isParentChildRel && relatedUserExists) {
-                const existingLink = treeLinks.find(link => 
-                  (link.source === node.id && link.target === rel.relatedUserId) ||
-                  (link.source === rel.relatedUserId && link.target === node.id)
-                );
-                
-                if (!existingLink) {
-                  treeLinks.push({
-                    source: node.id,
-                    target: rel.relatedUserId,
-                    type: rel.relationship
-                  });
-                }
-              }
-            });
-          }
-        });
+          if (!node.relationships) return;
 
-        console.log('Tree links:', treeLinks);
+          node.relationships.forEach(rel => {
+            if (!rel || !rel.relatedUserId) return;
+
+            // Only create links for parent-child relationships
+            const relType = (rel.relationship || '').toLowerCase();
+            const isParentChildRel = ['mother', 'father', 'son', 'daughter', 'parent', 'child'].includes(relType);
+            
+            // Check if the related user exists in our nodes
+            const relatedUserExists = treeNodes.some(n => n.id === rel.relatedUserId);
+            
+            if (isParentChildRel && relatedUserExists) {
+              const existingLink = treeLinks.find(link => 
+                (link.source === node.id && link.target === rel.relatedUserId) ||
+                (link.source === rel.relatedUserId && link.target === node.id)
+              );
+              
+              if (!existingLink) {
+                treeLinks.push({
+                  source: node.id,
+                  target: rel.relatedUserId,
+                  type: rel.relationship
+                });
+              }
+            }
+          });
+        });
 
         // Filter out any invalid links before setting state
         const validLinks = filterValidLinks(treeNodes, treeLinks);
