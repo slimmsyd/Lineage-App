@@ -14,11 +14,11 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogDescription,
-  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -166,6 +166,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   });
   const [editingWorkspaceName, setEditingWorkspaceName] = useState('');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedRelationship, setSelectedRelationship] = useState<string | null>(null);
 
   const fetchCurrentUser = async () => {
     try {
@@ -368,10 +369,17 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const handleRequestRelationship = async (toUserId: string, relationship: string) => {
     try {
+      console.log('🔵 Connect button clicked - Starting relationship request...');
+      console.log('📝 Request details:', { toUserId, relationship });
+
       if (!currentUser?.id) {
-        setError('User not authenticated');
+        console.log('❌ Error: User not authenticated');
+        toast.error('User not authenticated');
         return;
       }
+
+      toast.loading('Sending invitation...', { id: 'relationshipRequest' });
+      console.log('🔄 Sending API request...');
 
       const response = await fetch(`/api/users/${currentUser.id}/relationships/request`, {
         method: 'POST',
@@ -385,15 +393,24 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       });
 
       const data = await response.json();
-      // console.log("Relationship request data:", data);
+      console.log('📬 API Response:', data);
+      
       if (data.success) {
+        console.log('✅ Relationship request sent successfully');
         setError(null);
         setSelectedMember(null);
+        setSelectedRelationship(null);
+        setIsEditDialogOpen(false);
+        toast.success('Invitation sent successfully!', { id: 'relationshipRequest' });
       } else {
+        console.log('❌ Failed to send relationship request:', data.error);
         setError(data.error || 'Failed to send relationship request');
+        toast.error(data.error || 'Failed to send relationship request', { id: 'relationshipRequest' });
       }
     } catch (err) {
+      console.log('❌ Error in handleRequestRelationship:', err);
       setError('Failed to send relationship request');
+      toast.error('Failed to send relationship request', { id: 'relationshipRequest' });
       console.error(err);
     }
   };
@@ -1116,7 +1133,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                           Accept as {pendingRequest.relationship}
                         </Button>
                       ) : (
-                        <Dialog>
+                        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                           <DialogTrigger asChild>
                             <Button 
                               size="sm" 
@@ -1133,7 +1150,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                               <DialogTitle className="text-sm text-zinc-800">
                                 {existingConnection ? `Update relationship with ${member.name}` : `Connect with ${member.name}`}
                               </DialogTitle>
-                              <p className="text-xs text-zinc-500">Select your relationship | Who are you to them?</p>
+                              <DialogDescription className="text-xs text-zinc-500">
+                                Select your relationship | Who are you to them?
+                              </DialogDescription>
                             </DialogHeader>
                             {error && (
                               <div className="text-xs text-red-600 bg-red-50 p-2 rounded-md mt-2">
@@ -1144,8 +1163,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                               <Select 
                                 onValueChange={(value) => {
                                   setError(null);
-                                  handleRequestRelationship(member.userId, value);
+                                  setSelectedRelationship(value);
                                 }}
+                                value={selectedRelationship || undefined}
                               >
                                 <SelectTrigger className="text-sm h-9 bg-white border-zinc-200 text-zinc-800 focus:ring-indigo-500">
                                   <SelectValue placeholder="Choose relation" />
@@ -1169,13 +1189,34 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                                 </SelectContent>
                               </Select>
                             </div>
-                            <div className="mt-4 flex justify-end">
+                            <div className="mt-4 flex justify-end gap-2">
                               <Button
-                                onClick={() => setIsSettingRelation(false)}
-                                className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-600"
+                                onClick={() => {
+                                  setSelectedRelationship(null);
+                                  setSelectedMember(null);
+                                  setError(null);
+                                  setIsEditDialogOpen(false);
+                                }}
+                                variant="ghost"
+                                className="text-xs text-zinc-500 hover:text-zinc-600"
                               >
-                                Invitation Sent ✓
+                                Cancel
                               </Button>
+                              {selectedRelationship ? (
+                                <Button
+                                  onClick={async () => {
+                                    try {
+                                      await handleRequestRelationship(member.userId, selectedRelationship);
+                                      setIsEditDialogOpen(false);
+                                    } catch (err) {
+                                      console.error('Failed to send request:', err);
+                                    }
+                                  }}
+                                  className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                                >
+                                  Connect
+                                </Button>
+                              ) : null}
                             </div>
                           </DialogContent>
                         </Dialog>
@@ -1188,7 +1229,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                   <Button
                     onClick={handleViewMore}
                     variant="ghost"
-                    className="w-full h-8 text-xs text-zinc-400 hover:text-white hover:bg-purple-500/20"
+                    className="w-full h-8 text-xs text-zinc-500 hover:text-zinc-800 hover:bg-purple-500/10"
                   >
                     {isExpanded ? (
                       <>Show Less <ChevronUp size={14} className="ml-1" /></>
@@ -1517,7 +1558,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                                 Accept as {pendingRequest.relationship}
                               </Button>
                             ) : (
-                              <Dialog>
+                              <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                                 <DialogTrigger asChild>
                                   <Button 
                                     size="sm" 
@@ -1534,7 +1575,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                                     <DialogTitle className="text-sm text-zinc-800">
                                       {existingConnection ? `Update relationship with ${member.name}` : `Connect with ${member.name}`}
                                     </DialogTitle>
-                                    <p className="text-xs text-zinc-500">Select your relationship | Who are you to them?</p>
+                                    <DialogDescription className="text-xs text-zinc-500">
+                                      Select your relationship | Who are you to them?
+                                    </DialogDescription>
                                   </DialogHeader>
                                   {error && (
                                     <div className="text-xs text-red-600 bg-red-50 p-2 rounded-md mt-2">
@@ -1545,8 +1588,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                                     <Select 
                                       onValueChange={(value) => {
                                         setError(null);
-                                        handleRequestRelationship(member.userId, value);
+                                        setSelectedRelationship(value);
                                       }}
+                                      value={selectedRelationship || undefined}
                                     >
                                       <SelectTrigger className="text-sm h-9 bg-white border-zinc-200 text-zinc-800 focus:ring-indigo-500">
                                         <SelectValue placeholder="Choose relation" />
@@ -1570,13 +1614,34 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                                       </SelectContent>
                                     </Select>
                                   </div>
-                                  <div className="mt-4 flex justify-end">
+                                  <div className="mt-4 flex justify-end gap-2">
                                     <Button
-                                      onClick={() => setIsSettingRelation(false)}
-                                      className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-600"
+                                      onClick={() => {
+                                        setSelectedRelationship(null);
+                                        setSelectedMember(null);
+                                        setError(null);
+                                        setIsEditDialogOpen(false);
+                                      }}
+                                      variant="ghost"
+                                      className="text-xs text-zinc-500 hover:text-zinc-600"
                                     >
-                                      Invitation Sent ✓
+                                      Cancel
                                     </Button>
+                                    {selectedRelationship ? (
+                                      <Button
+                                        onClick={async () => {
+                                          try {
+                                            await handleRequestRelationship(member.userId, selectedRelationship);
+                                            setIsEditDialogOpen(false);
+                                          } catch (err) {
+                                            console.error('Failed to send request:', err);
+                                          }
+                                        }}
+                                        className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                                      >
+                                        Connect
+                                      </Button>
+                                    ) : null}
                                   </div>
                                 </DialogContent>
                               </Dialog>

@@ -5,7 +5,7 @@ import RelationshipRequest from '@/app/api/models/RelationshipRequest';
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { userId: string } }
 ) {
   try {
     await dbConnect();
@@ -13,7 +13,7 @@ export async function POST(
     
     // Create relationship request
     const relationshipRequest = await RelationshipRequest.create({
-      fromUserId: params.id,
+      fromUserId: params.userId,
       toUserId,
       relationship,
       status: 'pending',
