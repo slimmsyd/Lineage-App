@@ -108,14 +108,14 @@ export function InviteMemberDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[900px] p-0 bg-gradient-to-b from-white to-gray-50 border-0 overflow-hidden">
+      <DialogContent className="sm:max-w-[900px] p-0 bg-gradient-to-b from-white to-gray-50 border-0 overflow-hidden max-h-[90vh] overflow-y-auto">
         {/* Top Decorative Banner */}
-        <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full" />
+        <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full sticky top-0 z-10" />
         
         {/* Close Button */}
         <button
           onClick={handleClose}
-          className="absolute right-4 top-4 p-2 rounded-full hover:bg-gray-100 transition-colors z-50"
+          className="absolute right-4 top-4 p-2 rounded-full hover:bg-gray-100 transition-colors z-50 sticky"
         >
           <X className="h-4 w-4 text-gray-500" />
         </button>
