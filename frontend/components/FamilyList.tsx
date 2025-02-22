@@ -409,7 +409,7 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
 
           {/* Members List */}
           <div className="flex-1 overflow-y-auto px-6 pb-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 max-w-7xl mx-auto relative">
               <AnimatePresence mode="popLayout">
                 {filteredMembers.length === 0 ? (
                   <motion.div 
@@ -431,37 +431,92 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
                       exit={{ opacity: 0, scale: 0.9 }}
                       transition={{ delay: index * 0.05 }}
                       onClick={() => onNodeClick(member.id)}
-                      className="group relative bg-white border border-gray-100 rounded-2xl hover:shadow-xl transition-all duration-500 overflow-hidden cursor-pointer"
+                      className="group relative bg-white rounded-3xl hover:shadow-lg transition-all duration-300 overflow-visible cursor-pointer border border-gray-100/50"
                     >
-                      <div className="absolute inset-0 bg-gradient-to-b from-gray-50/50 to-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                      <div className="p-6">
-                        <div className="flex items-start gap-5">
-                          <div className="relative">
-                            <div className="relative">
-                              <img
-                                src={member.profileImage || '/dashboard/avatar.jpeg'}
-                                alt={member.name}
-                                className="w-20 h-20 rounded-2xl object-cover border-2 border-white shadow-md transition-transform duration-500 group-hover:scale-105"
-                              />
-                              <div className="absolute -inset-0.5 bg-gradient-to-br from-indigo-500/20 to-violet-500/20 rounded-2xl blur opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                      {/* Tooltip */}
+                      {member.familyConnections.length > 2 && (
+                        <div 
+                          className="absolute invisible group-hover:visible opacity-0 group-hover:opacity-100 
+                            transition-all duration-500 group-hover:delay-75 delay-200
+                            z-[100] pointer-events-none"
+                          style={{
+                            left: 'calc(100% + 0.5rem)',
+                            top: '50%',
+                            transform: 'translateY(-50%)'
+                          }}
+                        >
+                          <div className="bg-white shadow-xl border border-gray-100 rounded-2xl p-4 
+                            backdrop-blur-xl min-w-[280px] relative
+                            opacity-0 group-hover:opacity-100 transition-opacity duration-500 group-hover:delay-75 delay-200"
+                          >
+                            <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 
+                              bg-white border-l border-t border-gray-100 rotate-45"
+                            />
+                            
+                            <h4 className="text-sm font-medium text-gray-900 mb-3">
+                              Family Connections
+                            </h4>
+                            
+                            <div className="space-y-2 z-50">
+                              {member.familyConnections.map((rel, idx) => {
+                                const relatedUser = members.find(n => n.id === rel.relatedUserId);
+                                return (
+                                  <div 
+                                    key={`${rel.relatedUserId}-${idx}`}
+                                    className="flex items-center gap-2 p-2 rounded-xl bg-gray-50 
+                                      hover:bg-gray-100 transition-colors"
+                                  >
+                                    <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0">
+                                      <img 
+                                        src={relatedUser?.profileImage || '/dashboard/avatar.jpeg'}
+                                        alt={relatedUser?.name || 'Family member'}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium text-gray-900 truncate">
+                                        {relatedUser?.name || 'Unknown Member'}
+                                      </p>
+                                      <p className="text-xs text-gray-500 capitalize">
+                                        {rel.relationship}
+                                      </p>
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
+                          </div>
+                        </div>
+                      )}
+                      
+                      <div className="p-5">
+                        <div className="flex items-center gap-4">
+                          {/* Profile Image */}
+                          <div className="relative flex-shrink-0">
+                            <img
+                              src={member.profileImage || '/dashboard/avatar.jpeg'}
+                              alt={member.name}
+                              className="w-16 h-16 rounded-2xl object-cover transition-transform duration-300 group-hover:scale-102"
+                            />
                             {member.familyRole && (
                               <Badge
                                 variant="secondary"
-                                className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs px-3 py-1 bg-white shadow-sm border border-gray-100/50"
+                                className="absolute text-black -bottom-2 left-1/2 -translate-x-1/2 text-[10px] px-2 py-0.5 bg-white/90 backdrop-blur-sm border-none shadow-sm"
                               >
                                 {member.familyRole}
                               </Badge>
                             )}
                           </div>
-                          <div className="flex-1 min-w-0 pt-1">
-                            <h3 className="font-medium text-gray-900 group-hover:text-indigo-600 transition-colors truncate text-lg">
+
+                          {/* Member Info */}
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-medium text-gray-900 truncate text-base group-hover:text-indigo-600 transition-colors">
                               {member.name}
                             </h3>
-                            <p className="text-sm text-gray-500 mb-3">{member.email}</p>
+                            <p className="text-xs text-gray-500 mb-2">{member.email}</p>
                             
                             {/* Relationship Tags */}
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-1.5">
                               {member.familyConnections
                                 .filter((rel, index, self) => {
                                   const key = `${rel.relatedUserId}-${rel.relationship}`;
@@ -469,18 +524,24 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
                                     `${r.relatedUserId}-${r.relationship}` === key
                                   );
                                 })
+                                .slice(0, 2) // Show only first 2 relationships
                                 .map((rel, idx) => {
                                   const relatedUser = members.find(n => n.id === rel.relatedUserId);
                                   return (
                                     <span
                                       key={`${rel.relatedUserId}-${idx}`}
-                                      className={`px-3 py-1 rounded-full text-xs font-medium ${getRelationshipColor(rel.relationship)} transition-all duration-300 hover:scale-105`}
+                                      className={`px-2 py-0.5 rounded-lg text-[10px] font-medium ${getRelationshipColor(rel.relationship)} transition-all duration-300`}
                                     >
                                       {rel.relationship}
-                                      {relatedUser && ` • ${relatedUser.name.split(' ')[0]}`}
+                                      {relatedUser && ` · ${relatedUser.name.split(' ')[0]}`}
                                     </span>
                                   );
                                 })}
+                              {member.familyConnections.length > 2 && (
+                                <span className="text-[10px] text-gray-400 px-1">
+                                  +{member.familyConnections.length - 2} more
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
