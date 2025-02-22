@@ -1102,7 +1102,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                   );
                   
                   const existingConnection = member.familyConnections?.find(
-                    (conn) => conn.confirmed && conn.relatedUserId._id === currentUser?.id
+                    (conn) => conn.confirmed && conn.relatedUserId === currentUser?.id
                   );
 
                   return (
@@ -1527,7 +1527,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                         );
                         
                         const existingConnection = member.familyConnections?.find(
-                          (conn) => conn.confirmed && conn.relatedUserId._id === currentUser?.id
+                          (conn) => conn.confirmed && conn.relatedUserId === currentUser?.id
                         );
 
                         return (
