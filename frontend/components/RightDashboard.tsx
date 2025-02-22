@@ -1079,39 +1079,28 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           {!collapsedSections.members && (
             <CardContent className="px-3 pb-3">
               <div className="space-y-2">
-                {workspaceMembers.slice(0, visibleMemberCount).map((member: any) => {
+                {workspaceMembers.slice(0, visibleMemberCount).map((member) => {
                   const pendingRequest = relationshipRequests.find(
-                    (req: { fromUserId: string; fromUserName: string; relationship: string; timestamp: Date }) => 
-                      req.fromUserId === member.userId
+                    (req) => req.fromUserId === member.userId
                   );
                   
                   const existingConnection = member.familyConnections?.find(
-                    (conn: { 
-                      confirmed: boolean; 
-                      relatedUserId: { 
-                        _id: string;
-                        email: string;
-                        name: string;
-                        profileImage: string;
-                      }; 
-                      relationship: string;
-                    }) => 
-                      conn.confirmed && conn.relatedUserId._id === currentUser?.id
+                    (conn) => conn.confirmed && conn.relatedUserId._id === currentUser?.id
                   );
 
                   return (
-                    <div key={member.userId} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10 hover:bg-white/10 transition-colors">
+                    <div key={member.userId} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white hover:bg-zinc-50 transition-colors">
                       <div className="flex items-center gap-2">
-                        <Avatar className="h-7 w-7 border border-purple-400/20">
+                        <Avatar className="h-7 w-7 border border-zinc-200">
                           <AvatarImage src={member.profileImage || "/dashboard/avatar.jpeg"} />
-                          <AvatarFallback className="text-xs bg-gradient-to-r from-indigo-500 to-purple-500 text-white">
+                          <AvatarFallback className="text-xs bg-zinc-100 text-zinc-800">
                             {getInitials(member.name)}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <div className="font-medium text-sm text-white">{member.name}</div>
-                          <div className="text-[10px] text-zinc-400 flex items-center gap-1">
-                            <span className="w-1 h-1 rounded-full bg-purple-400/50" />
+                          <div className="font-medium text-sm text-zinc-800">{member.name}</div>
+                          <div className="text-[10px] text-zinc-500 flex items-center gap-1">
+                            <span className="w-1 h-1 rounded-full bg-zinc-300" />
                             {existingConnection ? existingConnection.relationship : 
                              pendingRequest ? 'Connection Pending' : 'Not Connected'}
                           </div>
@@ -1122,7 +1111,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                           size="sm" 
                           variant="ghost"
                           onClick={() => handleAcceptRelationship(pendingRequest.fromUserId, true)}
-                          className="h-7 px-2 text-xs text-emerald-400 hover:bg-emerald-500/20"
+                          className="h-7 px-2 text-xs text-emerald-600 hover:bg-emerald-50 border border-emerald-200"
                         >
                           Accept as {pendingRequest.relationship}
                         </Button>
@@ -1133,21 +1122,21 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                               size="sm" 
                               variant="ghost"
                               onClick={() => setSelectedMember(member)}
-                              className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
+                              className="h-7 px-2 text-xs text-indigo-600 hover:bg-indigo-50 border border-indigo-200"
                               disabled={!!pendingRequest}
                             >
                               {existingConnection ? 'Update' : 'Connect'}
                             </Button>
                           </DialogTrigger>
-                          <DialogContent className="max-w-xs p-4 bg-gradient-to-r from-indigo-950 to-purple-950 border border-purple-400/10 backdrop-blur-sm">
+                          <DialogContent className="max-w-xs p-4 bg-white border border-zinc-200">
                             <DialogHeader className="space-y-1">
-                              <DialogTitle className="text-sm text-white">
+                              <DialogTitle className="text-sm text-zinc-800">
                                 {existingConnection ? `Update relationship with ${member.name}` : `Connect with ${member.name}`}
                               </DialogTitle>
-                              <p className="text-xs text-zinc-400">Select your relationship | Who are you to them?</p>
+                              <p className="text-xs text-zinc-500">Select your relationship | Who are you to them?</p>
                             </DialogHeader>
                             {error && (
-                              <div className="text-xs text-red-400 bg-red-400/10 p-2 rounded-md mt-2">
+                              <div className="text-xs text-red-600 bg-red-50 p-2 rounded-md mt-2">
                                 {error}
                               </div>
                             )}
@@ -1158,32 +1147,32 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                                   handleRequestRelationship(member.userId, value);
                                 }}
                               >
-                                <SelectTrigger className="text-sm h-8 bg-black/50 border-purple-400/20 text-zinc-300 focus:ring-purple-500">
+                                <SelectTrigger className="text-sm h-9 bg-white border-zinc-200 text-zinc-800 focus:ring-indigo-500">
                                   <SelectValue placeholder="Choose relation" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-black/90 border border-purple-400/20">
-                                  <SelectItem value="mother" className="text-zinc-300">Mother</SelectItem>
-                                  <SelectItem value="father" className="text-zinc-300">Father</SelectItem>
-                                  <SelectItem value="son" className="text-zinc-300">Son</SelectItem>
-                                  <SelectItem value="daughter" className="text-zinc-300">Daughter</SelectItem>
-                                  <SelectItem value="sibling" className="text-zinc-300">Sibling</SelectItem>
-                                  <SelectItem value="spouse" className="text-zinc-300">Spouse</SelectItem>
-                                  <SelectItem value="cousin" className="text-zinc-300">Cousin</SelectItem>
-                                  <SelectItem value="aunt" className="text-zinc-300">Aunt</SelectItem>
-                                  <SelectItem value="uncle" className="text-zinc-300">Uncle</SelectItem>
-                                  <SelectItem value="niece" className="text-zinc-300">Niece</SelectItem>
-                                  <SelectItem value="nephew" className="text-zinc-300">Nephew</SelectItem>
-                                  <SelectItem value="grandfather" className="text-zinc-300">Grandfather</SelectItem>
-                                  <SelectItem value="grandmother" className="text-zinc-300">Grandmother</SelectItem>
-                                  <SelectItem value="grandson" className="text-zinc-300">Grandson</SelectItem>
-                                  <SelectItem value="granddaughter" className="text-zinc-300">Granddaughter</SelectItem>
+                                <SelectContent className="bg-white border border-zinc-200">
+                                  <SelectItem value="mother" className="text-zinc-800">Mother</SelectItem>
+                                  <SelectItem value="father" className="text-zinc-800">Father</SelectItem>
+                                  <SelectItem value="son" className="text-zinc-800">Son</SelectItem>
+                                  <SelectItem value="daughter" className="text-zinc-800">Daughter</SelectItem>
+                                  <SelectItem value="sibling" className="text-zinc-800">Sibling</SelectItem>
+                                  <SelectItem value="spouse" className="text-zinc-800">Spouse</SelectItem>
+                                  <SelectItem value="cousin" className="text-zinc-800">Cousin</SelectItem>
+                                  <SelectItem value="aunt" className="text-zinc-800">Aunt</SelectItem>
+                                  <SelectItem value="uncle" className="text-zinc-800">Uncle</SelectItem>
+                                  <SelectItem value="niece" className="text-zinc-800">Niece</SelectItem>
+                                  <SelectItem value="nephew" className="text-zinc-800">Nephew</SelectItem>
+                                  <SelectItem value="grandfather" className="text-zinc-800">Grandfather</SelectItem>
+                                  <SelectItem value="grandmother" className="text-zinc-800">Grandmother</SelectItem>
+                                  <SelectItem value="grandson" className="text-zinc-800">Grandson</SelectItem>
+                                  <SelectItem value="granddaughter" className="text-zinc-800">Granddaughter</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
                             <div className="mt-4 flex justify-end">
                               <Button
                                 onClick={() => setIsSettingRelation(false)}
-                                className="text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300"
+                                className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-600"
                               >
                                 Invitation Sent ✓
                               </Button>
@@ -1491,25 +1480,110 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                   </CardHeader>
                   <CardContent className="px-3 pb-3">
                     <div className="space-y-2">
-                      {workspaceMembers.slice(0, visibleMemberCount).map((member) => (
-                        <div key={member.userId} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white hover:bg-zinc-50 transition-colors">
-                          <div className="flex items-center gap-2">
-                            <Avatar className="h-7 w-7 border border-zinc-200">
-                              <AvatarImage src={member.profileImage || "/dashboard/avatar.jpeg"} />
-                              <AvatarFallback className="text-xs bg-zinc-100 text-zinc-800">
-                                {getInitials(member.name)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <div className="font-medium text-sm text-zinc-800">{member.name}</div>
-                              <div className="text-[10px] text-zinc-500 flex items-center gap-1">
-                                <span className="w-1 h-1 rounded-full bg-zinc-300" />
-                                {member.role}
+                      {workspaceMembers.slice(0, visibleMemberCount).map((member) => {
+                        const pendingRequest = relationshipRequests.find(
+                          (req) => req.fromUserId === member.userId
+                        );
+                        
+                        const existingConnection = member.familyConnections?.find(
+                          (conn) => conn.confirmed && conn.relatedUserId._id === currentUser?.id
+                        );
+
+                        return (
+                          <div key={member.userId} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white hover:bg-zinc-50 transition-colors">
+                            <div className="flex items-center gap-2">
+                              <Avatar className="h-7 w-7 border border-zinc-200">
+                                <AvatarImage src={member.profileImage || "/dashboard/avatar.jpeg"} />
+                                <AvatarFallback className="text-xs bg-zinc-100 text-zinc-800">
+                                  {getInitials(member.name)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <div className="font-medium text-sm text-zinc-800">{member.name}</div>
+                                <div className="text-[10px] text-zinc-500 flex items-center gap-1">
+                                  <span className="w-1 h-1 rounded-full bg-zinc-300" />
+                                  {existingConnection ? existingConnection.relationship : 
+                                   pendingRequest ? 'Connection Pending' : 'Not Connected'}
+                                </div>
                               </div>
                             </div>
+                            {pendingRequest ? (
+                              <Button 
+                                size="sm" 
+                                variant="ghost"
+                                onClick={() => handleAcceptRelationship(pendingRequest.fromUserId, true)}
+                                className="h-7 px-2 text-xs text-emerald-600 hover:bg-emerald-50 border border-emerald-200"
+                              >
+                                Accept as {pendingRequest.relationship}
+                              </Button>
+                            ) : (
+                              <Dialog>
+                                <DialogTrigger asChild>
+                                  <Button 
+                                    size="sm" 
+                                    variant="ghost"
+                                    onClick={() => setSelectedMember(member)}
+                                    className="h-7 px-2 text-xs text-indigo-600 hover:bg-indigo-50 border border-indigo-200"
+                                    disabled={!!pendingRequest}
+                                  >
+                                    {existingConnection ? 'Update' : 'Connect'}
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-xs p-4 bg-white border border-zinc-200">
+                                  <DialogHeader className="space-y-1">
+                                    <DialogTitle className="text-sm text-zinc-800">
+                                      {existingConnection ? `Update relationship with ${member.name}` : `Connect with ${member.name}`}
+                                    </DialogTitle>
+                                    <p className="text-xs text-zinc-500">Select your relationship | Who are you to them?</p>
+                                  </DialogHeader>
+                                  {error && (
+                                    <div className="text-xs text-red-600 bg-red-50 p-2 rounded-md mt-2">
+                                      {error}
+                                    </div>
+                                  )}
+                                  <div className="py-3">
+                                    <Select 
+                                      onValueChange={(value) => {
+                                        setError(null);
+                                        handleRequestRelationship(member.userId, value);
+                                      }}
+                                    >
+                                      <SelectTrigger className="text-sm h-9 bg-white border-zinc-200 text-zinc-800 focus:ring-indigo-500">
+                                        <SelectValue placeholder="Choose relation" />
+                                      </SelectTrigger>
+                                      <SelectContent className="bg-white border border-zinc-200">
+                                        <SelectItem value="mother" className="text-zinc-800">Mother</SelectItem>
+                                        <SelectItem value="father" className="text-zinc-800">Father</SelectItem>
+                                        <SelectItem value="son" className="text-zinc-800">Son</SelectItem>
+                                        <SelectItem value="daughter" className="text-zinc-800">Daughter</SelectItem>
+                                        <SelectItem value="sibling" className="text-zinc-800">Sibling</SelectItem>
+                                        <SelectItem value="spouse" className="text-zinc-800">Spouse</SelectItem>
+                                        <SelectItem value="cousin" className="text-zinc-800">Cousin</SelectItem>
+                                        <SelectItem value="aunt" className="text-zinc-800">Aunt</SelectItem>
+                                        <SelectItem value="uncle" className="text-zinc-800">Uncle</SelectItem>
+                                        <SelectItem value="niece" className="text-zinc-800">Niece</SelectItem>
+                                        <SelectItem value="nephew" className="text-zinc-800">Nephew</SelectItem>
+                                        <SelectItem value="grandfather" className="text-zinc-800">Grandfather</SelectItem>
+                                        <SelectItem value="grandmother" className="text-zinc-800">Grandmother</SelectItem>
+                                        <SelectItem value="grandson" className="text-zinc-800">Grandson</SelectItem>
+                                        <SelectItem value="granddaughter" className="text-zinc-800">Granddaughter</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="mt-4 flex justify-end">
+                                    <Button
+                                      onClick={() => setIsSettingRelation(false)}
+                                      className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-600"
+                                    >
+                                      Invitation Sent ✓
+                                    </Button>
+                                  </div>
+                                </DialogContent>
+                              </Dialog>
+                            )}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                       
                       {workspaceMembers.length > 3 && (
                         <Button
