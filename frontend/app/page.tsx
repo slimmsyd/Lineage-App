@@ -839,7 +839,7 @@ export default function Home() {
               <img
                 src="/home/HomePage.png"
                 alt="Family Legacy Platform Interface"
-                className="w-full rounded-lg"
+                className="w-full rounded-lg h-[300px] sm:h-[500px]"
                 style={{
                   boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)", 
                   border: "0.5px solid #1F1F1F",
