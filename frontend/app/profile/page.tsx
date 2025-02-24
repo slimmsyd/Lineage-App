@@ -711,86 +711,25 @@ export default function Dashboard() {
                   )}
                 </div>
 
-                {/* Desktop Actions */}
-                <div className="hidden md:flex flex-row gap-4">
-                  {!isEditMode ? (
-                    <>
-                      <Button
-                        onClick={() => setIsEditMode(true)}
-                        className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
-                      >
-                        Edit Profile
-                      </Button>
-                      {isConnected ? (
-                        <Button 
-                          onClick={() => disconnect()}
-                          className="text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-6 py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                          style={{
-                            border: '0.5px solid black',
-                            background: 'transparent',
-                          }}
-                        >
-                          <span className="!text-[12px] relative z-10 text-black font-medium truncate">
-                            {`${address?.slice(0, 6)}...${address?.slice(-4)}`}
-                          </span>
-                          <X className="h-4 w-4 relative z-10 text-black" />
-                        </Button>
-                      ) : (
-                        <Button 
-                          onClick={() => open()}
-                          className="text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-6 py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                          style={{
-                            border: '0.5px solid black',
-                            background: 'transparent',
-                          }}
-                        >
-                          <span className="!text-[12px] relative z-10 text-black font-medium">
-                            Connect
-                          </span>
-                          <ArrowRight className="h-4 w-4 relative z-10 text-black" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="outline"
-                        onClick={() => signOut({ callbackUrl: "/" })}
-                        className="text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
-                      >
-                        Log Out
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button
-                        variant="outline"
-                        onClick={handleCancel}
-                        className="border-none text-[#3B35C3] bg-transparent"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={handleSave}
-                        disabled={!hasChanges}
-                        className={`${
-                          hasChanges
-                            ? "bg-[#3B35C3] hover:bg-[#3B35C3]/90"
-                            : "bg-gray-300 cursor-not-allowed"
-                        } text-white transition-colors duration-200`}
-                      >
-                        Save Changes
-                      </Button>
-                    </>
-                  )}
-                </div>
-
-                {/* Mobile Floating Action Button */}
-                <div className="fixed bottom-6 right-6 md:hidden z-50">
+                {/* Actions Menu - Both Desktop and Mobile */}
+                <div className="fixed bottom-6 right-6 md:static md:bottom-auto md:right-auto z-50">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         size="icon"
-                        className="h-14 w-14 rounded-full bg-[#3B35C3] text-white shadow-lg hover:bg-[#3B35C3]/90 transition-all duration-200"
+                        className="h-14 w-14 md:h-12 md:w-auto md:px-6 rounded-full bg-[#3B35C3] text-white shadow-lg hover:bg-[#3B35C3]/90 transition-all duration-200 flex items-center gap-2"
                       >
-                        <Plus className="h-6 w-6" />
+                        {!isEditMode ? (
+                          <>
+                            <Plus className="h-6 w-6 md:h-4 md:w-4" />
+                            <span className="hidden md:inline">Open</span>
+                          </>
+                        ) : (
+                          <>
+                            <Settings className="h-6 w-6 md:h-4 md:w-4" />
+                            <span className="hidden md:inline">Edit Options</span>
+                          </>
+                        )}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
