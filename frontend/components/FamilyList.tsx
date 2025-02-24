@@ -25,6 +25,29 @@ interface FamilyListProps {
   userProfileImage?: string;
 }
 
+function getRandomEmoji(userId: string) {
+  // List of professional/family-friendly emojis
+  const emojis = ['👤', '👨', '👩', '🧑', '👱', '👴', '👵', '🧔', '👶', '🧒'];
+  
+  // Use userId to consistently get the same emoji for the same user
+  const charSum = userId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return emojis[charSum % emojis.length];
+}
+
+function emojiToImageUrl(emoji: string) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+      <rect width="100" height="100" fill="#f0f0f0"/>
+      <text x="50" y="50" font-size="60" text-anchor="middle" dominant-baseline="central" font-family="system-ui">
+        ${emoji}
+      </text>
+    </svg>
+  `;
+  // Convert the string to UTF-8 before encoding
+  const encodedSvg = encodeURIComponent(svg);
+  return `data:image/svg+xml,${encodedSvg}`;
+}
+
 export function FamilyList({ currentPage, onNodeClick, className, userProfileImage }: FamilyListProps) {
   const { data: session } = useSession();
   const [filterType, setFilterType] = useState<string>('all');
@@ -468,7 +491,7 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
                                   >
                                     <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0">
                                       <img 
-                                        src={relatedUser?.profileImage || '/dashboard/avatar.jpeg'}
+                                        src={relatedUser?.profileImage || emojiToImageUrl(getRandomEmoji(rel.relatedUserId))}
                                         alt={relatedUser?.name || 'Family member'}
                                         className="w-full h-full object-cover"
                                       />
@@ -494,7 +517,7 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
                           {/* Profile Image */}
                           <div className="relative flex-shrink-0">
                             <img
-                              src={member.profileImage || '/dashboard/avatar.jpeg'}
+                              src={member.profileImage || emojiToImageUrl(getRandomEmoji(member.id))}
                               alt={member.name}
                               className="w-16 h-16 rounded-2xl object-cover transition-transform duration-300 group-hover:scale-102"
                             />
