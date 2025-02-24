@@ -41,6 +41,8 @@ import {
   RefreshCw,
   ArrowRight,
   X,
+  Wallet,
+  LogOut,
 } from "lucide-react";
 import {
   ResizableHandle,
@@ -699,88 +701,158 @@ export default function Dashboard() {
                     <div className="mt-2 flex items-center gap-2">
                       <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
                       <p className="text-sm font-medium text-green-600">
-                        Wallet Connected: {address?.slice(0, 6)}...{address?.slice(-4)}
+                        Connected: {address?.slice(0, 6)}...{address?.slice(-4)}
                       </p>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => disconnect()}
-                        className="text-red-500 hover:text-red-600 hover:bg-red-50 p-1 h-auto"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
                     </div>
                   )}
                 </div>
-                {!isEditMode ? (
-                  <div className="flex flex-col md:flex-row gap-2 md:gap-4 w-full md:w-auto">
-                    <Button
-                      onClick={() => setIsEditMode(true)}
-                      className="w-full md:w-auto bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
-                    >
-                      Edit Profile
-                    </Button>
-                    {isConnected ? (
-                      <Button 
-                        onClick={() => disconnect()}
-                        className="w-full md:w-auto text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-4 md:px-6 py-2 md:py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                        style={{
-                          border: '0.5px solid black',
-                          background: 'transparent',
-                        }}
+
+                {/* Desktop Actions */}
+                <div className="hidden md:flex flex-row gap-4">
+                  {!isEditMode ? (
+                    <>
+                      <Button
+                        onClick={() => setIsEditMode(true)}
+                        className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
                       >
-                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                        <span className="!text-[12px] relative z-10 text-black font-medium truncate">
-                          {`${address?.slice(0, 6)}...${address?.slice(-4)}`}
-                        </span>
-                        <X className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                        Edit Profile
                       </Button>
-                    ) : (
-                      <Button 
-                        onClick={() => open()}
-                        className="w-full md:w-auto text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-4 md:px-6 py-2 md:py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
-                        style={{
-                          border: '0.5px solid black',
-                          background: 'transparent',
-                        }}
+                      {isConnected ? (
+                        <Button 
+                          onClick={() => disconnect()}
+                          className="text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-6 py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                          style={{
+                            border: '0.5px solid black',
+                            background: 'transparent',
+                          }}
+                        >
+                          <span className="!text-[12px] relative z-10 text-black font-medium truncate">
+                            {`${address?.slice(0, 6)}...${address?.slice(-4)}`}
+                          </span>
+                          <X className="h-4 w-4 relative z-10 text-black" />
+                        </Button>
+                      ) : (
+                        <Button 
+                          onClick={() => open()}
+                          className="text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-6 py-0.5 rounded-full relative overflow-hidden group transform hover:scale-[1.02]"
+                          style={{
+                            border: '0.5px solid black',
+                            background: 'transparent',
+                          }}
+                        >
+                          <span className="!text-[12px] relative z-10 text-black font-medium">
+                            Connect
+                          </span>
+                          <ArrowRight className="h-4 w-4 relative z-10 text-black" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        onClick={() => signOut({ callbackUrl: "/" })}
+                        className="text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
                       >
-                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
-                        <span className="!text-[12px] relative z-10 text-black font-medium">
-                          Connect Wallet
-                        </span>
-                        <ArrowRight className="h-4 w-4 relative z-10 text-black transition-transform duration-500 group-hover:translate-x-1" />
+                        Log Out
                       </Button>
-                    )}
-                    <Button
-                      variant="outline"
-                      onClick={() => signOut({ callbackUrl: "/" })}
-                      className="w-full md:w-auto text-red-600 hover:text-red-700 bg-transparent hover:bg-red-50"
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        variant="outline"
+                        onClick={handleCancel}
+                        className="border-none text-[#3B35C3] bg-transparent"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handleSave}
+                        disabled={!hasChanges}
+                        className={`${
+                          hasChanges
+                            ? "bg-[#3B35C3] hover:bg-[#3B35C3]/90"
+                            : "bg-gray-300 cursor-not-allowed"
+                        } text-white transition-colors duration-200`}
+                      >
+                        Save Changes
+                      </Button>
+                    </>
+                  )}
+                </div>
+
+                {/* Mobile Floating Action Button */}
+                <div className="fixed bottom-6 right-6 md:hidden z-50">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        size="icon"
+                        className="h-14 w-14 rounded-full bg-[#3B35C3] text-white shadow-lg hover:bg-[#3B35C3]/90 transition-all duration-200"
+                      >
+                        <Plus className="h-6 w-6" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-56 mt-2 bg-white rounded-xl border border-zinc-200 shadow-xl"
                     >
-                      Log Out
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col md:flex-row gap-2 md:gap-4 w-full md:w-auto">
-                    <Button
-                      variant="outline"
-                      onClick={handleCancel}
-                      className="w-full md:w-auto border-none text-[#3B35C3] bg-transparent"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      onClick={handleSave}
-                      disabled={!hasChanges}
-                      className={`w-full md:w-auto ${
-                        hasChanges
-                          ? "bg-[#3B35C3] hover:bg-[#3B35C3]/90"
-                          : "bg-gray-300 cursor-not-allowed"
-                      } text-white transition-colors duration-200`}
-                    >
-                      Save Changes
-                    </Button>
-                  </div>
-                )}
+                      {!isEditMode ? (
+                        <>
+                          <DropdownMenuItem
+                            onClick={() => setIsEditMode(true)}
+                            className="flex items-center gap-2 p-3 cursor-pointer hover:bg-[#F0EFFF] text-zinc-800 hover:text-[#3B35C3] rounded-lg transition-colors duration-200"
+                          >
+                            <Settings className="h-4 w-4" />
+                            <span>Edit Profile</span>
+                          </DropdownMenuItem>
+                          {isConnected ? (
+                            <DropdownMenuItem
+                              onClick={() => disconnect()}
+                              className="flex items-center gap-2 p-3 cursor-pointer hover:bg-[#F0EFFF] text-zinc-800 hover:text-[#3B35C3] rounded-lg transition-colors duration-200"
+                            >
+                              <X className="h-4 w-4" />
+                              <span>Disconnect Wallet</span>
+                            </DropdownMenuItem>
+                          ) : (
+                            <DropdownMenuItem
+                              onClick={() => open()}
+                              className="flex items-center gap-2 p-3 cursor-pointer hover:bg-[#F0EFFF] text-zinc-800 hover:text-[#3B35C3] rounded-lg transition-colors duration-200"
+                            >
+                              <Wallet className="h-4 w-4" />
+                              <span>Connect Wallet</span>
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onClick={() => signOut({ callbackUrl: "/" })}
+                            className="flex items-center gap-2 p-3 cursor-pointer hover:bg-red-50 text-red-600 hover:text-red-700 rounded-lg transition-colors duration-200"
+                          >
+                            <LogOut className="h-4 w-4" />
+                            <span>Log Out</span>
+                          </DropdownMenuItem>
+                        </>
+                      ) : (
+                        <>
+                          <DropdownMenuItem
+                            onClick={handleCancel}
+                            className="flex items-center gap-2 p-3 cursor-pointer hover:bg-[#F0EFFF] text-zinc-800 hover:text-[#3B35C3] rounded-lg transition-colors duration-200"
+                          >
+                            <X className="h-4 w-4" />
+                            <span>Cancel</span>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={handleSave}
+                            disabled={!hasChanges}
+                            className={`flex items-center gap-2 p-3 cursor-pointer rounded-lg transition-colors duration-200 ${
+                              hasChanges
+                                ? "hover:bg-[#F0EFFF] text-[#3B35C3]"
+                                : "opacity-50 cursor-not-allowed text-zinc-400"
+                            }`}
+                          >
+                            <Check className="h-4 w-4" />
+                            <span>Save Changes</span>
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
             </div>
 

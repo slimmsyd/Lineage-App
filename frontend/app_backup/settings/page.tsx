@@ -96,7 +96,7 @@ import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { useWeb3Modal } from '@web3modal/wagmi/react'
 import { useAccount, useDisconnect, useChainId } from 'wagmi'
-import { polygonZkEvmTestnet, polygonAmoy, ethereumMainnet, polygonMainnet } from "../../../lib/networks"
+import { polygonZkEvmTestnet, polygonAmoy, ethereumMainnet, polygonMainnet } from "@/lib/networks"
 
 interface TransactionDetails {
   id: string;
