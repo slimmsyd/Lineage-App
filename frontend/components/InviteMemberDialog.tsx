@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 interface InviteMemberDialogProps {
   workspaceId: string;
@@ -43,8 +44,31 @@ export function InviteMemberDialog({
   const [message, setMessage] = useState('');
   const [relationship, setRelationship] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [existingUser, setExistingUser] = useState<any>(null);
   const { toast } = useToast();
 
+  const checkExistingUser = async (email: string) => {
+    try {
+      const response = await fetch(`/api/users/email/${encodeURIComponent(email)}`);
+      const data = await response.json();
+      if (data.success && data.user) {
+        setExistingUser(data.user);
+      } else {
+        setExistingUser(null);
+      }
+    } catch (error) {
+      console.error('Error checking user:', error);
+      setExistingUser(null);
+    }
+  };
+
+  const handleEmailChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newEmail = e.target.value;
+    setEmail(newEmail);
+    if (newEmail && newEmail.includes('@')) {
+      await checkExistingUser(newEmail);
+    }
+  };
 
   const handleInvite = async () => {
     if (!email.trim() || !relationship) {
@@ -56,7 +80,6 @@ export function InviteMemberDialog({
       return;
     }
 
-    
     setIsLoading(true);
     try {
       const response = await fetch('/api/workspaces/invite', {
@@ -139,10 +162,12 @@ export function InviteMemberDialog({
                 <DialogHeader className="space-y-4">
                   <div className="space-y-2">
                     <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
-                      Invite Family Member
+                      {existingUser ? 'Add Existing Family Member' : 'Invite Family Member'}
                     </DialogTitle>
                     <DialogDescription className="text-gray-600 text-base">
-                      Grow your family tree by inviting members to join your digital legacy space.
+                      {existingUser 
+                        ? `Add ${existingUser.name} to your family workspace`
+                        : 'Grow your family tree by inviting members to join your digital legacy space.'}
                     </DialogDescription>
                   </div>
                 </DialogHeader>
@@ -184,22 +209,33 @@ export function InviteMemberDialog({
                           type="email"
                           placeholder="family.member@example.com"
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="border-gray-200 bg-gray-50 text-gray-900 h-12"
+                          onChange={handleEmailChange}
+                          className={cn(
+                            "border-gray-200 bg-gray-50 text-gray-900 h-12",
+                            existingUser && "border-green-200 bg-green-50"
+                          )}
                         />
+                        {existingUser && (
+                          <div className="flex items-center gap-2 text-sm text-green-600 mt-1">
+                            <CheckCircle2 className="h-4 w-4" />
+                            Existing member found
+                          </div>
+                        )}
                       </div>
 
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-900">
-                          Personal Message
-                        </label>
-                        <Textarea
-                          placeholder="Add a warm welcome message..."
-                          value={message}
-                          onChange={(e) => setMessage(e.target.value)}
-                          className="border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 min-h-[100px]"
-                        />
-                      </div>
+                      {!existingUser && (
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium text-gray-900">
+                            Personal Message
+                          </label>
+                          <Textarea
+                            placeholder="Add a warm welcome message..."
+                            value={message}
+                            onChange={(e) => setMessage(e.target.value)}
+                            className="border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 min-h-[100px]"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -235,10 +271,10 @@ export function InviteMemberDialog({
                     {isLoading ? (
                       <span className="flex items-center justify-center gap-2">
                         <Loader2 className="w-5 h-5 animate-spin" />
-                        Sending Invitation...
+                        {existingUser ? 'Adding Member...' : 'Sending Invitation...'}
                       </span>
                     ) : (
-                      'Send Invitation'
+                      existingUser ? 'Add to Workspace' : 'Send Invitation'
                     )}
                   </Button>
                 </DialogFooter>
@@ -254,10 +290,12 @@ export function InviteMemberDialog({
                 </div>
                 <div className="space-y-2">
                   <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
-                    Invitation Sent!
+                    {existingUser ? 'Member Added!' : 'Invitation Sent!'}
                   </DialogTitle>
                   <DialogDescription className="text-gray-600 text-base">
-                    We've sent an invitation email to <span className="font-medium text-gray-900">{email}</span>
+                    {existingUser 
+                      ? `${existingUser.name} has been added to your workspace`
+                      : `We've sent an invitation email to ${email}`}
                   </DialogDescription>
                 </div>
                 <Button
