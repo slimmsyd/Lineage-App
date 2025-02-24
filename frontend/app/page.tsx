@@ -442,18 +442,52 @@ export default function Home() {
             />
           </div> */}
 
-            <div className="w-full !mt-[120px]">
-              <img
-                src="/home/HomePage.png"
-                alt="Family Legacy Platform Interface"
-                className="w-full rounded-lg"
+
+
+<div className="flex flex-col items-center justify-center w-full py-16">
+
+<div className="relative  w-full h-[425px] sm:h-[500px] flex items-center justify-center">
+              <video
+                autoPlay
+                muted
+                loop
+                playsInline
+                controls
+                preload="metadata"
+                className="w-full h-full object-contain rounded-lg"
                 style={{
-                  boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)", 
-                  border: "0.5px solid #1F1F1F",
-                  borderRadius: "8px",
+                  boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)",
+                  maxHeight: "700px",
+                  backgroundColor: "rgba(0, 0, 0, 0.05)",
                 }}
-              />
+                onError={(e) => {
+                  console.error("Video failed to load:", e);
+                  const target = e.target as HTMLVideoElement;
+                  target.style.display = 'none';
+                  const fallback = document.getElementById('video-fallback');
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+                poster="/home/video-thumbnail.png"
+              >
+                <source 
+                  src="https://red-broken-ferret-951.mypinata.cloud/ipfs/bafybeigeqwgkvd5ditu6ceufkvl3mree7vwvwdwmbmsil57kmligvavamu" 
+                  type="video/mp4" 
+                />
+                <p>Your browser doesn't support HTML5 video. Here is a <a href="https://red-broken-ferret-951.mypinata.cloud/ipfs/bafybeigeqwgkvd5ditu6ceufkvl3mree7vwvwdwmbmsil57kmligvavamu">link to the video</a> instead.</p>
+              </video>
+              {/* Fallback content */}
+              <div 
+                id="video-fallback"
+                className="absolute inset-0 bg-gray-100 rounded-lg flex flex-col items-center justify-center"
+                style={{ display: "none" }}
+              >
+                <p className="text-gray-600 mb-2">Video preview unavailable</p>
+                <p className="text-sm text-gray-500">Please check your internet connection</p>
+              </div>
             </div>
+</div>
+
+     
           </div>
         </section>
 
@@ -801,37 +835,18 @@ export default function Home() {
             className="flex-1 w-full max-w-[1400px] mx-auto p-2 sm:p-4"
           >
             <div className="relative w-full h-[300px] sm:h-[500px] flex items-center justify-center">
-            <video
-              autoPlay
-              muted
-              loop
-              playsInline
-                preload="auto"
-                className="w-full h-full object-cover rounded-lg"
-              style={{
-                  boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)",
-                  maxHeight: "700px",
-              }}
-              onError={(e) => {
-                  console.error("Video failed to load:", e);
-                const target = e.target as HTMLVideoElement;
-                target.style.display = 'none';
-                  const fallback = document.getElementById('video-fallback');
-                  if (fallback) fallback.style.display = 'flex';
+            <div className="w-full !mt-[120px]">
+              <img
+                src="/home/HomePage.png"
+                alt="Family Legacy Platform Interface"
+                className="w-full rounded-lg"
+                style={{
+                  boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.1)", 
+                  border: "0.5px solid #1F1F1F",
+                  borderRadius: "8px",
                 }}
-              >
-                <source src="https://teal-artistic-bonobo-612.mypinata.cloud/ipfs/bafybeifhghpgxqg3xozitdsseaewvrvwqbcrv7jqvvop7ttdqumh664fea" type="video/mp4" />
-              Your browser does not support the video tag.
-            </video>
-              {/* Fallback content */}
-              <div 
-                id="video-fallback"
-                className="absolute inset-0 bg-gray-100 rounded-lg flex flex-col items-center justify-center"
-                style={{ display: "none" }}
-              >
-                <p className="text-gray-600 mb-2">Video preview unavailable</p>
-                <p className="text-sm text-gray-500">Please check your internet connection</p>
-              </div>
+              />
+            </div>
             </div>
           </motion.div>
           </div>

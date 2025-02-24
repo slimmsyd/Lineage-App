@@ -115,7 +115,7 @@ export default function FamilyTreePage() {
   }, [workspaceId]);
 
   const handleNodeClick = (nodeId: string) => {
-    router.push(`/settings/${nodeId}`);
+    router.push(`/profile/${nodeId}`);
   };
 
   const handleNavigation = (page: string) => {

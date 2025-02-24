@@ -825,7 +825,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   };
 
-  console.log("pending invitations", pendingInvitations)
 
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;

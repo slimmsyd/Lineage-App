@@ -100,7 +100,7 @@ export function DashboardSidebar({
 
   const bottomNavItems = [
     { id: "trash", label: "Trash", icon: Trash2 },
-    { id: "settings", label: "Settings", icon: Settings },
+    { id: "profile", label: "Profile", icon: Settings },
   ];
 
   return (
