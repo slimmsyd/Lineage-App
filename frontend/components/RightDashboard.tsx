@@ -662,6 +662,14 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   };
 
+
+  useEffect(() => {
+
+    console.log("pending relationship nfts heeee", pendingRelationshipNFTs)
+   
+  }, [pendingRelationshipNFTs])
+  
+
   useEffect(() => {
     if (currentUser?.id) {
       fetchPendingRelationshipNFTs();
@@ -817,13 +825,17 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   };
 
+  console.log("pending invitations", pendingInvitations)
+
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
   }
 
-  if (!workspaces || workspaces.length === 0) {
+  if ((!workspaces || workspaces.length === 0) || pendingRelationshipNFTs.length >= 1) {
     // Check for pending invitations or relationship requests
-    const hasPendingRequests = pendingInvitations.length > 0 || relationshipRequests.length > 0;
+    const hasPendingRequests = pendingInvitations.length > 0 || 
+                              relationshipRequests.length > 0 || 
+                              pendingRelationshipNFTs.length > 0;
 
     if (!hasPendingRequests) {
       return (
@@ -1549,235 +1561,274 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                   </div>
                 </div>
 
-                {/* Workspaces Section */}
-                <Card className="mb-4 bg-white border border-zinc-200">
-                  <CardHeader className="py-2 px-3">
-                    <CardTitle className="text-xs font-medium text-zinc-800 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                        Workspaces ({workspaces.length})
-                      </div>
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        className="h-7 px-2 text-xs text-zinc-600 hover:bg-zinc-100"
-                        onClick={handleWorkspaceCreation}
-                      >
-                        <Plus size={14} className="mr-1" />
-                        New
-                      </Button>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-3 pb-3">
-                    <div className="space-y-2">
-                      {workspaces.map((workspace) => (
-                        <div
-                          key={workspace.workspaceId?._id}
-                          className={cn(
-                            "flex items-center justify-between p-2 rounded-md transition-colors",
-                            selectedWorkspace && workspace.workspaceId._id === selectedWorkspace.workspaceId._id
-                              ? "bg-indigo-50 text-indigo-600"
-                              : "text-zinc-600 hover:bg-zinc-50"
-                          )}
-                          onClick={() => handleWorkspaceSwitch(workspace)}
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                            <span className="text-sm">{workspace.workspaceId?.name}</span>
-                          </div>
-                          {selectedWorkspace && workspace.workspaceId._id === selectedWorkspace.workspaceId._id && (
-                            <span className="text-[10px] px-1.5 py-0.5 bg-indigo-100 text-indigo-600 rounded-full">
-                              Active
-                            </span>
-                          )}
+                {/* Only show Workspaces section if there are workspaces */}
+                {workspaces.length > 0 && (
+                  <Card className="mb-4 bg-white border border-zinc-200">
+                    <CardHeader className="py-2 px-3">
+                      <CardTitle className="text-xs font-medium text-zinc-800 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                          Workspaces ({workspaces.length})
                         </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Family Members Section */}
-                <Card className="mb-4 bg-white border border-zinc-200">
-                  <CardHeader className="py-2 px-3">
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />
-                        Family Members
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="h-7 px-2 text-xs text-zinc-600 hover:bg-zinc-100"
+                          onClick={handleWorkspaceCreation}
+                        >
+                          <Plus size={14} className="mr-1" />
+                          New
+                        </Button>
                       </CardTitle>
-                      <InviteMemberDialog
-                        workspaceId={selectedWorkspace?.workspaceId._id || ''}
-                        triggerButton={
-                          <Button 
-                            size="sm" 
-                            variant="ghost"
-                            className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
+                    </CardHeader>
+                    <CardContent className="px-3 pb-3">
+                      <div className="space-y-2">
+                        {workspaces.map((workspace) => (
+                          <div
+                            key={workspace.workspaceId?._id}
+                            className={cn(
+                              "flex items-center justify-between p-2 rounded-md transition-colors",
+                              selectedWorkspace && workspace.workspaceId._id === selectedWorkspace.workspaceId._id
+                                ? "bg-indigo-50 text-indigo-600"
+                                : "text-zinc-600 hover:bg-zinc-50"
+                            )}
+                            onClick={() => handleWorkspaceSwitch(workspace)}
                           >
-                            <Plus size={14} className="mr-1" />
-                            Invite
-                          </Button>
-                        }
-                      />
-                    </div>
-                  </CardHeader>
-                  <CardContent className="px-3 pb-3">
-                    <div className="space-y-2">
-                      {workspaceMembers.slice(0, visibleMemberCount).map((member) => {
-                        const pendingRequest = relationshipRequests.find(
-                          (req) => req.fromUserId === member.userId
-                        );
-                        
-                        const existingConnection = member.familyConnections?.find(
-                          (conn) => conn.confirmed && conn.relatedUserId === currentUser?.id
-                        );
-
-                        return (
-                          <div key={member.userId} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white hover:bg-zinc-50 transition-colors">
                             <div className="flex items-center gap-2">
-                              <Avatar className="h-7 w-7 border border-zinc-200">
-                                <AvatarImage src={member.profileImage || "/dashboard/avatar.jpeg"} />
-                                <AvatarFallback className="text-xs bg-zinc-100 text-zinc-800">
-                                  {getInitials(member.name)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <div className="font-medium text-sm text-zinc-800">{member.name}</div>
-                                <div className="text-[10px] text-zinc-500 flex items-center gap-1">
-                                  <span className="w-1 h-1 rounded-full bg-zinc-300" />
-                                  {existingConnection ? existingConnection.relationship : 
-                                   pendingRequest ? 'Connection Pending' : 'Not Connected'}
-                                </div>
-                              </div>
+                              <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                              <span className="text-sm">{workspace.workspaceId?.name}</span>
                             </div>
-                            {pendingRequest ? (
-                              <Button 
-                                size="sm" 
-                                variant="ghost"
-                                onClick={() => handleAcceptRelationship(pendingRequest.fromUserId, true)}
-                                className="h-7 px-2 text-xs text-emerald-600 hover:bg-emerald-50 border border-emerald-200"
-                              >
-                                Accept as {pendingRequest.relationship}
-                              </Button>
-                            ) : (
-                              <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-                                <DialogTrigger asChild>
-                                  <Button 
-                                    size="sm" 
-                                    variant="ghost"
-                                    onClick={() => setSelectedMember(member)}
-                                    className="h-7 px-2 text-xs text-indigo-600 hover:bg-indigo-50 border border-indigo-200"
-                                    disabled={!!pendingRequest}
-                                  >
-                                    {existingConnection ? 'Update' : 'Connect'}
-                                  </Button>
-                                </DialogTrigger>
-                                <DialogContent className="max-w-xs p-4 bg-white border border-zinc-200">
-                                  <DialogHeader className="space-y-1">
-                                    <DialogTitle className="text-sm text-zinc-800">
-                                      {existingConnection ? `Update relationship with ${member.name}` : `Connect with ${member.name}`}
-                                    </DialogTitle>
-                                    <DialogDescription className="text-xs text-zinc-500">
-                                      Select your relationship | Who are you to them?
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  {error && (
-                                    <div className="text-xs text-red-600 bg-red-50 p-2 rounded-md mt-2">
-                                      {error}
-                                    </div>
-                                  )}
-                                  <div className="py-3">
-                                    <Select 
-                                      onValueChange={(value) => {
-                                        setError(null);
-                                        setSelectedRelationship(value);
-                                      }}
-                                      value={selectedRelationship || undefined}
-                                    >
-                                      <SelectTrigger className="text-sm h-9 bg-white border-zinc-200 text-zinc-800 focus:ring-indigo-500">
-                                        <SelectValue placeholder="Choose relation" />
-                                      </SelectTrigger>
-                                      <SelectContent className="bg-white border border-zinc-200">
-                                        <SelectItem value="mother" className="text-zinc-800">Mother</SelectItem>
-                                        <SelectItem value="father" className="text-zinc-800">Father</SelectItem>
-                                        <SelectItem value="son" className="text-zinc-800">Son</SelectItem>
-                                        <SelectItem value="daughter" className="text-zinc-800">Daughter</SelectItem>
-                                        <SelectItem value="sibling" className="text-zinc-800">Sibling</SelectItem>
-                                        <SelectItem value="spouse" className="text-zinc-800">Spouse</SelectItem>
-                                        <SelectItem value="cousin" className="text-zinc-800">Cousin</SelectItem>
-                                        <SelectItem value="aunt" className="text-zinc-800">Aunt</SelectItem>
-                                        <SelectItem value="uncle" className="text-zinc-800">Uncle</SelectItem>
-                                        <SelectItem value="niece" className="text-zinc-800">Niece</SelectItem>
-                                        <SelectItem value="nephew" className="text-zinc-800">Nephew</SelectItem>
-                                        <SelectItem value="grandfather" className="text-zinc-800">Grandfather</SelectItem>
-                                        <SelectItem value="grandmother" className="text-zinc-800">Grandmother</SelectItem>
-                                        <SelectItem value="grandson" className="text-zinc-800">Grandson</SelectItem>
-                                        <SelectItem value="granddaughter" className="text-zinc-800">Granddaughter</SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-                                  <div className="mt-4 flex justify-end gap-2">
-                                    <Button
-                                      onClick={() => {
-                                        setSelectedRelationship(null);
-                                        setSelectedMember(null);
-                                        setError(null);
-                                        setIsEditDialogOpen(false);
-                                      }}
-                                      variant="ghost"
-                                      className="text-xs text-zinc-500 hover:text-zinc-600"
-                                    >
-                                      Cancel
-                                    </Button>
-                                    {selectedRelationship ? (
-                                      <Button
-                                        onClick={async () => {
-                                          try {
-                                            await handleRequestRelationship(member.userId, selectedRelationship);
-                                            setIsEditDialogOpen(false);
-                                          } catch (err) {
-                                            console.error('Failed to send request:', err);
-                                          }
-                                        }}
-                                        className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
-                                      >
-                                        Connect
-                                      </Button>
-                                    ) : null}
-                                  </div>
-                                </DialogContent>
-                              </Dialog>
+                            {selectedWorkspace && workspace.workspaceId._id === selectedWorkspace.workspaceId._id && (
+                              <span className="text-[10px] px-1.5 py-0.5 bg-indigo-100 text-indigo-600 rounded-full">
+                                Active
+                              </span>
                             )}
                           </div>
-                        );
-                      })}
-                      
-                      {workspaceMembers.length > 3 && (
-                        <Button
-                          onClick={handleViewMore}
-                          variant="ghost"
-                          className="w-full h-8 text-xs text-zinc-500 hover:text-zinc-800 hover:bg-purple-500/10"
-                        >
-                          {isExpanded ? (
-                            <>Show Less <ChevronUp size={14} className="ml-1" /></>
-                          ) : (
-                            <>View More ({workspaceMembers.length - 3} remaining) <ChevronDown size={14} className="ml-1" /></>
-                          )}
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
 
-                {/* Pending Requests Section */}
-                {relationshipRequests.length > 0 && (
+                {/* Only show Members section if there are workspaces */}
+                {workspaces.length > 0 && (
+                  <Card className="mb-4 bg-white border border-zinc-200">
+                    <CardHeader className="py-2 px-3">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
+                          <div className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                          Family Members
+                        </CardTitle>
+                        <InviteMemberDialog
+                          workspaceId={selectedWorkspace?.workspaceId._id || ''}
+                          triggerButton={
+                            <Button 
+                              size="sm" 
+                              variant="ghost"
+                              className="h-7 px-2 text-xs text-zinc-300 hover:bg-purple-500/20 hover:text-white"
+                            >
+                              <Plus size={14} className="mr-1" />
+                              Invite
+                            </Button>
+                          }
+                        />
+                      </div>
+                    </CardHeader>
+                    <CardContent className="px-3 pb-3">
+                      <div className="space-y-2">
+                        {workspaceMembers.slice(0, visibleMemberCount).map((member) => {
+                          const pendingRequest = relationshipRequests.find(
+                            (req) => req.fromUserId === member.userId
+                          );
+                          
+                          const existingConnection = member.familyConnections?.find(
+                            (conn) => conn.confirmed && conn.relatedUserId === currentUser?.id
+                          );
+
+                          return (
+                            <div key={member.userId} className="flex items-center justify-between py-1.5 px-2 rounded-md bg-white hover:bg-zinc-50 transition-colors">
+                              <div className="flex items-center gap-2">
+                                <Avatar className="h-7 w-7 border border-zinc-200">
+                                  <AvatarImage src={member.profileImage || "/dashboard/avatar.jpeg"} />
+                                  <AvatarFallback className="text-xs bg-zinc-100 text-zinc-800">
+                                    {getInitials(member.name)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <div className="font-medium text-sm text-zinc-800">{member.name}</div>
+                                  <div className="text-[10px] text-zinc-500 flex items-center gap-1">
+                                    <span className="w-1 h-1 rounded-full bg-zinc-300" />
+                                    {existingConnection ? existingConnection.relationship : 
+                                     pendingRequest ? 'Connection Pending' : 'Not Connected'}
+                                  </div>
+                                </div>
+                              </div>
+                              {pendingRequest ? (
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost"
+                                  onClick={() => handleAcceptRelationship(pendingRequest.fromUserId, true)}
+                                  className="h-7 px-2 text-xs text-emerald-600 hover:bg-emerald-50 border border-emerald-200"
+                                >
+                                  Accept as {pendingRequest.relationship}
+                                </Button>
+                              ) : (
+                                <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                                  <DialogTrigger asChild>
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost"
+                                      onClick={() => setSelectedMember(member)}
+                                      className="h-7 px-2 text-xs text-indigo-600 hover:bg-indigo-50 border border-indigo-200"
+                                      disabled={!!pendingRequest}
+                                    >
+                                      {existingConnection ? 'Update' : 'Connect'}
+                                    </Button>
+                                  </DialogTrigger>
+                                  <DialogContent className="max-w-xs p-4 bg-white border border-zinc-200">
+                                    <DialogHeader className="space-y-1">
+                                      <DialogTitle className="text-sm text-zinc-800">
+                                        {existingConnection ? `Update relationship with ${member.name}` : `Connect with ${member.name}`}
+                                      </DialogTitle>
+                                      <DialogDescription className="text-xs text-zinc-500">
+                                        Select your relationship | Who are you to them?
+                                      </DialogDescription>
+                                    </DialogHeader>
+                                    {error && (
+                                      <div className="text-xs text-red-600 bg-red-50 p-2 rounded-md mt-2">
+                                        {error}
+                                      </div>
+                                    )}
+                                    <div className="py-3">
+                                      <Select 
+                                        onValueChange={(value) => {
+                                          setError(null);
+                                          setSelectedRelationship(value);
+                                        }}
+                                        value={selectedRelationship || undefined}
+                                      >
+                                        <SelectTrigger className="text-sm h-9 bg-white border-zinc-200 text-zinc-800 focus:ring-indigo-500">
+                                          <SelectValue placeholder="Choose relation" />
+                                        </SelectTrigger>
+                                        <SelectContent className="bg-white border border-zinc-200">
+                                          <SelectItem value="mother" className="text-zinc-800">Mother</SelectItem>
+                                          <SelectItem value="father" className="text-zinc-800">Father</SelectItem>
+                                          <SelectItem value="son" className="text-zinc-800">Son</SelectItem>
+                                          <SelectItem value="daughter" className="text-zinc-800">Daughter</SelectItem>
+                                          <SelectItem value="sibling" className="text-zinc-800">Sibling</SelectItem>
+                                          <SelectItem value="spouse" className="text-zinc-800">Spouse</SelectItem>
+                                          <SelectItem value="cousin" className="text-zinc-800">Cousin</SelectItem>
+                                          <SelectItem value="aunt" className="text-zinc-800">Aunt</SelectItem>
+                                          <SelectItem value="uncle" className="text-zinc-800">Uncle</SelectItem>
+                                          <SelectItem value="niece" className="text-zinc-800">Niece</SelectItem>
+                                          <SelectItem value="nephew" className="text-zinc-800">Nephew</SelectItem>
+                                          <SelectItem value="grandfather" className="text-zinc-800">Grandfather</SelectItem>
+                                          <SelectItem value="grandmother" className="text-zinc-800">Grandmother</SelectItem>
+                                          <SelectItem value="grandson" className="text-zinc-800">Grandson</SelectItem>
+                                          <SelectItem value="granddaughter" className="text-zinc-800">Granddaughter</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <div className="mt-4 flex justify-end gap-2">
+                                      <Button
+                                        onClick={() => {
+                                          setSelectedRelationship(null);
+                                          setSelectedMember(null);
+                                          setError(null);
+                                          setIsEditDialogOpen(false);
+                                        }}
+                                        variant="ghost"
+                                        className="text-xs text-zinc-500 hover:text-zinc-600"
+                                      >
+                                        Cancel
+                                      </Button>
+                                      {selectedRelationship ? (
+                                        <Button
+                                          onClick={async () => {
+                                            try {
+                                              await handleRequestRelationship(member.userId, selectedRelationship);
+                                              setIsEditDialogOpen(false);
+                                            } catch (err) {
+                                              console.error('Failed to send request:', err);
+                                            }
+                                          }}
+                                          className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
+                                        >
+                                          Connect
+                                        </Button>
+                                      ) : null}
+                                    </div>
+                                  </DialogContent>
+                                </Dialog>
+                              )}
+                            </div>
+                          );
+                        })}
+                        
+                        {workspaceMembers.length > 3 && (
+                          <Button
+                            onClick={handleViewMore}
+                            variant="ghost"
+                            className="w-full h-8 text-xs text-zinc-500 hover:text-zinc-800 hover:bg-purple-500/10"
+                          >
+                            {isExpanded ? (
+                              <>Show Less <ChevronUp size={14} className="ml-1" /></>
+                            ) : (
+                              <>View More ({workspaceMembers.length - 3} remaining) <ChevronDown size={14} className="ml-1" /></>
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Always show Pending Requests section if there are any requests */}
+                {(relationshipRequests.length > 0 || nftValidationRequests.length > 0 || pendingInvitations.length > 0) && (
                   <Card className="mb-4 bg-white border border-zinc-200">
                     <CardHeader className="py-2 px-3">
                       <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-orange-400" />
-                        Pending Requests ({relationshipRequests.length + nftValidationRequests.length})
+                        Pending Requests ({relationshipRequests.length + nftValidationRequests.length + pendingInvitations.length})
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="px-3 pb-3">
                       <div className="flex flex-col gap-2">
+                        {pendingInvitations.map((invitation) => (
+                          <div 
+                            key={invitation._id} 
+                            className="flex flex-col gap-2 p-2 rounded-md bg-white/5 hover:bg-orange-500/5 transition-colors"
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="w-1 h-1 rounded-full bg-orange-400/50" />
+                              <div>
+                                <p className="text-sm text-zinc-800">{invitation.inviterName}</p>
+                                <p className="text-[10px] text-zinc-500">
+                                  invited you to join {invitation.workspaceName}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleAcceptInvitation(invitation)}
+                                className="h-6 px-2 text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600"
+                              >
+                                Accept Invitation
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleDeclineInvitation(invitation._id)}
+                                className="h-6 px-2 text-[10px] bg-red-500/10 hover:bg-red-500/20 text-red-600"
+                              >
+                                Decline
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+
                         {relationshipRequests.map((request) => (
                           <div 
                             key={request._id} 
@@ -1822,53 +1873,75 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
                   </Card>
                 )}
 
-                {/* Family Chat Section */}
-                <Card className="flex-1 bg-white border border-zinc-200 flex flex-col">
-                  <CardHeader className="py-2 px-3">
-                    <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Family Chat
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-3 flex-1 flex flex-col">
-                    {/* Chat Messages */}
-                    <div className="flex-1 space-y-2 overflow-y-auto mb-4">
-                      {messages.map((message) => (
-                        <div key={message.id} className={`flex items-start gap-2 ${message.isAI ? 'opacity-70' : ''}`}>
-                          <Avatar className="h-6 w-6 border border-zinc-200">
-                            <AvatarFallback className="text-[10px] bg-zinc-100 text-zinc-800">
-                              {message.isAI ? 'AI' : getInitials(message.sender)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1">
-                            <p className="text-[10px] text-zinc-500 mb-0.5">{message.sender}</p>
-                            <div className="inline-block rounded-lg bg-zinc-50 px-2 py-1 text-xs text-zinc-800">
-                              {message.text}
+                {/* Only show Chat section if there are workspaces */}
+                {workspaces.length > 0 && (
+                  <Card className="flex-1 bg-white border border-zinc-200 flex flex-col">
+                    <CardHeader className="py-2 px-3">
+                      <CardTitle className="text-xs font-medium text-zinc-800 flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        Family Chat
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-3 flex-1 flex flex-col">
+                      {/* Chat Messages */}
+                      <div className="flex-1 space-y-2 overflow-y-auto mb-4">
+                        {messages.map((message) => (
+                          <div key={message.id} className={`flex items-start gap-2 ${message.isAI ? 'opacity-70' : ''}`}>
+                            <Avatar className="h-6 w-6 border border-zinc-200">
+                              <AvatarFallback className="text-[10px] bg-zinc-100 text-zinc-800">
+                                {message.isAI ? 'AI' : getInitials(message.sender)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                              <p className="text-[10px] text-zinc-500 mb-0.5">{message.sender}</p>
+                              <div className="inline-block rounded-lg bg-zinc-50 px-2 py-1 text-xs text-zinc-800">
+                                {message.text}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
 
-                    {/* Chat Input */}
-                    <div className="flex gap-2 mt-auto">
-                      <Input 
-                        value={newMessage}
-                        onChange={(e) => setNewMessage(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                        className="flex-1 h-8 bg-zinc-50 border-zinc-200 text-zinc-800 text-sm placeholder:text-zinc-400"
-                        placeholder="Type your message..."
-                      />
+                      {/* Chat Input */}
+                      <div className="flex gap-2 mt-auto">
+                        <Input 
+                          value={newMessage}
+                          onChange={(e) => setNewMessage(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                          className="flex-1 h-8 bg-zinc-50 border-zinc-200 text-zinc-800 text-sm placeholder:text-zinc-400"
+                          placeholder="Type your message..."
+                        />
+                        <Button 
+                          size="sm" 
+                          onClick={handleSendMessage}
+                          className="h-8 px-3 bg-indigo-600 text-white hover:bg-indigo-700"
+                        >
+                          Send
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Show workspace creation prompt if no workspaces */}
+                {workspaces.length === 0 && (
+                  <Card className="mb-4 bg-white border border-zinc-200">
+                    <CardHeader className="py-2 px-3">
+                      <CardTitle className="text-sm text-zinc-800">Create Your Family Workspace</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-sm text-zinc-600">
+                        Start by creating a workspace for your family. This will be your shared space for memories, milestones, and connections.
+                      </p>
                       <Button 
-                        size="sm" 
-                        onClick={handleSendMessage}
-                        className="h-8 px-3 bg-indigo-600 text-white hover:bg-indigo-700"
+                        onClick={handleWorkspaceCreation}
+                        className="w-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90"
                       >
-                        Send
+                        Create Workspace
                       </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                )}
               </div>
             </motion.div>
           </>

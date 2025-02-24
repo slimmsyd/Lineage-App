@@ -1,5 +1,8 @@
 import mongoose from 'mongoose';
 
+// Delete any existing model to allow for hot reloading
+delete mongoose.models.Invitation;
+
 const invitationSchema = new mongoose.Schema({
   workspaceId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -28,9 +31,12 @@ const invitationSchema = new mongoose.Schema({
   expiresAt: {
     type: Date,
     required: true
+  },
+  acceptedAt: {
+    type: Date
   }
 }, {
   timestamps: true
 });
 
-export default mongoose.models.Invitation || mongoose.model('Invitation', invitationSchema); 
+export default mongoose.model('Invitation', invitationSchema); 

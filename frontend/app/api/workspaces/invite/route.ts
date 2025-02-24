@@ -50,27 +50,25 @@ export async function POST(req: Request) {
     const invitedUser = await User.findOne({ email });
 
     if (invitedUser) {
-      // For existing users, create a pending relationship NFT
-      try {
-        await User.createPendingNFT(
-          invitedUser._id.toString(),
-          currentUser._id.toString(),
-          relationship,
-          workspaceId
-        );
+      // For existing users, create a pending invitation
+      const token = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7); // Expires in 7 days
 
-        return NextResponse.json({ 
-          success: true, 
-          isExistingUser: true,
-          message: 'Pending request created'
-        });
-      } catch (error) {
-        console.error('Error creating pending NFT:', error);
-        return NextResponse.json({ 
-          success: false, 
-          error: 'Failed to create pending request' 
-        }, { status: 500 });
-      }
+      const invitation = await Invitation.create({
+        workspaceId,
+        inviterId: currentUser._id,
+        email,
+        token,
+        expiresAt,
+        status: 'pending'
+      });
+
+      return NextResponse.json({ 
+        success: true, 
+        isExistingUser: true,
+        message: 'Pending invitation created'
+      });
     }
 
     // For new users, proceed with email invitation
@@ -88,7 +86,8 @@ export async function POST(req: Request) {
       inviterId: currentUser._id,
       email,
       token,
-      expiresAt
+      expiresAt,
+      status: 'pending'
     });
 
     const inviteUrl = `${baseUrl}/invite/accept/${token}`;
