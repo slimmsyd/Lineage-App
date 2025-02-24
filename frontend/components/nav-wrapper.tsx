@@ -10,6 +10,6 @@ import { useWeb3Modal } from "@web3modal/wagmi/react";
 export default function NavWrapper() {
   const pathname = usePathname();
   
-  if (pathname?.includes('dashboard') || pathname?.includes('profile') || pathname?.includes('app') || pathname?.includes('familyTree') || pathname?.includes('legacyNFT') || pathname?.includes('community')) return null;
+  if (pathname?.includes('dashboard') || pathname?.includes('profile') || pathname?.includes('app') || pathname?.includes('familyTree') || pathname?.includes('legacyNFT') || pathname?.includes('community') || pathname?.includes('shared')) return null;
   return <Navbar />;
 } 
