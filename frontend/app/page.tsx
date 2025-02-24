@@ -585,10 +585,72 @@ export default function Home() {
                       <p className="text-gray-600 !text-[16px] mb-6">
                         Preserve your family's legacy with our secure digital platform. Create lasting memories that can be shared across generations.
                       </p>
-                      <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
+                      {/* <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
                         Learn more
                         <span className="text-[16px]">→</span>
-                      </button>
+                      </button> */}
+                            <Dialog open={betaSignupOpen} onOpenChange={setBetaSignupOpen}>
+                  <DialogTrigger asChild>
+                    <button
+                      className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                        boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                      }}
+                    >
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                      <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                        Sign up for Beta
+                      </span>
+                      <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>Sign up for Beta Access</DialogTitle>
+                      <DialogDescription>
+                        Join our waitlist to be among the first to experience Kinnected.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleBetaSignup} className="space-y-4">
+                      <div className="space-y-2">
+                        <label htmlFor="name" className="text-sm font-medium text-gray-700">Name</label>
+                        <Input
+                          id="name"
+                          value={betaFormData.name}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, name: e.target.value }))}
+                          placeholder="Enter your name"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="email" className="text-sm font-medium text-gray-700">Email</label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={betaFormData.email}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, email: e.target.value }))}
+                          placeholder="Enter your email"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="phone" className="text-sm font-medium text-gray-700">Phone Number</label>
+                        <Input
+                          id="phone"
+                          type="tel"
+                          value={betaFormData.phoneNumber}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, phoneNumber: e.target.value }))}
+                          placeholder="Enter your phone number"
+                          required
+                        />
+                      </div>
+                      <Button type="submit" className="w-full">Join Waitlist</Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
                     </div>
                
                   </div>
@@ -608,10 +670,73 @@ export default function Home() {
                     <p className="text-gray-600 !text-[16px] mb-6">
                       Keep your family memories organized and accessible. Create a structured archive that makes it easy to find and relive precious moments.
                     </p>
-                    <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
+                    {/* <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
                       Learn more
                       <span className="text-[16px]">→</span>
+                    </button> */}
+
+<Dialog open={betaSignupOpen} onOpenChange={setBetaSignupOpen}>
+                  <DialogTrigger asChild>
+                    <button
+                      className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                        boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                      }}
+                    >
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                      <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                        Sign up for Beta
+                      </span>
+                      <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
                     </button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>Sign up for Beta Access</DialogTitle>
+                      <DialogDescription>
+                        Join our waitlist to be among the first to experience Kinnected.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleBetaSignup} className="space-y-4">
+                      <div className="space-y-2">
+                        <label htmlFor="name" className="text-sm font-medium text-gray-700">Name</label>
+                        <Input
+                          id="name"
+                          value={betaFormData.name}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, name: e.target.value }))}
+                          placeholder="Enter your name"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="email" className="text-sm font-medium text-gray-700">Email</label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={betaFormData.email}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, email: e.target.value }))}
+                          placeholder="Enter your email"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="phone" className="text-sm font-medium text-gray-700">Phone Number</label>
+                        <Input
+                          id="phone"
+                          type="tel"
+                          value={betaFormData.phoneNumber}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, phoneNumber: e.target.value }))}
+                          placeholder="Enter your phone number"
+                          required
+                        />
+                      </div>
+                      <Button type="submit" className="w-full">Join Waitlist</Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
                   </div>
                   <div className="flex justify-center">
                     <img
@@ -637,10 +762,73 @@ export default function Home() {
                     <p className="text-gray-600 !text-[16px] mb-6">
                       Preserve your family history with blockchain technology, ensuring your memories are securely stored and accessible for generations to come.
                     </p>
-                    <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
+                    {/* <button className="bg-transparent text-black px-6 py-3 rounded-xl text-sm font-medium border border-black/50 transition-colors inline-flex items-center gap-2 hover:bg-black/5">
                       Learn more
                       <span className="text-[16px]">→</span>
+                    </button> */}
+
+<Dialog open={betaSignupOpen} onOpenChange={setBetaSignupOpen}>
+                  <DialogTrigger asChild>
+                    <button
+                      className="text-sm font-medium text-white transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto transform hover:scale-[1.02]"
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(88, 82, 245, 0.95), rgba(123, 97, 255, 0.95))',
+                        boxShadow: '0 2px 20px rgba(123, 97, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                      }}
+                    >
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(120,119,198,0.3),transparent_60%)]" />
+                      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_60%)]" />
+                      <span className="relative z-10 bg-gradient-to-b from-white to-[#FCFCFC] bg-clip-text text-transparent font-medium">
+                        Sign up for Beta
+                      </span>
+                      <ArrowRight className="h-4 w-4 relative z-10 text-white transition-transform duration-500 group-hover:translate-x-1" />
                     </button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>Sign up for Beta Access</DialogTitle>
+                      <DialogDescription>
+                        Join our waitlist to be among the first to experience Kinnected.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleBetaSignup} className="space-y-4">
+                      <div className="space-y-2">
+                        <label htmlFor="name" className="text-sm font-medium text-gray-700">Name</label>
+                        <Input
+                          id="name"
+                          value={betaFormData.name}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, name: e.target.value }))}
+                          placeholder="Enter your name"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="email" className="text-sm font-medium text-gray-700">Email</label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={betaFormData.email}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, email: e.target.value }))}
+                          placeholder="Enter your email"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label htmlFor="phone" className="text-sm font-medium text-gray-700">Phone Number</label>
+                        <Input
+                          id="phone"
+                          type="tel"
+                          value={betaFormData.phoneNumber}
+                          onChange={(e) => setBetaFormData(prev => ({ ...prev, phoneNumber: e.target.value }))}
+                          placeholder="Enter your phone number"
+                          required
+                        />
+                      </div>
+                      <Button type="submit" className="w-full">Join Waitlist</Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
                   </div>
                   <div className="flex justify-center">
                     <img
