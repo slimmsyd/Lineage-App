@@ -12,6 +12,7 @@ import { useSession, signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { FamilyList } from '@/components/FamilyList' ;
 import { TraditionalTree } from "@/components/TraditionalTree"
+import { AgeGroupView } from "@/components/AgeGroupView";
 
 export default function FamilyTreePage() {
   const { data: session } = useSession();
@@ -25,7 +26,7 @@ export default function FamilyTreePage() {
   const [workspaceId, setWorkspaceId] = useState<string>('');
   const [networkValue, setNetworkValue] = useState<number>(0);
   const [networkValueChange, setNetworkValueChange] = useState<number>(0);
-  const [viewMode, setViewMode] = useState<'graph' | 'list' | 'tree'>('graph');
+  const [viewMode, setViewMode] = useState<'graph' | 'list' | 'tree' | 'age'>('graph');
   const [workspaceData, setWorkspaceData] = useState<any>(null);
 
   const fetchUserDetails = async () => {
@@ -162,19 +163,19 @@ export default function FamilyTreePage() {
             </svg>
             List
           </button>
-          {/* <button
-            onClick={() => setViewMode('tree')}
+          <button
+            onClick={() => setViewMode('age')}
             className={`px-3 py-1.5 rounded-md flex items-center gap-2 text-sm transition-all ${
-              viewMode === 'tree'
+              viewMode === 'age'
                 ? 'bg-indigo-50 text-indigo-600'
                 : 'text-zinc-600 hover:bg-zinc-50'
             }`}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 3v13m0 0l-5-5m5 5l5-5M5 21h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+              <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-            Traditional
-          </button> */}
+            Age Groups
+          </button>
         </div>
       </div>
     );
@@ -259,6 +260,14 @@ export default function FamilyTreePage() {
               )}
               {viewMode === 'list' && (
                 <FamilyList 
+                  currentPage={currentMember}
+                  onNodeClick={handleNodeClick}
+                  className="w-full h-full overflow-auto"
+                  userProfileImage={userDetails?.user?.profileImage}
+                />
+              )}
+              {viewMode === 'age' && (
+                <AgeGroupView
                   currentPage={currentMember}
                   onNodeClick={handleNodeClick}
                   className="w-full h-full overflow-auto"
