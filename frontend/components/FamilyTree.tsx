@@ -86,6 +86,31 @@ function filterValidLinks(nodes: TreeNode[], links: TreeLink[]): TreeLink[] {
   });
 }
 
+// Add this function at the top of the file, after the imports
+function getRandomEmoji(userId: string) {
+  // List of professional/family-friendly emojis
+  const emojis = ['👤', '👨', '👩', '🧑', '👱', '👴', '👵', '🧔', '👶', '🧒'];
+  
+  // Use userId to consistently get the same emoji for the same user
+  const charSum = userId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return emojis[charSum % emojis.length];
+}
+
+// Add this function to create an SVG data URL from emoji
+function emojiToImageUrl(emoji: string) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+      <rect width="100" height="100" fill="#f0f0f0"/>
+      <text x="50" y="50" font-size="60" text-anchor="middle" dominant-baseline="central" font-family="system-ui">
+        ${emoji}
+      </text>
+    </svg>
+  `;
+  // Convert the string to UTF-8 before encoding
+  const encodedSvg = encodeURIComponent(svg);
+  return `data:image/svg+xml,${encodedSvg}`;
+}
+
 export function FamilyTree({ currentPage, onNodeClick, className, userProfileImage }: FamilyTreeProps) {
   const { data: session, status } = useSession();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -398,7 +423,11 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     });
 
     node.append('image')
-      .attr('xlink:href', (d: any) => d.profileImage || '/dashboard/avatar.jpeg')
+      .attr('xlink:href', (d: any) => {
+        if (d.profileImage) return d.profileImage;
+        const emoji = getRandomEmoji(d.id);
+        return emojiToImageUrl(emoji);
+      })
       .attr('x', (d: any) => d.id === currentUserId ? -45 : -35)
       .attr('y', (d: any) => d.id === currentUserId ? -45 : -35)
       .attr('width', (d: any) => d.id === currentUserId ? 90 : 70)
@@ -730,7 +759,7 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center space-x-4">
               <img 
-                src={selectedNode.node.profileImage || '/dashboard/avatar.jpeg'} 
+                src={selectedNode.node.profileImage || emojiToImageUrl(getRandomEmoji(selectedNode.node.id))} 
                 alt={selectedNode.node.name}
                 className="w-12 h-12 rounded-full object-cover"
               />
