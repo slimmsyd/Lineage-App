@@ -369,6 +369,10 @@ export default function Dashboard() {
       fetchUserDetails();
   }, []); // Add status to dependency array
 
+  useEffect(() => {
+    console.log("User details updated:", userDetails);
+  }, [userDetails]);
+
   const handleInputChange = (field: string, value: string) => {
     console.log("Handling input change:", field, value);
     setFormData((prev: Record<string, string>) => ({
