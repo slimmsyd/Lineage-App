@@ -51,6 +51,7 @@ import { getContract, checkNetwork } from '@/utils/contract';
 import { toast } from "react-hot-toast";
 import { useDropzone } from "react-dropzone";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 interface Workspace {
   workspaceId: {
@@ -167,6 +168,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const [editingWorkspaceName, setEditingWorkspaceName] = useState('');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedRelationship, setSelectedRelationship] = useState<string | null>(null);
+  const [pendingInvitations, setPendingInvitations] = useState<any[]>([]);
+
+  const router = useRouter();
 
   const fetchCurrentUser = async () => {
     try {
@@ -293,6 +297,8 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       .toUpperCase();
   };
 
+
+  
   const handleWorkspaceCreation = async () => {
     if (workspaces.length > 0) {
       setError('Only one workspace is allowed per user at this time');
@@ -416,7 +422,6 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   };
 
   const handleAcceptRelationship = async (requestId: string, accept: boolean) => {
-    // console.log("Accepting relationship:", requestId, accept);
     try {
       setIsAccepting(requestId);
       const response = await fetch(`/api/users/${currentUser.id}/relationships/respond`, {
@@ -476,10 +481,22 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     try {
       if (!currentUser?.id) return;
       
-      const response = await fetch(`/api/users/${currentUser.id}/relationships/pending`);
-      const data = await response.json();
-      if (data.success) {
-        setRelationshipRequests(data.requests);
+      const [relationshipResponse, invitationsResponse] = await Promise.all([
+        fetch(`/api/users/${currentUser.id}/relationships/pending`),
+        fetch(`/api/invitations/pending/${currentUser.id}`)
+      ]);
+
+      const [relationshipData, invitationsData] = await Promise.all([
+        relationshipResponse.json(),
+        invitationsResponse.json()
+      ]);
+
+      if (relationshipData.success) {
+        setRelationshipRequests(relationshipData.requests);
+      }
+
+      if (invitationsData.success) {
+        setPendingInvitations(invitationsData.invitations);
       }
     } catch (error) {
       console.error('Error fetching pending requests:', error);
@@ -757,102 +774,150 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
     }
   }, [isEditDialogOpen, selectedWorkspace]);
 
+  const handleDeclineInvitation = async (invitationId: string) => {
+    try {
+      const response = await fetch(`/api/invitations/decline/${invitationId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        fetchPendingRequests();
+        toast.success('Invitation declined successfully!');
+      } else {
+        toast.error('Failed to decline invitation');
+      }
+    } catch (error) {
+      console.error('Error declining invitation:', error);
+      toast.error('Failed to decline invitation');
+    }
+  };
+
+  const handleAcceptInvitation = async (invitation: any) => {
+    try {
+      const response = await fetch(`/api/invitations/accept-direct/${invitation._id}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+
+      if (response.ok) {
+        fetchPendingRequests();
+        fetchWorkspaces(); // Refresh workspaces to show the new one
+        toast.success('Successfully joined workspace!');
+      } else {
+        toast.error('Failed to join workspace');
+      }
+    } catch (error) {
+      console.error('Error accepting invitation:', error);
+      toast.error('Failed to join workspace');
+    }
+  };
+
   if (isLoading) {
     return <div className="h-full border-l border-zinc-200 p-4">Loading...</div>;
   }
 
   if (!workspaces || workspaces.length === 0) {
-    return (
-      <div className="h-full border-l border-zinc-200 p-4">
-        <div className="flex items-center gap-3 mb-6">
-          <Avatar>
-            <AvatarImage src={userAvatar || "/dashboard/avatar.jpeg"} />
-                <AvatarFallback className="bg-zinc-100 text-zinc-800">SS</AvatarFallback>
-          </Avatar>
-          <div>
-            <div className="font-medium !text-black">Hello, {currentUser?.name?.split(' ')[0]}</div>
-            <div className="text-sm !text-black">Welcome to Lineage</div>
+    // Check for pending invitations or relationship requests
+    const hasPendingRequests = pendingInvitations.length > 0 || relationshipRequests.length > 0;
+
+    if (!hasPendingRequests) {
+      return (
+        <div className="h-full border-l border-zinc-200 p-4">
+          <div className="flex items-center gap-3 mb-6">
+            <Avatar>
+              <AvatarImage src={userAvatar || "/dashboard/avatar.jpeg"} />
+              <AvatarFallback className="bg-zinc-100 text-zinc-800">SS</AvatarFallback>
+            </Avatar>
+            <div>
+              <div className="font-medium !text-black">Hello, {currentUser?.name?.split(' ')[0]}</div>
+              <div className="text-sm !text-black">Welcome to Lineage</div>
+            </div>
           </div>
-        </div>
 
-        <Card className="bg-zinc-50 border-zinc-200 mb-6">
-          <CardHeader>
-            <CardTitle className="text-sm text-zinc-800">Create Your Family Workspace</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-zinc-600">
-              Start by creating a workspace for your family. This will be your shared space for memories, milestones, and connections.
-            </p>
-            <Button 
-              onClick={handleWorkspaceCreation}
-              disabled={workspaces.length > 0}
-              className={cn(
-                "h-8 px-3 text-xs",
-                workspaces.length > 0 
-                  ? "bg-gray-300 cursor-not-allowed" 
-                  : "bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90"
-              )}
-            >
-              {workspaces.length > 0 
-                ? "One Workspace Limit" 
-                : "Create Workspace"}
-            </Button>
-            <Button 
-              variant="outline" 
-              className="w-full border-zinc-200  !text-[12px] text-white hover:bg-zinc-100 hover:text-zinc-800 transition-colors"
-            >
-              Join Existing Workspace
-            </Button>
-          </CardContent>
-        </Card>
+          <Card className="bg-zinc-50 border-zinc-200 mb-6">
+            <CardHeader>
+              <CardTitle className="text-sm text-zinc-800">Create Your Family Workspace</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-zinc-600">
+                Start by creating a workspace for your family. This will be your shared space for memories, milestones, and connections.
+              </p>
+              <Button 
+                onClick={handleWorkspaceCreation}
+                disabled={workspaces.length > 0}
+                className={cn(
+                  "h-8 px-3 text-xs",
+                  workspaces.length > 0 
+                    ? "bg-gray-300 cursor-not-allowed" 
+                    : "bg-gradient-to-r from-indigo-500 to-purple-500 text-white hover:opacity-90"
+                )}
+              >
+                {workspaces.length > 0 
+                  ? "One Workspace Limit" 
+                  : "Create Workspace"}
+              </Button>
+              <Button 
+                variant="outline" 
+                className="w-full border-zinc-200  !text-[12px] text-white hover:bg-zinc-100 hover:text-zinc-800 transition-colors"
+              >
+                Join Existing Workspace
+              </Button>
+            </CardContent>
+          </Card>
 
-        <AlertDialog open={showWorkspaceWarning} onOpenChange={setShowWorkspaceWarning}>
-          <AlertDialogContent className="bg-white">
-            <AlertDialogHeader>
-              <AlertDialogTitle
-              className="text-sm text-black"
-              >Create Another Workspace?</AlertDialogTitle>
-              <AlertDialogDescription
-              className="text-sm text-black"
-              >
-                You already have an existing workspace. Creating multiple workspaces might make it harder to manage your family connections. Are you sure you want to create another one?
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel 
-                onClick={() => setShowWorkspaceWarning(false)}
-                className="border-[#DDDDDD] text-gray-500"
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => {
-                  setShowWorkspaceWarning(false);
-                  setPendingWorkspaceCreation(true);
-                }}
-                className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
-              >
-                Continue
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          <AlertDialog open={showWorkspaceWarning} onOpenChange={setShowWorkspaceWarning}>
+            <AlertDialogContent className="bg-white">
+              <AlertDialogHeader>
+                <AlertDialogTitle
+                className="text-sm text-black"
+                >Create Another Workspace?</AlertDialogTitle>
+                <AlertDialogDescription
+                className="text-sm text-black"
+                >
+                  You already have an existing workspace. Creating multiple workspaces might make it harder to manage your family connections. Are you sure you want to create another one?
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel 
+                  onClick={() => setShowWorkspaceWarning(false)}
+                  className="border-[#DDDDDD] text-gray-500"
+                >
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => {
+                    setShowWorkspaceWarning(false);
+                    setPendingWorkspaceCreation(true);
+                  }}
+                  className="bg-[#3B35C3] text-white hover:bg-[#3B35C3]/90"
+                >
+                  Continue
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
 
-        {pendingWorkspaceCreation && (
-          <CreateWorkspaceDialog 
-            onWorkspaceCreated={handleWorkspaceCreated}
-            onClose={() => setPendingWorkspaceCreation(false)}
-            open={pendingWorkspaceCreation}
+          {pendingWorkspaceCreation && (
+            <CreateWorkspaceDialog 
+              onWorkspaceCreated={handleWorkspaceCreated}
+              onClose={() => setPendingWorkspaceCreation(false)}
+              open={pendingWorkspaceCreation}
+            />
+          )}
+
+          <img 
+            src="/dashboard/family-illustration.png" 
+            alt="Create your family workspace" 
+            className="w-full h-auto mt-8 opacity-50"
           />
-        )}
-
-        <img 
-          src="/dashboard/family-illustration.png" 
-          alt="Create your family workspace" 
-          className="w-full h-auto mt-8 opacity-50"
-        />
-      </div>
-    );
+        </div>
+      );
+    }
   }
 
   return (
@@ -1252,7 +1317,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
               >
                 <CardTitle className="text-xs font-medium text-zinc-300 flex items-center gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse" />
-                  Pending Requests ({relationshipRequests.length + nftValidationRequests.length})
+                  Pending Requests ({relationshipRequests.length + nftValidationRequests.length + pendingInvitations.length})
                   <ChevronRight 
                     className={cn(
                       "h-4 w-4 transition-transform duration-200",
@@ -1266,6 +1331,41 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
           {!collapsedSections.requests && (
             <CardContent className="px-3 pb-3">
               <div className="flex flex-col gap-2">
+                {pendingInvitations.map((invitation) => (
+                  <div 
+                    key={invitation._id} 
+                    className="flex flex-col gap-2 p-2 rounded-md bg-white/5 backdrop-blur-sm border border-purple-400/10"
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-1 rounded-full bg-orange-400/50" />
+                      <div>
+                        <p className="text-sm text-white">{invitation.inviterName}</p>
+                        <p className="text-[10px] text-zinc-400">
+                          invited you to join {invitation.workspaceName}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleAcceptInvitation(invitation)}
+                        className="h-6 px-2 text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
+                      >
+                        Accept Invitation
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDeclineInvitation(invitation._id)}
+                        className="h-6 px-2 text-[10px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20"
+                      >
+                        Decline
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+
                 {relationshipRequests.map((request) => (
                   <div 
                     key={request._id} 

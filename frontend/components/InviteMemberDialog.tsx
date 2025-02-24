@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
 
 interface InviteMemberDialogProps {
   workspaceId: string;
@@ -67,6 +68,51 @@ export function InviteMemberDialog({
     setEmail(newEmail);
     if (newEmail && newEmail.includes('@')) {
       await checkExistingUser(newEmail);
+    }
+  };
+
+  const handleDirectAdd = async () => {
+    if (!email.trim() || !relationship || !existingUser) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      // Create an invitation record
+      const inviteResponse = await fetch('/api/workspaces/invite', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          workspaceId,
+          email: email.trim(),
+          message: `You've been invited to join as a ${relationship}`,
+          relationship
+        }),
+      });
+
+      const inviteData = await inviteResponse.json();
+      
+      if (!inviteData.success) {
+        throw new Error(inviteData.error || 'Failed to create invitation');
+      }
+
+      setShowSuccess(true);
+      onInviteSent?.(workspaceId);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || 'Failed to send invitation',
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -131,9 +177,9 @@ export function InviteMemberDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[900px] p-0 bg-gradient-to-b from-white to-gray-50 border-0 overflow-hidden max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[900px] p-0 bg-gradient-to-b from-white to-gray-50 border-0 overflow-hidden">
         {/* Top Decorative Banner */}
-        <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full sticky top-0 z-10" />
+        <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 w-full" />
         
         {/* Close Button */}
         <button
@@ -165,8 +211,8 @@ export function InviteMemberDialog({
                       {existingUser ? 'Add Existing Family Member' : 'Invite Family Member'}
                     </DialogTitle>
                     <DialogDescription className="text-gray-600 text-base">
-                      {existingUser 
-                        ? `Add ${existingUser.name} to your family workspace`
+                      {existingUser
+                        ? `Add ${existingUser.name || email} to your family workspace`
                         : 'Grow your family tree by inviting members to join your digital legacy space.'}
                     </DialogDescription>
                   </div>
@@ -197,6 +243,7 @@ export function InviteMemberDialog({
                             <SelectItem value="aunt-uncle">Aunt/Uncle</SelectItem>
                             <SelectItem value="niece-nephew">Niece/Nephew</SelectItem>
                             <SelectItem value="cousin">Cousin</SelectItem>
+                            <SelectItem value="other">Other</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -274,7 +321,7 @@ export function InviteMemberDialog({
                         {existingUser ? 'Adding Member...' : 'Sending Invitation...'}
                       </span>
                     ) : (
-                      existingUser ? 'Add to Workspace' : 'Send Invitation'
+                      existingUser ? 'Send Join Request' : 'Send Invitation'
                     )}
                   </Button>
                 </DialogFooter>
@@ -290,11 +337,11 @@ export function InviteMemberDialog({
                 </div>
                 <div className="space-y-2">
                   <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-indigo-500 to-purple-500 bg-clip-text text-transparent">
-                    {existingUser ? 'Member Added!' : 'Invitation Sent!'}
+                    {existingUser ? 'Join Request Sent!' : 'Invitation Sent!'}
                   </DialogTitle>
                   <DialogDescription className="text-gray-600 text-base">
                     {existingUser 
-                      ? `${existingUser.name} has been added to your workspace`
+                      ? `A join request has been sent to ${existingUser.name || email}. They'll see it in their pending requests.`
                       : `We've sent an invitation email to ${email}`}
                   </DialogDescription>
                 </div>

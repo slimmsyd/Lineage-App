@@ -10,37 +10,19 @@ import { sendEmail } from '@/lib/email';
 
 export async function POST(req: Request) {
   try {
-    // Get base URL with fallbacks
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
-                   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://www.kinnected.life');
-
-    // Log configuration for debugging
-    console.log('Email Configuration:', {
-      user: process.env.SMTP_USER,
-      from: process.env.SMTP_FROM_EMAIL,
-      host: process.env.SMTP_HOST,
-      port: process.env.SMTP_PORT,
-      baseUrl,
-    });
-
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
     await dbConnect();
-    const { workspaceId, email, message } = await req.json();
-
-    console.log("Logging the worksapce ID", workspaceId)
+    const { workspaceId, email, message, relationship } = await req.json();
 
     // Get current user
-
     const currentUser = await User.findOne({ email: session.user.email });
-
     if (!currentUser) {
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
     }
-
 
     // Check if user has permission to invite
     const workspace = await Workspace.findById(workspaceId);
@@ -64,6 +46,37 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'User is already a member' }, { status: 400 });
     }
 
+    // Check if the invited user exists
+    const invitedUser = await User.findOne({ email });
+
+    if (invitedUser) {
+      // For existing users, create a pending relationship NFT
+      try {
+        await User.createPendingNFT(
+          invitedUser._id.toString(),
+          currentUser._id.toString(),
+          relationship,
+          workspaceId
+        );
+
+        return NextResponse.json({ 
+          success: true, 
+          isExistingUser: true,
+          message: 'Pending request created'
+        });
+      } catch (error) {
+        console.error('Error creating pending NFT:', error);
+        return NextResponse.json({ 
+          success: false, 
+          error: 'Failed to create pending request' 
+        }, { status: 500 });
+      }
+    }
+
+    // For new users, proceed with email invitation
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
+                   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://www.kinnected.life');
+
     // Generate invitation token
     const token = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date();
@@ -79,43 +92,33 @@ export async function POST(req: Request) {
     });
 
     const inviteUrl = `${baseUrl}/invite/accept/${token}`;
-    
-    // Send invitation email using our utility
-    const emailResult = await sendEmail({
-      to: email,
-      subject: `You're invited to join ${workspace.name} on Kinnected`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb; border-radius: 8px;">
-          <img src="${baseUrl}/assets/KinnectLogo.png" alt="Kinnected Logo" style="width: 150px; margin-bottom: 20px;">
-          <h2 style="color: #111827; margin-bottom: 16px;">You're invited to join ${workspace.name}</h2>
-          <p style="color: #4b5563; margin-bottom: 16px;">${currentUser.name} has invited you to join their family workspace on Kinnected.</p>
-          ${message ? `
-            <div style="background-color: #ffffff; padding: 16px; border-radius: 6px; margin-bottom: 16px;">
-              <p style="color: #6b7280; margin-bottom: 8px;">Message from ${currentUser.name}:</p>
-              <p style="color: #111827;">${message}</p>
-            </div>
-          ` : ''}
-          <div style="margin: 24px 0;">
-            <a href="${inviteUrl}" 
-               style="display: inline-block; background-color: #3B35C3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 500;">
-              Accept Invitation
-            </a>
-          </div>
-          <p style="color: #6b7280; font-size: 14px;">This invitation will expire in 7 days.</p>
-          <p style="color: #6b7280; font-size: 14px;">If you don't have an account yet, you'll be able to create one after accepting the invitation.</p>
-          <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;">
-          <p style="color: #9ca3af; font-size: 12px;">
-            If you weren't expecting this invitation, you can safely ignore this email.
-          </p>
-        </div>
-      `,
-    });
 
-    if (!emailResult.success) {
-      throw new Error('Failed to send invitation email');
+    // Send invitation email
+    try {
+      await sendEmail({
+        to: email,
+        subject: `${currentUser.name} invited you to join their family workspace`,
+        html: `
+          <div>
+            <h1>You've been invited to join a family workspace!</h1>
+            <p>${currentUser.name} (${currentUser.email}) has invited you to join their family workspace on Kinnected.</p>
+            ${message ? `<p>Message from ${currentUser.name}:</p><p>${message}</p>` : ''}
+            <p>Click the link below to accept the invitation:</p>
+            <a href="${inviteUrl}">${inviteUrl}</a>
+          </div>
+        `
+      });
+    } catch (error) {
+      console.error('Error sending email:', error);
+      // Don't fail the request if email fails, just log it
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ 
+      success: true,
+      isExistingUser: false,
+      message: 'Invitation sent successfully'
+    });
+
   } catch (error: any) {
     console.error('Error sending invitation:', error);
     return NextResponse.json(
