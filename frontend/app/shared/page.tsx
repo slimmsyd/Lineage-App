@@ -564,8 +564,13 @@ export default function Dashboard() {
           className="bg-zinc-100 border-l border-r border-zinc-200"
         />
 
-<ResizablePanel defaultSize={20} minSize={25} maxSize={30}>
-<RightDashboard
+<ResizablePanel 
+          defaultSize={0} 
+          minSize={0} 
+          maxSize={0}
+          className="md:min-w-[25%] md:max-w-[30%]"
+        >
+          <RightDashboard
             userName={userDetails?.user?.name?.split(" ")[0] || "User"}
             userAvatar={userDetails?.user?.profileImage || ""}
             userRole={userDetails?.user?.familyRole || "Member"}
