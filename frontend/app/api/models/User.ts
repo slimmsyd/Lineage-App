@@ -1,7 +1,8 @@
-import mongoose, { Document, Model } from 'mongoose';
+import mongoose, { Document, Model, Schema } from 'mongoose';
+import dbConnect from '@/lib/dbConnect';
 import FamilyRelationship from './FamilyRelationship';
 
-interface IUser extends Document {
+export interface IUser extends Document {
   email: string;
   password?: string;
   name: string;
@@ -48,132 +49,11 @@ interface IUser extends Document {
   }>;
 }
 
-interface UserModel extends Model<IUser> {
+export interface IUserModel extends Model<IUser> {
   createPendingNFT(userId: string, inviterId: string, relationship: string, workspaceId: string): Promise<any>;
 }
 
-// Delete the existing model if it exists to allow schema modifications
-if (mongoose.models.User) {
-  delete mongoose.models.User;
-}
-
-interface IUserWorkspaceDocument extends Document {
-  workspaceId: mongoose.Types.ObjectId;
-  role: 'admin' | 'member';
-  invitedBy?: mongoose.Types.ObjectId;
-  relationshipToInviter?: string;
-  joinedAt: Date;
-  createFamilyRelationship(): Promise<void>;
-}
-
-const userWorkspaceSchema = new mongoose.Schema({
-  workspaceId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Workspace',
-    required: true
-  },
-  role: {
-    type: String,
-    enum: ['admin', 'member'],
-    default: 'member'
-  },
-  invitedBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  },
-  relationshipToInviter: {
-    type: String,
-    required: false,
-    default: null,
-    enum: [
-      'mother', 'father',
-      'son', 'daughter',
-      'spouse',
-      'brother', 'sister',
-      'cousin',
-      'aunt', 'uncle',
-      'niece', 'nephew',
-      'grandfather', 'grandmother',
-      'grandson', 'granddaughter',
-      'other',
-      null
-    ]
-  },
-  joinedAt: {
-    type: Date,
-    default: Date.now
-  },
-  entityId: {
-    type: String,
-    required: true
-  },
-  entityName: {
-    type: String,
-    required: true
-  },
-  metadataTxId: {
-    type: String,
-    required: true
-  },
-  type: {
-    type: String,
-    default: 'family'
-  }
-});
-
-userWorkspaceSchema.methods = {
-  async createFamilyRelationship() {
-    if (this.invitedBy && this.relationshipToInviter) {
-      await FamilyRelationship.create({
-        workspaceId: this.workspaceId,
-        fromUserId: this.parent().id,
-        toUserId: this.invitedBy,
-        relationType: this.relationshipToInviter
-      });
-    }
-  }
-};
-
-// Add post-save middleware to create family relationship
-userWorkspaceSchema.post('save', async function(this: IUserWorkspaceDocument) {
-  if (this.invitedBy && this.relationshipToInviter) {
-    await this.createFamilyRelationship();
-  }
-});
-
-// Add NFT schema
-const pendingRelationshipNFTSchema = new mongoose.Schema({
-  inviterId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
-  },
-  inviteeId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
-  },
-  workspaceId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Workspace',
-    required: true
-  },
-  relationship: {
-    type: String,
-    required: true
-  },
-  status: {
-    type: String,
-    enum: ['pending_mint', 'minted', 'failed'],
-    default: 'pending_mint'
-  },
-  createdAt: {
-    type: Date,
-    default: Date.now
-  }
-}, { _id: false });
-
-const userSchema = new mongoose.Schema({
+export const userSchema = new Schema({
   email: {
     type: String,
     required: true,
@@ -248,53 +128,46 @@ const userSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Workspace'
   },
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now
-  },
   wallets: [{
     address: String,
-    chain: String, // 'ethereum', 'polygon', etc.
-    isVerified: Boolean,
-    addedAt: Date
+    chain: String,
+    isVerified: { type: Boolean, default: false },
+    addedAt: { type: Date, default: Date.now }
   }],
-  primaryWallet: {
-    type: String,
-    required: false
-  },
-  pendingRelationshipNFTs: [pendingRelationshipNFTSchema]
+  primaryWallet: String,
+  pendingRelationshipNFTs: [{
+    inviterId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    inviteeId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    workspaceId: { type: mongoose.Schema.Types.ObjectId, ref: 'Workspace' },
+    relationship: String,
+    status: {
+      type: String,
+      enum: ['pending_mint', 'minted', 'failed'],
+      default: 'pending_mint'
+    },
+    createdAt: { type: Date, default: Date.now }
+  }]
+}, {
+  timestamps: true
 });
 
-// Add pre-save middleware to update the updatedAt field
-userSchema.pre('save', function(next) {
-  this.updatedAt = new Date();
-  next();
-});
-
-// Add this static method to the User schema
+// Add any methods or middleware here
 userSchema.statics.createPendingNFT = async function(
   userId: string,
-  inviterId: string, 
+  inviterId: string,
   relationship: string,
   workspaceId: string
 ) {
-  return this.findByIdAndUpdate(userId, {
-    $push: {
-      pendingRelationshipNFTs: {
-        inviterId,
-        inviteeId: userId,
-        workspaceId,
-        relationship,
-        status: 'pending_mint'
-      }
-    }
-  });
+  // Implementation here
 };
 
-const User = mongoose.models.User || mongoose.model<IUser, UserModel>('User', userSchema);
+// Get the model
+const User = (mongoose.models.User || mongoose.model<IUser, IUserModel>('User', userSchema)) as IUserModel;
 
-export default User; 
+export default User;
+
+// Export a function to ensure connection before operations
+export async function getUserModel(): Promise<IUserModel> {
+  await dbConnect();
+  return User;
+} 

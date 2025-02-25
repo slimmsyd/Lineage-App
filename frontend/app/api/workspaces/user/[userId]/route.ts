@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
-import Workspace from '@/app/api/models/Workspace';
-import User from '@/app/api/models/User';
+import { getWorkspaceModel } from '@/app/api/models/Workspace';
+import { getUserModel } from '@/app/api/models/User';
 import mongoose from 'mongoose';
 
 export async function GET(
@@ -9,9 +9,15 @@ export async function GET(
   { params }: { params: { userId: string } }
 ) {
   try {
+    console.log('Connecting to database...');
     await dbConnect();
-    const { userId } = params;
+    console.log('Connected to database successfully');
 
+    const Workspace = await getWorkspaceModel();
+    const User = await getUserModel();
+    console.log('Models initialized successfully');
+
+    const { userId } = params;
     console.log('Fetching workspace for user ID:', userId);
 
     // Convert userId to ObjectId
@@ -20,7 +26,7 @@ export async function GET(
     // Find workspace where the user is either the owner or a member
     const workspace = await Workspace.findOne({
       $or: [
-        { ownerId: userObjectId },
+        { creatorId: userObjectId },  // Updated from ownerId to creatorId to match schema
         { 'members.userId': userObjectId }
       ]
     }).populate({
@@ -33,7 +39,7 @@ export async function GET(
         select: 'name email profileImage'
       }
     }).populate({
-      path: 'ownerId',
+      path: 'creatorId',  // Updated from ownerId to creatorId
       model: User,
       select: 'name email profileImage familyRole _id familyConnections',
       populate: {
@@ -43,6 +49,7 @@ export async function GET(
       }
     });
 
+    console.log('Workspace found:', workspace ? 'Yes' : 'No');
  
     if (!workspace) {
       return NextResponse.json(
@@ -58,7 +65,15 @@ export async function GET(
   } catch (error: any) {
     console.error('Error fetching workspace:', error);
     return NextResponse.json(
-      { success: false, error: error.message },
+      { 
+        success: false, 
+        error: error.message,
+        details: {
+          name: error.name,
+          code: error.code,
+          stack: error.stack
+        }
+      },
       { status: 500 }
     );
   }

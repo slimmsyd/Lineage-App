@@ -1,4 +1,6 @@
 import Arweave from 'arweave';
+import Media from '@/app/api/models/Media';
+import Workspace from '@/app/api/models/Workspace';
 
 // Initialize Arweave (for querying only)
 const arweave = new Arweave({
@@ -12,6 +14,13 @@ interface ArDriveResponse {
   entityName: string;
   metadataTxId: string;
   type: string;
+}
+
+interface UploadResult {
+  arweaveUrl: string;
+  arweaveId: string;
+  storage: 'arweave' | 'pinata';
+  mediaId?: string;
 }
 
 // Add the missing fetchArweaveData function
@@ -61,18 +70,25 @@ export async function createArDrive(driveName: string): Promise<ArDriveResponse>
 }
 
 // Function to upload file to Arweave via API
-export async function uploadFileToArweave(file: File, isPreview: boolean = false): Promise<{ arweaveUrl: string; arweaveId: string; storage: 'arweave' | 'pinata' }> {
+export async function uploadFileToArweave(
+  file: File, 
+  workspaceId: string,
+  metadata: any,
+  isPreview: boolean = false
+): Promise<UploadResult> {
   try {
     console.log(`📤 Uploading ${isPreview ? 'preview' : 'main'} file to Arweave:`, {
       name: file.name,
       type: file.type,
       size: file.size,
+      workspaceId,
       isPreview
     });
 
     const formData = new FormData();
     formData.append('file', file);
     formData.append('type', isPreview ? 'preview' : 'main');
+    formData.append('workspaceId', workspaceId);
 
     // Get user info from session if available
     let userInfo = {};
@@ -106,10 +122,47 @@ export async function uploadFileToArweave(file: File, isPreview: boolean = false
 
     const data = await response.json();
     console.log(`✅ ${isPreview ? 'Preview' : 'Main'} file uploaded:`, data);
+
+    // Create media record in database
+    if (!isPreview && userInfo?.userId) {
+      try {
+        const mediaDoc = await Media.create({
+          workspaceId,
+          uploaderId: userInfo.userId,
+          fileName: file.name,
+          fileType: file.type,
+          fileSize: file.size,
+          contentType: metadata.contentType || 'image',
+          arweaveId: data.arweaveId,
+          arweaveUrl: data.arweaveUrl,
+          metadata: {
+            ...metadata,
+            uploadedAt: new Date().toISOString()
+          },
+          status: 'completed',
+          visibility: 'workspace-only'
+        });
+
+        // Update workspace storage stats
+        await Workspace.findByIdAndUpdate(workspaceId, {
+          $inc: {
+            mediaCount: 1,
+            totalStorage: file.size
+          }
+        });
+
+        data.mediaId = mediaDoc._id;
+      } catch (dbError) {
+        console.error('Failed to create media record:', dbError);
+        // Don't throw here - we still want to return the Arweave upload result
+      }
+    }
+
     return {
       arweaveUrl: data.arweaveUrl,
       arweaveId: data.arweaveId,
-      storage: data.storage
+      storage: data.storage,
+      mediaId: data.mediaId
     };
   } catch (error: any) {
     console.error(`❌ Failed to upload ${isPreview ? 'preview' : 'main'} file:`, error);
@@ -118,13 +171,17 @@ export async function uploadFileToArweave(file: File, isPreview: boolean = false
 }
 
 // Function to upload metadata to Arweave via API
-export async function uploadMetadataToArweave(metadata: any): Promise<{ arweaveUrl: string; arweaveId: string }> {
+export async function uploadMetadataToArweave(
+  metadata: any,
+  workspaceId: string
+): Promise<{ arweaveUrl: string; arweaveId: string }> {
   try {
     console.log('📤 Uploading metadata to Arweave');
     
     const formData = new FormData();
     formData.append('metadata', JSON.stringify(metadata));
     formData.append('type', 'metadata');
+    formData.append('workspaceId', workspaceId);
 
     // Get user info from session if available
     try {
@@ -164,6 +221,90 @@ export async function uploadMetadataToArweave(metadata: any): Promise<{ arweaveU
 export function arweaveIdToUrl(id: string): string {
   if (!id) return '';
   return `https://arweave.net/${id}`;
+}
+
+// Function to fetch media by workspace
+export async function fetchWorkspaceMedia(workspaceId: string, options: {
+  page?: number;
+  limit?: number;
+  contentType?: string;
+  sortBy?: string;
+} = {}) {
+  try {
+    const {
+      page = 1,
+      limit = 20,
+      contentType,
+      sortBy = '-createdAt'
+    } = options;
+
+    const query = { workspaceId };
+    if (contentType) {
+      query['contentType'] = contentType;
+    }
+
+    const media = await Media.find(query)
+      .sort(sortBy)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate('uploaderId', 'name email profileImage')
+      .lean();
+
+    const total = await Media.countDocuments(query);
+
+    return {
+      media,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit)
+    };
+  } catch (error) {
+    console.error('Failed to fetch workspace media:', error);
+    throw error;
+  }
+}
+
+// Function to update media metadata
+export async function updateMediaMetadata(mediaId: string, updates: Partial<IMedia>) {
+  try {
+    const media = await Media.findByIdAndUpdate(mediaId, {
+      $set: updates
+    }, { new: true });
+
+    if (!media) {
+      throw new Error('Media not found');
+    }
+
+    return media;
+  } catch (error) {
+    console.error('Failed to update media metadata:', error);
+    throw error;
+  }
+}
+
+// Function to delete media
+export async function deleteMedia(mediaId: string, workspaceId: string) {
+  try {
+    const media = await Media.findOne({ _id: mediaId, workspaceId });
+    if (!media) {
+      throw new Error('Media not found');
+    }
+
+    // Update workspace storage stats
+    await Workspace.findByIdAndUpdate(workspaceId, {
+      $inc: {
+        mediaCount: -1,
+        totalStorage: -media.fileSize
+      }
+    });
+
+    await media.remove();
+
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to delete media:', error);
+    throw error;
+  }
 }
 
 // Keep other frontend-specific Arweave functions here 

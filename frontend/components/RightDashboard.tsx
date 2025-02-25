@@ -53,6 +53,10 @@ import { useDropzone } from "react-dropzone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+// Update any imports from @/models to @/app/api/models
+import Media from '@/app/api/models/Media';
+import Workspace from '@/app/api/models/Workspace';
+
 interface Workspace {
   workspaceId: {
     _id: string;
@@ -192,21 +196,40 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const fetchWorkspaces = async () => {
     try {
+      console.log('Fetching workspaces for email:', session?.user?.email);
       const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(session?.user?.email || '')}`);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Workspace fetch failed:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorData
+        });
+        setError(errorData.error || 'Failed to fetch workspaces');
+        return;
+      }
+
       const data = await response.json();
+      console.log('Workspace data received:', data);
 
       if (data.success) {
+        console.log('Setting workspaces:', data.workspaces.length);
         setWorkspaces(data.workspaces);
+        
         // Set the first workspace as selected if we have workspaces and no workspace is currently selected
         if (data.workspaces.length > 0 && !selectedWorkspace) {
           const firstWorkspace = data.workspaces[0];
+          console.log('Setting first workspace:', firstWorkspace);
           setSelectedWorkspace(firstWorkspace);
           fetchWorkspaceMembers(firstWorkspace.workspaceId._id);
         }
       } else {
-        setError(data.error);
+        console.error('Workspace fetch returned success: false', data);
+        setError(data.error || 'Failed to fetch workspaces');
       }
     } catch (error) {
+      console.error('Error in fetchWorkspaces:', error);
       setError('Failed to fetch workspaces');
     } finally {
       setIsLoading(false);

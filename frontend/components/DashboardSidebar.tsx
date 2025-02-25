@@ -29,6 +29,11 @@ import { useState, useEffect } from "react";
 import Joyride, { Step, CallBackProps, EVENTS, ACTIONS, LIFECYCLE, STATUS } from 'react-joyride';
 import { SupportTicketModal } from "./support-ticket-modal";
 
+
+
+
+
+
 import {
   Dialog,
   DialogTrigger,
@@ -125,6 +130,8 @@ export function DashboardSidebar({
         callback={handleJoyrideCallback}
       /> */}
 
+
+
       {/* Mobile Menu Button */}
       <Button
         variant="ghost"
@@ -179,26 +186,17 @@ export function DashboardSidebar({
           Store
         </Button> */}
 
-        {/* Beta Feature Dialog */}
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button
-              size="sm"
-              className="mb-6 bg-[#F0EFFF] justify-start gap-2 border-[#BDBDBD] border-[0.5px] text-[#3B35C3] hover:bg-[#E6E5FF] hover:text-[#3B35C3]"
-            >
-              <Plus size={16} />
-              Store
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle className="text-zinc-800">Feature Coming Soon!</DialogTitle>
-              <DialogDescription className="text-zinc-600">
-                This feature will be released soon in beta.
-              </DialogDescription>
-            </DialogHeader>
-          </DialogContent>
-        </Dialog>
+
+
+        {/* Upload Button */}
+        <Button 
+          variant="outline" 
+          className="mb-6 bg-[#F0EFFF] justify-start gap-2 border-[#BDBDBD] border-[0.5px] text-zinc-500 hover:bg-[#E6E5FF] hover:text-zinc-600"
+          onClick={() => handleNavigation('upload')}
+        >
+          <Plus size={16} />
+          Upload
+        </Button>
 
         {/* Navigation Items */}
         <nav className="space-y-1 flex-1">

@@ -17,6 +17,8 @@ import { createArDrive } from '@/utils/arweave';
 import { motion } from "framer-motion";
 import CreateFuture from "@/public/dashboard/CreateFuture.png";
 import Image from "next/image";
+import Media from '@/app/api/models/Media';
+import Workspace from '@/app/api/models/Workspace';
 
 interface CreateWorkspaceDialogProps {
   onWorkspaceCreated: (workspace?: any) => void;

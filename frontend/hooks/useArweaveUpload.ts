@@ -6,8 +6,21 @@ interface UseArweaveUploadProps {
     familyId: string;
 }
 
+interface FileMetadata {
+    fileName: string;
+    fileType: string;
+    fileSize: number;
+    contentType: string;
+    people?: Array<{ id: string; name: string }>;
+    date?: string | null;
+    location?: string;
+    description?: string;
+    uploadedAt: string;
+    [key: string]: any;
+}
+
 interface UseArweaveUploadReturn {
-    uploadFile: (file: File) => Promise<any>;
+    uploadFile: (file: File, metadata?: FileMetadata) => Promise<any>;
     uploadProgress: { progress: number } | null;
     isUploading: boolean;
     error: string | null;
@@ -21,13 +34,14 @@ export const useArweaveUpload = ({
     const [isUploading, setIsUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const uploadFile = useCallback(async (file: File) => {
+    const uploadFile = useCallback(async (file: File, metadata?: FileMetadata) => {
         console.log('Starting file upload:', {
             fileName: file.name,
             fileSize: file.size,
             fileType: file.type,
             userId,
-            familyId
+            familyId,
+            metadata
         });
 
         setIsUploading(true);
@@ -41,16 +55,29 @@ export const useArweaveUpload = ({
                 bufferSize: buffer.byteLength
             });
 
-            console.log('Creating transaction...');
+            // Prepare transaction metadata
+            const transactionMetadata = {
+                userId,
+                familyId,
+                contentType: file.type,
+                accessControl: [familyId],
+                originalOwner: userId,
+                // Add custom metadata if provided
+                ...(metadata && {
+                    customMetadata: {
+                        ...metadata,
+                        // Ensure these fields are always present
+                        fileName: file.name,
+                        fileType: file.type,
+                        fileSize: file.size
+                    }
+                })
+            };
+
+            console.log('Creating transaction with metadata:', transactionMetadata);
             const result = await TransactionManager.createTransaction(
                 buffer,
-                {
-                    userId,
-                    familyId,
-                    contentType: file.type,
-                    accessControl: [familyId],
-                    originalOwner: userId
-                },
+                transactionMetadata,
                 (progress) => {
                     console.log('Upload progress:', progress);
                     setUploadProgress({ progress });

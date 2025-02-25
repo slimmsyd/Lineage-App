@@ -1,70 +1,101 @@
-import mongoose from 'mongoose';
+import mongoose, { Document, Model, Schema } from 'mongoose';
+import dbConnect from '@/lib/dbConnect';
+import IMedia from '@/app/api/models/Media';
 
-const workspaceMemberSchema = new mongoose.Schema({
-  userId: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'User',
-    required: true,
-  },
-  role: { 
-    type: String, 
-    enum: ['admin', 'member'],
-    default: 'member' 
-  },
-  joinedAt: { 
-    type: Date, 
-    default: Date.now 
-  }
-});
+export interface IWorkspace extends Document {
+  _id: mongoose.Types.ObjectId;
+  name: string;
+  description?: string;
+  creatorId: mongoose.Types.ObjectId;
+  members: Array<{
+    userId: mongoose.Types.ObjectId;
+    role: 'admin' | 'member';
+    joinedAt: Date;
+  }>;
+  settings: {
+    visibility: 'public' | 'private';
+    allowMemberUploads: boolean;
+    autoApproveUploads: boolean;
+  };
+  mediaCount: number;
+  totalStorage: number; // in bytes
+  createdAt: Date;
+  updatedAt: Date;
+}
 
-const workspaceSchema = new mongoose.Schema({
+const workspaceSchema = new Schema({
   name: {
     type: String,
-    required: true,
+    required: [true, 'Please add a workspace name'],
     trim: true
   },
-  ownerId: {
+  description: {
+    type: String,
+    default: ''
+  },
+  creatorId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     required: true
   },
-  entityId: {
-    type: String,
-    required: false
+  members: [{
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true
+    },
+    role: {
+      type: String,
+      enum: ['admin', 'member'],
+      default: 'member'
+    },
+    joinedAt: {
+      type: Date,
+      default: Date.now
+    }
+  }],
+  settings: {
+    visibility: {
+      type: String,
+      enum: ['public', 'private'],
+      default: 'private'
+    },
+    allowMemberUploads: {
+      type: Boolean,
+      default: true
+    },
+    autoApproveUploads: {
+      type: Boolean,
+      default: true
+    }
   },
-  entityName: {
-    type: String,
-    required: false
+  mediaCount: {
+    type: Number,
+    default: 0
   },
-  metadataTxId: {
-    type: String,
-    required: false
-  },
-  type: {
-    type: String,
-    default: 'family'
-  },
-  members: [workspaceMemberSchema],
-  createdAt: {
-    type: Date,
-    default: Date.now
-  },
-  updatedAt: {
-    type: Date,
-    default: Date.now
+  totalStorage: {
+    type: Number,
+    default: 0
   }
-  
 }, {
-  strict: true
+  timestamps: true
 });
 
-workspaceSchema.pre('save', function(next) {
-  this.updatedAt = new Date();
-  console.log('About to save workspace with data:', this.toObject());
-  next();
-});
+// Add indexes
+workspaceSchema.index({ creatorId: 1 });
+workspaceSchema.index({ 'members.userId': 1 });
+workspaceSchema.index({ 'settings.visibility': 1 });
 
-delete mongoose.models.Workspace;
-const Workspace = mongoose.model('Workspace', workspaceSchema);
+// This is the key change - using a different pattern for model initialization
+const Workspace = (mongoose.models?.Workspace || mongoose.model<IWorkspace>('Workspace', workspaceSchema)) as Model<IWorkspace>;
 
-export default Workspace; 
+export default Workspace;
+
+// Export a function to ensure connection before operations
+export async function getWorkspaceModel(): Promise<Model<IWorkspace>> {
+  await dbConnect();
+  if (!mongoose.models.Workspace) {
+    return mongoose.model<IWorkspace>('Workspace', workspaceSchema);
+  }
+  return mongoose.models.Workspace as Model<IWorkspace>;
+} 

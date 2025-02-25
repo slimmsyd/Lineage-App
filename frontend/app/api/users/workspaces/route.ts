@@ -1,42 +1,93 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
-import User from '@/app/api/models/User';
-import Workspace from '@/app/api/models/Workspace';
-import { NextRequest } from 'next/server';
-export async function GET(req: NextRequest) {
+import { getUserModel } from '@/app/api/models/User';
+import { getWorkspaceModel } from '@/app/api/models/Workspace';
+
+export async function GET(request: Request) {
   try {
+    // Connect to database and get models
+    console.log('Connecting to database...');
     await dbConnect();
-    
-    // For now, using hardcoded email. Later this should use session/auth
-    const email = req.nextUrl.searchParams.get('email');
+    console.log('Connected to database successfully');
 
-    console.log("loggin the email", email);
-    const user = await User.findOne({ email: email })
-      .populate({
-        path: 'workspaces.workspaceId',
-        model: Workspace,
-        select: 'name'
-      });
-      // console.log("loggin the user", user);
+    const User = await getUserModel();
+    const Workspace = await getWorkspaceModel();
+    console.log('Models initialized successfully');
 
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: 'User not found' },
-        { status: 404 }
-      );
+    // Get email from query params
+    const { searchParams } = new URL(request.url);
+    const email = searchParams.get('email');
+    console.log('Searching for user with email:', email);
+
+    if (!email) {
+      return NextResponse.json({ 
+        success: false, 
+        error: 'Email is required' 
+      }, { status: 400 });
     }
+
+    // Find user by email
+    console.log('Finding user...');
+    const user = await User.findOne({ email }).lean();
+    console.log('User found:', user ? 'Yes' : 'No');
+    
+    if (!user) {
+      return NextResponse.json({ 
+        success: false, 
+        error: 'User not found' 
+      }, { status: 404 });
+    }
+
+    console.log('User ID:', user._id);
+
+    // Get user's workspaces with populated data
+    console.log('Finding workspaces for user...');
+    const workspaces = await Workspace.find({
+      'members.userId': user._id
+    })
+    .populate('members.userId', 'name email profileImage')
+    .lean();
+
+    console.log('Found workspaces:', workspaces.length);
+
+    const mappedWorkspaces = workspaces.map(workspace => {
+      const memberRole = workspace.members.find(member => 
+        member.userId && member.userId._id && 
+        member.userId._id.toString() === user._id.toString()
+      )?.role || 'member';
+
+      console.log('Mapping workspace:', {
+        workspaceId: workspace._id,
+        memberRole,
+        memberCount: workspace.members.length
+      });
+
+      return {
+        workspaceId: workspace,
+        role: memberRole
+      };
+    });
 
     return NextResponse.json({
       success: true,
-      workspaces: user.workspaces,
-      primaryWorkspaceId: user.primaryWorkspaceId,
-      hasExistingWorkspaces: user.workspaces.length > 0
+      workspaces: mappedWorkspaces
     });
+
   } catch (error: any) {
-    console.error('Error fetching workspaces:', error);
-    return NextResponse.json(
-      { success: false, error: error.message },
-      { status: 500 }
-    );
+    console.error('Detailed error in workspaces route:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      code: error.code
+    });
+
+    return NextResponse.json({ 
+      success: false, 
+      error: error.message || 'Failed to fetch workspaces',
+      details: {
+        name: error.name,
+        code: error.code
+      }
+    }, { status: 500 });
   }
 } 
