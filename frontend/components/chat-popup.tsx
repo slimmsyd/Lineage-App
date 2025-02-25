@@ -11,14 +11,34 @@ interface Message {
   userId?: string;
 }
 
-// Add the formatting function
+// Update the formatting function
 const formatMessage = (content: string) => {
-  // Split the content into sections based on numbers followed by dots
+  // Update regex to match Pinata IPFS URLs
+  const videoUrlMatch = content.match(/(https?:\/\/.*?\.mypinata\.cloud\/ipfs\/[a-zA-Z0-9]+)/);
+  if (videoUrlMatch) {
+    const [beforeVideo, afterVideo] = content.split(videoUrlMatch[0]);
+    return (
+      <>
+        {beforeVideo && <span>{beforeVideo}</span>}
+        <div className="my-2 rounded-lg overflow-hidden">
+          <video 
+            controls 
+            className="w-full max-w-full rounded-lg"
+            style={{ maxHeight: '200px' }}
+          >
+            <source src={videoUrlMatch[0]} type="video/mp4" />
+            Your browser does not support the video tag.
+          </video>
+        </div>
+        {afterVideo && <span>{afterVideo}</span>}
+      </>
+    );
+  }
+
+  // Existing formatting logic for non-video content
   const sections = content.split(/(\d+\.\s)/);
   
-  // Process bold text and create paragraphs
   return sections.map((section, index) => {
-    // If it's a number prefix (e.g., "1. "), wrap it in a span
     if (/^\d+\.\s$/.test(section)) {
       return (
         <span key={index} className="font-bold block mt-2">
@@ -27,21 +47,18 @@ const formatMessage = (content: string) => {
       );
     }
 
-    // Process bold text (wrapped in **)
     const parts = section.split(/(\*\*.*?\*\*)/g);
     
     return (
       <span key={index}>
         {parts.map((part, partIndex) => {
           if (part.startsWith('**') && part.endsWith('**')) {
-            // Remove ** and wrap in bold
             return (
               <span key={partIndex} className="font-semibold">
                 {part.slice(2, -2)}
               </span>
             );
           }
-          // Add spacing after colons
           return <span key={partIndex}>{part.replace(/:/g, ': ')}</span>;
         })}
       </span>
@@ -89,18 +106,25 @@ export default function ChatPopup() {
     scrollToBottom();
   }, [messages]);
 
-  // Add useEffect for auto-sending initial message
+  // Update useEffect for auto-sending initial messages
   useEffect(() => {
     const timer = setTimeout(() => {
-      setMessages(prev => [...prev, {
-        type: "assistant",
-        content: "Hey guys! We are in Phase 1, which allows you to build your family tree. Remember: **The best time to plant a tree was 20 years ago. The second best time is now.** Let's start preserving your family legacy!",
-        timestamp: new Date()
-      }]);
-    }, 1000); // Wait 1 second before sending the message
+      setMessages(prev => [...prev, 
+        {
+          type: "assistant",
+          content: "Hey guys! We are in Phase 1, which allows you to build your family tree. Remember: **The best time to plant a tree was 20 years ago. The second best time is now.** Let's start preserving your family legacy!",
+          timestamp: new Date()
+        },
+        {
+          type: "assistant",
+          content: "Here's a quick tutorial on how to invite family members to your tree: https://red-broken-ferret-951.mypinata.cloud/ipfs/bafybeihnpcztlwb4os4pxu7dwwjzssuzhbghlfgdnds3pvwgxfzdduaai4 \n\n Watch this short video to learn the simple steps to grow your family tree together! 🌳",
+          timestamp: new Date()
+        }
+      ]);
+    }, 1000);
 
     return () => clearTimeout(timer);
-  }, []); // Run once when component mounts
+  }, []);
 
   const handleSendMessage = async () => {
     if (!message.trim() || isLoading) return;
