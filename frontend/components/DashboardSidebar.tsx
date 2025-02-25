@@ -110,7 +110,7 @@ export function DashboardSidebar({
         onClose={() => setSupportModalOpen(false)} 
       />
 
-      <Joyride
+      {/* <Joyride
         steps={steps}
         run={runTour}
         continuous={true}
@@ -123,7 +123,7 @@ export function DashboardSidebar({
           },
         }}
         callback={handleJoyrideCallback}
-      />
+      /> */}
 
       {/* Mobile Menu Button */}
       <Button

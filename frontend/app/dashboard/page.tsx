@@ -10,13 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
 import {
   Home,
   Share2,
@@ -51,13 +45,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
 import { useArweaveUpload } from "@/hooks/useArweaveUpload";
@@ -219,7 +207,6 @@ export default function Dashboard() {
 
   const router = useRouter();
   const pathname = usePathname();
-  const currentMember = pathname.split("/").pop() || "me";
 
 
 
