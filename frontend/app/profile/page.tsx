@@ -115,6 +115,13 @@ interface NewMilestone {
   description: string;
 }
 
+interface GridFSImage {
+  _id: string;
+  filename: string;
+  contentType: string;
+  uploadDate: Date;
+}
+
 const generateUniqueId = () => {
   return "id_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
 };
@@ -886,7 +893,7 @@ export default function Dashboard() {
                                     if (isEditMode) {
                                       setSelectedImage(image.id);
                                     } else {
-                                      setSelectedImageForView(image);
+                                      setSelectedImageForView(image as unknown as GridFSImage);
                                     }
                                   }}
                                 >

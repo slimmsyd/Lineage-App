@@ -69,10 +69,14 @@ export function ImageDetailDialog({ isOpen, onClose, image }: ImageDetailDialogP
         const response = await fetch(`/api/users/${session.user.id}/favorites`);
         const data = await response.json();
 
-        // console.log("🔍 Favorite status data:", data);
+        console.log("Checking favorite status:", {
+          mediaId: image.id,
+          favs: data.favorites
+        });
         
         if (data.success) {
-          setIsFavorited(data.favorites.some((fav: any) => fav._id === image.id || fav === image.id));
+          // Check if the image.id exists in the favs array
+          setIsFavorited(data.favorites?.includes(image.id));
         }
       } catch (error) {
         console.error('Error checking favorite status:', error);
@@ -139,7 +143,7 @@ export function ImageDetailDialog({ isOpen, onClose, image }: ImageDetailDialogP
       const data = await response.json();
       if (data.success) {
         setIsFavorited(!isFavorited);
-        toast.success(isFavorited ? 'Removed from favorites' : 'Added to favorites');
+        toast.success(data.message);
       }
     } catch (error) {
       console.error('Error toggling favorite:', error);

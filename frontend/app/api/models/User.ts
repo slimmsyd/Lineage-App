@@ -38,6 +38,7 @@ export interface IUser extends Document {
   location?: string;
   bio?: string;
   interests?: string[];
+  favs: string[];
   favorites: mongoose.Types.ObjectId[];
   milestones?: Array<{ date: Date; title: string; description: string }>;
   familyRole?: string;
@@ -106,8 +107,9 @@ export const userSchema = new Schema({
   location: String,
   bio: String,
   interests: [String],
+  favs: [String],
   favorites: [{
-    type: Schema.Types.ObjectId,
+    type: mongoose.Schema.Types.ObjectId,
     ref: 'Media'
   }],
   milestones: [{
@@ -176,10 +178,28 @@ export const userSchema = new Schema({
     createdAt: { type: Date, default: Date.now }
   }]
 }, {
-  timestamps: true
+  timestamps: true,
+  strict: false  // Allow adding fields not in schema
 });
 
 // Add any methods or middleware here
+userSchema.pre('init', function() {
+  if (!this.favorites) {
+    this.favorites = [];
+  }
+});
+
+userSchema.pre('save', function() {
+  if (!this.favorites) {
+    this.favorites = [];
+  }
+});
+
+// Ensure favorites is always selected
+userSchema.pre(/^find/, function() {
+  this.select('+favorites');
+});
+
 userSchema.statics.createPendingNFT = async function(
   userId: string,
   inviterId: string,

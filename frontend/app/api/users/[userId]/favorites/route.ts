@@ -1,149 +1,207 @@
 import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/dbConnect';
-import User from '@/app/api/models/User';
-import Media from '@/app/api/models/Media';
-import mongoose from 'mongoose';
-import { Document } from 'mongoose';
-import { IUser } from '@/app/api/models/User';
+import clientPromise from '@/lib/mongodb';
+import { ObjectId } from 'mongodb';
 
-// Get user's favorites
-export async function GET(
-  request: Request,
-  { params }: { params: { userId: string } }
-) {
-  try {
-    await dbConnect();
-    
-    // console.log("🔍 Fetching favorites for user:", params.userId);
-
-    // First get the raw user to verify the favorites array
-    const rawUser = await User.findById(params.userId);
-    // console.log("Raw user favorites:", {
-    //   favoritesExists: !!rawUser?.favorites,
-    //   favoritesIsArray: Array.isArray(rawUser?.favorites),
-    //   rawFavorites: rawUser?.favorites,
-    //   favoritesCount: rawUser?.favorites?.length || 0
-    // });
-
-    // Then try to populate with explicit options and convert to object
-    const user = await User.findById(params.userId)
-      .populate({
-        path: 'favorites',
-        model: 'Media',
-        select: 'url filename contentType uploadDate metadata',
-        options: { strictPopulate: false }
-      })
-      .lean();  // Convert to plain object
-
-    if (!user) {
-      console.log("❌ User not found");
-      return NextResponse.json(
-        { success: false, error: 'User not found' },
-        { status: 404 }
-      );
-    }
-
-    // console.log("📝 User data:", {
-    //   id: user._id,
-    //   hasFavorites: Array.isArray(user.favorites),
-    //   favoritesCount: user.favorites?.length || 0,
-    //   favorites: user.favorites
-    // });
-
-    return NextResponse.json({
-      success: true,
-      favorites: user.favorites || []
-    });
-  } catch (error) {
-    console.error('❌ Error fetching favorites:', error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch favorites' },
-      { status: 500 }
-    );
-  }
-}
-
-// Toggle favorite status
+// Add to favs
 export async function POST(
   request: Request,
   { params }: { params: { userId: string } }
 ) {
   try {
-    await dbConnect();
+    // Get MongoDB client
+    const client = await clientPromise;
+    const db = client.db();
+    console.log('Connected to MongoDB');
+
     const { mediaId } = await request.json();
-    console.log("🔍 Processing favorite toggle:", {
+    
+    // Convert IDs to ObjectId
+    const userObjectId = new ObjectId(params.userId);
+
+    // First get current state
+    const user = await db.collection('users').findOne({
+      _id: userObjectId
+    });
+
+    console.log('Current user state:', {
+      userId: params.userId,
+      hasFavs: !!user?.favs,
+      currentFavs: user?.favs
+    });
+
+    // Check if mediaId already exists in favs
+    const isFavorited = user?.favs?.includes(mediaId);
+    
+    // Update based on current state
+    const updateOperation = isFavorited
+      ? { $pull: { favs: mediaId } }  // Remove if exists
+      : { $addToSet: { favs: mediaId } };  // Add if doesn't exist
+
+    // Update with MongoDB
+    const result = await db.collection('users').updateOne(
+      { _id: userObjectId },
+      updateOperation
+    );
+
+    // Get updated state
+    const updatedUser = await db.collection('users').findOne({
+      _id: userObjectId
+    });
+
+    console.log('Update result:', {
+      matchedCount: result.matchedCount,
+      modifiedCount: result.modifiedCount,
+      newFavs: updatedUser?.favs,
+      operation: isFavorited ? 'removed' : 'added'
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: isFavorited ? 'Removed from favs' : 'Added to favs',
+      mediaId: mediaId,
+      before: user?.favs,
+      after: updatedUser?.favs,
+      updateResult: result
+    });
+
+  } catch (error) {
+    console.error("Error updating favs:", error);
+    return NextResponse.json({ success: false, error: String(error) }, { status: 500 });
+  }
+}
+
+// Simple GET to list favs
+export async function GET(
+  request: Request,
+  { params }: { params: { userId: string } }
+) {
+  try {
+    const client = await clientPromise;
+    const db = client.db();
+    
+    const userObjectId = new ObjectId(params.userId);
+    const user = await db.collection('users').findOne({
+      _id: userObjectId
+    });
+    
+    console.log("Current favs:", user?.favs);
+
+    return NextResponse.json({
+      success: true,
+      favorites: user?.favs || []  // Return as favorites for backward compatibility
+    });
+
+  } catch (error) {
+    console.error("Error listing favs:", error);
+    return NextResponse.json({ success: false, error: String(error) }, { status: 500 });
+  }
+}
+
+// Add to favs
+export async function PUT(
+  request: Request,
+  { params }: { params: { userId: string } }
+) {
+  try {
+    // Get MongoDB client
+    const client = await clientPromise;
+    const db = client.db();
+    console.log('Connected to MongoDB');
+
+    const { mediaId } = await request.json();
+    
+    // Convert IDs to ObjectId
+    const userObjectId = new ObjectId(params.userId);
+
+    console.log("Adding to favs:", {
       userId: params.userId,
       mediaId: mediaId
     });
 
-    // Verify that the media exists
-    const media = await Media.findById(mediaId);
-    if (!media) {
-      console.log("❌ Media not found:", mediaId);
-      return NextResponse.json(
-        { success: false, error: 'Media not found' },
-        { status: 404 }
-      );
-    }
-    console.log("✅ Media found:", {
-      mediaId: media._id,
-      filename: media.fileName
+    // First get current state
+    const user = await db.collection('users').findOne({
+      _id: userObjectId
+    });
+    console.log('Current user state:', {
+      userId: params.userId,
+      hasFavs: !!user?.favs,
+      currentFavs: user?.favs
     });
 
-    let user = await User.findById(params.userId).select('+favorites').lean();
-    if (!user) {
-      console.log("❌ User not found:", params.userId);
-      return NextResponse.json(
-        { success: false, error: 'User not found' },
-        { status: 404 }
-      );
-    }
-    console.log("✅ User found:", {
-      userId: user._id,
-      currentFavorites: user.favorites?.length || 0,
-      favoritesArray: user.favorites
-    });
-
-    const mediaObjectId = new mongoose.Types.ObjectId(mediaId);
-
-    // console.log("Attempting to initialize favorites and add media...");
-    
-    // First ensure favorites exists and add the media ID
-    const result = await User.findByIdAndUpdate(
-      params.userId,
-      [
-        {
-          $set: {
-            favorites: {
-              $cond: {
-                if: { $eq: [{ $type: "$favorites" }, "missing"] },
-                then: [mediaObjectId],
-                else: { $concatArrays: ["$favorites", [mediaObjectId]] }
-              }
-            }
-          }
-        }
-      ],
-      { new: true }
+    // Update directly with MongoDB using $push
+    const result = await db.collection('users').updateOne(
+      { _id: userObjectId },
+      { 
+        $push: { favs: mediaId }  // Store the mediaId as a string in favs
+      }
     );
-    
-    // console.log("Update result:", {
-    //   _id: result?._id,
-    //   favorites: result?.favorites,
-    //   favoritesCount: result?.favorites?.length || 0
-    // });
+
+    // Get updated state
+    const updatedUser = await db.collection('users').findOne({
+      _id: userObjectId
+    });
+
+    console.log('Update result:', {
+      matchedCount: result.matchedCount,
+      modifiedCount: result.modifiedCount,
+      newFavs: updatedUser?.favs
+    });
 
     return NextResponse.json({
       success: true,
-      isFavorited: true,
-      favoritesCount: result?.favorites?.length || 0,
-      favorites: result?.favorites || []
+      message: 'Added to favs',
+      mediaId: mediaId,
+      before: user?.favs,
+      after: updatedUser?.favs,
+      updateResult: result
     });
+
   } catch (error) {
-    console.error("❌ Error in favorite toggle:", error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to toggle favorite' },
-      { status: 500 }
+    console.error("Error adding to favs:", error);
+    return NextResponse.json({ success: false, error: String(error) }, { status: 500 });
+  }
+}
+
+// Simple DELETE to remove from favs
+export async function DELETE(
+  request: Request,
+  { params }: { params: { userId: string } }
+) {
+  try {
+    const client = await clientPromise;
+    const db = client.db();
+    const { mediaId } = await request.json();
+    
+    const userObjectId = new ObjectId(params.userId);
+    
+    console.log("Removing from favs:", {
+      userId: params.userId,
+      mediaId: mediaId
+    });
+
+    const result = await db.collection('users').updateOne(
+      { _id: userObjectId },
+      { 
+        $pull: { favs: mediaId }  // Remove the string mediaId from favs
+      }
     );
+
+    // Get updated state
+    const updatedUser = await db.collection('users').findOne({
+      _id: userObjectId
+    });
+
+    console.log("After remove from favs:", updatedUser?.favs);
+
+    return NextResponse.json({
+      success: true,
+      message: 'Removed from favs',
+      result,
+      currentFavs: updatedUser?.favs || []
+    });
+
+  } catch (error) {
+    console.error("Error removing from favs:", error);
+    return NextResponse.json({ success: false, error: String(error) }, { status: 500 });
   }
 } 

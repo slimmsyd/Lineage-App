@@ -90,6 +90,7 @@ import Media from '@/app/api/models/Media';
 import Workspace from '@/app/api/models/Workspace';
 import { ImageDetailDialog } from '@/components/ImageDetailDialog';
 import Image from "next/image";
+import { toast } from "@/components/ui/use-toast";
 
 interface MediaAsset {
   id: string;
@@ -167,7 +168,7 @@ export default function Dashboard() {
         const response = await fetch(`/api/users/${session.user.id}/favorites`);
         const data = await response.json();
         if (data.success) {
-          setFavorites(data.favorites.map((fav: any) => fav._id));
+          setFavorites(data.favorites || []); // Just use the favorites array directly
         }
       } catch (error) {
         console.error('Error fetching favorites:', error);
@@ -176,6 +177,46 @@ export default function Dashboard() {
 
     fetchFavorites();
   }, [session?.user?.id]);
+
+  // Add toggleFavorite function
+  const toggleFavorite = async (mediaId: string, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent opening the detail dialog
+    if (!session?.user?.id) {
+      toast({
+        title: "Authentication required",
+        description: "Please sign in to favorite media",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/users/${session.user.id}/favorites`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ mediaId }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setFavorites(data.after || []); // Update favorites with the new array from the response
+        toast({
+          title: "Success",
+          description: data.message,
+          variant: "default",
+        });
+      }
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update favorite status",
+        variant: "destructive",
+      });
+    }
+  };
 
   useEffect(() => {
    
@@ -1164,7 +1205,7 @@ export default function Dashboard() {
                   <div className="relative flex-1 max-w-md ml-auto">
                     <Input
                       placeholder="Search memories with AI..."
-                      className="h-9 text-xs pl-9 pr-4 bg-white border-zinc-200 rounded-xl focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
+                      className="h-9 text-xs text-black pl-9 pr-4 bg-white border-zinc-200 rounded-xl focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
                     />
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
                     <Button
@@ -1253,12 +1294,19 @@ export default function Dashboard() {
                             className="object-cover rounded-lg"
                           />
                         )}
-                        {/* ... rest of your asset card content ... */}
-                        {favorites.includes(asset.id) && (
-                          <div className="absolute top-2 right-2 z-10">
-                            <Heart className="h-4 w-4 fill-red-500 text-red-500" />
-                          </div>
-                        )}
+                        {/* Add favorite button */}
+                        <button
+                          onClick={(e) => toggleFavorite(asset.id, e)}
+                          className={`absolute top-2 right-2 z-10 p-2 rounded-full bg-white/90 backdrop-blur-sm transition-opacity hover:bg-white/80 ${
+                            favorites.includes(asset.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                          }`}
+                        >
+                          <Heart 
+                            className={`h-4 w-4 ${
+                              favorites.includes(asset.id) ? 'fill-red-500 text-red-500' : 'text-gray-700'
+                            }`} 
+                          />
+                        </button>
                       </div>
                     ) : (
                       <div
