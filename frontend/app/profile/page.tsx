@@ -223,7 +223,7 @@ export default function Dashboard() {
     for (const file of selectedFiles) {
       try {
         setUploadStatus((prev) => ({ ...prev, [file.name]: "uploading" }));
-        const result = await uploadFile(file);
+        const result = await uploadFile(file, userDetails?.user?.id || "");
 
         if (result.status === "success") {
           setUploadStatus((prev) => ({ ...prev, [file.name]: "success" }));
@@ -232,7 +232,7 @@ export default function Dashboard() {
           setTransactions((prev) => ({
             ...prev,
             [file.name]: {
-              id: result.transactionId,
+              id: result.transactionId || `${Date.now()}`,
               status: "success",
               timestamp: new Date().toISOString(),
               size: file.size,
@@ -349,6 +349,7 @@ export default function Dashboard() {
           exists: false,
           user: {
             id: "",
+            _id: "",
             email: email as string,
             name: "User",
             milestones: [],
