@@ -99,6 +99,7 @@ import { cn } from "@/lib/utils";
 import { useWeb3Modal } from '@web3modal/wagmi/react'
 import { useAccount, useDisconnect, useChainId } from 'wagmi'
 import { polygonZkEvmTestnet, polygonAmoy, ethereumMainnet, polygonMainnet } from "@/lib/networks"
+import { ImageDetailDialog } from '@/components/ImageDetailDialog';
 
 interface TransactionDetails {
   id: string;
@@ -175,7 +176,7 @@ export default function Dashboard() {
     canUploadMore,
   } = useUserImages(userDetails?.user?.id || "");
 
- 
+  const [selectedImageForView, setSelectedImageForView] = useState<GridFSImage | null>(null);
 
   // Add this useEffect to handle initial wallet state
   useEffect(() => {
@@ -880,37 +881,14 @@ export default function Dashboard() {
                                       ? "ring-2 ring-[#3B35C3]"
                                       : ""
                                   }`}
-                                  onClick={async () => {
+                                  onClick={() => {
                                     if (imageLoadingStates[image.id]) return;
-                                    setSelectedImage(image.id);
-
-                                    try {
-                                      // Update formData with the new image information
-                                      setFormData((prev) => ({
-                                        ...prev,
-                                        profileImage: image.url,
-                                        profileImageId: image.id,
-                                      }));
-                                      setHasChanges(true); // Indicate that changes have been made
-
-                                      // Update local state immediately for UI feedback
-                                      setUserDetails((prev: any) => ({
-                                        ...prev,
-                                        user: {
-                                          ...prev.user,
-                                          profileImage: image.url,
-                                          profileImageId: image.id,
-                                        },
-                                      }));
-                                    } catch (error) {
-                                      console.error(
-                                        "Error updating profile image:",
-                                        error
-                                      );
-                                      setSelectedImage(null);
+                                    if (isEditMode) {
+                                      setSelectedImage(image.id);
+                                    } else {
+                                      setSelectedImageForView(image);
                                     }
                                   }}
-                                  disabled={imageLoadingStates[image.id]}
                                 >
                                   <div className="relative w-full h-full group">
                                     <Image
@@ -941,26 +919,8 @@ export default function Dashboard() {
                                             const success = await deleteImage(
                                               image.id
                                             );
-                                            if (
-                                              success &&
-                                              image.id ===
-                                                userDetails?.user
-                                                  ?.profileImageId
-                                            ) {
-                                              // If deleted image was profile image, reset it
-                                              setFormData((prev) => ({
-                                                ...prev,
-                                                profileImage: "",
-                                                profileImageId: "",
-                                              }));
-                                              setUserDetails((prev: any) => ({
-                                                ...prev,
-                                                user: {
-                                                  ...prev.user,
-                                                  profileImage: "",
-                                                  profileImageId: "",
-                                                },
-                                              }));
+                                            if (success) {
+                                              refreshImages();
                                             }
                                           }
                                         }}
@@ -968,14 +928,13 @@ export default function Dashboard() {
                                         <Trash2 className="w-4 h-4 text-white" />
                                       </button>
                                     )}
+                                    {userDetails?.user &&
+                                      userDetails.user.profileImageId === image.id && (
+                                        <div className="absolute inset-0 bg-[#3B35C3] bg-opacity-20 flex items-center justify-center">
+                                          <Check className="w-6 h-6 text-white" />
+                                        </div>
+                                      )}
                                   </div>
-                                  {userDetails?.user &&
-                                    userDetails.user.profileImageId ===
-                                      image.id && (
-                                      <div className="absolute inset-0 bg-[#3B35C3] bg-opacity-20 flex items-center justify-center">
-                                        <Check className="w-6 h-6 text-white" />
-                                      </div>
-                                    )}
                                 </button>
                               ))
                             )}
@@ -2122,6 +2081,15 @@ export default function Dashboard() {
           />
         </ResizablePanel>
       </ResizablePanelGroup>
+
+      {/* Image Detail Dialog */}
+      {selectedImageForView && (
+        <ImageDetailDialog
+          isOpen={!!selectedImageForView}
+          onClose={() => setSelectedImageForView(null)}
+          image={selectedImageForView}
+        />
+      )}
     </div>
   );
 }
