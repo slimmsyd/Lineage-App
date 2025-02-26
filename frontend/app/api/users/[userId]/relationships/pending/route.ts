@@ -4,13 +4,13 @@ import RelationshipRequest from '@/app/api/models/RelationshipRequest';
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { userId: string } }
 ) {
   try {
     await dbConnect();
     
     const requests = await RelationshipRequest.find({
-      toUserId: params.id,
+      toUserId: params.userId,
       status: 'pending'
     }).populate('fromUserId', 'name');
 
@@ -27,6 +27,7 @@ export async function GET(
       requests: formattedRequests 
     });
   } catch (error: any) {
+    console.error('Error fetching pending requests:', error);
     return NextResponse.json(
       { success: false, error: error.message },
       { status: 500 }

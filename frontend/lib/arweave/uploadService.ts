@@ -1,6 +1,4 @@
-import { TransactionManager, TransactionMetadata, TransactionResult } from './transaction';
 import { QuotaManager } from './quotaManager';
-import { masterWallet } from './masterWallet';
 
 export interface UploadOptions {
     file: File;
@@ -10,18 +8,28 @@ export interface UploadOptions {
     onProgress?: (progress: number) => void;
 }
 
-export interface UploadResponse extends TransactionResult {
+export interface UploadResponse {
+    status: 'success' | 'error';
+    id: string;
+    message?: string;
     quotaRemaining?: number;
+    arweaveId?: string;
+    arweaveUrl?: string;
+    pinataHash?: string;
+    pinataUrl?: string;
+    storage?: 'arweave' | 'pinata' | 'mongodb';
 }
 
 export class UploadService {
     static async upload(options: UploadOptions): Promise<UploadResponse> {
         try {
-            // Check wallet status
-            const walletState = await masterWallet.getWalletState();
-            if (!walletState) {
-                throw new Error('Master wallet not initialized');
-            }
+            console.log('Starting upload process...', {
+                fileName: options.file.name,
+                fileSize: options.file.size,
+                fileType: options.file.type,
+                userId: options.userId,
+                familyId: options.familyId
+            });
 
             // Check user quota
             const quotaCheck = await QuotaManager.checkQuota(options.userId, options.file.size);
@@ -34,38 +42,47 @@ export class UploadService {
                 };
             }
 
-            // Prepare file data
-            const buffer = await options.file.arrayBuffer();
-
-            // Prepare metadata
-            const metadata: TransactionMetadata = {
-                userId: options.userId,
-                familyId: options.familyId,
-                contentType: options.file.type,
+            // Prepare form data
+            const formData = new FormData();
+            formData.append('file', options.file);
+            formData.append('userId', options.userId);
+            formData.append('workspaceId', options.familyId);
+            formData.append('contentType', options.file.type);
+            formData.append('metadata', JSON.stringify({
                 accessControl: options.accessControl,
                 originalOwner: options.userId
-            };
+            }));
 
-            // Create and upload transaction
-            const result = await TransactionManager.createTransaction(
-                buffer,
-                metadata,
-                options.onProgress
-            );
+            // Upload to API endpoint
+            console.log('Uploading to API endpoint...');
+            const response = await fetch('/api/media/upload', {
+                method: 'POST',
+                body: formData
+            });
 
-            if (result.status === 'success') {
-                // Update quota
-                await QuotaManager.updateQuota(options.userId, options.file.size);
+            const data = await response.json();
+            console.log('Upload response:', data);
 
-                return {
-                    ...result,
-                    quotaRemaining: quotaCheck.remainingStorage - options.file.size
-                };
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Failed to upload file');
             }
 
-            return result;
+            // Update quota
+            await QuotaManager.updateQuota(options.userId, options.file.size);
+
+            return {
+                status: 'success',
+                id: data.mediaId,
+                arweaveId: data.arweaveId,
+                arweaveUrl: data.arweaveUrl,
+                pinataHash: data.pinataHash,
+                pinataUrl: data.pinataUrl,
+                storage: data.storage,
+                quotaRemaining: quotaCheck.remainingStorage - options.file.size
+            };
 
         } catch (error) {
+            console.error('Upload failed:', error);
             return {
                 id: '',
                 status: 'error',
@@ -74,20 +91,33 @@ export class UploadService {
         }
     }
 
-    static async getUploadStatus(transactionId: string): Promise<string> {
+    static async getUploadStatus(mediaId: string): Promise<string> {
         try {
-            const transaction = await TransactionManager.getTransaction(transactionId);
-            return transaction ? 'completed' : 'pending';
+            const response = await fetch(`/api/media/${mediaId}/status`);
+            const data = await response.json();
+            return data.status || 'error';
         } catch (error) {
             return 'error';
         }
     }
 
     static async getUserUploads(userId: string): Promise<string[]> {
-        return TransactionManager.getUserTransactions(userId);
+        try {
+            const response = await fetch(`/api/media/user/${userId}`);
+            const data = await response.json();
+            return data.success ? data.mediaIds : [];
+        } catch (error) {
+            return [];
+        }
     }
 
     static async getFamilyUploads(familyId: string): Promise<string[]> {
-        return TransactionManager.getFamilyTransactions(familyId);
+        try {
+            const response = await fetch(`/api/media/workspace/${familyId}`);
+            const data = await response.json();
+            return data.success ? data.mediaIds : [];
+        } catch (error) {
+            return [];
+        }
     }
 } 

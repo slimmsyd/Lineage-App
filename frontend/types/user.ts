@@ -9,6 +9,7 @@ export interface Milestone {
 export interface UserDetails {
   user: {
     id: string;
+    _id: string;
     name: string;
     email: string;
     profileImage?: string;
@@ -25,6 +26,12 @@ export interface UserDetails {
     milestones?: Milestone[];
     contributions?: string[];
     primaryWallet?: string;
+    workspaces?: Array<{
+      _id: string;
+      workspaceId: string;
+      role?: string;
+      joinedAt?: string;
+    }>;
   };
   exists: boolean;
 } 

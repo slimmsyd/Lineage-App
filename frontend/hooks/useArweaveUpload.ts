@@ -1,124 +1,106 @@
-import { useState, useCallback } from 'react';
-import { TransactionManager } from '@/lib/arweave/transaction';
+import { useState } from 'react';
 
-interface UseArweaveUploadProps {
-    userId: string;
-    familyId: string;
+interface UploadProgress {
+  progress: number;
+  fileName: string;
 }
 
-interface FileMetadata {
-    fileName: string;
-    fileType: string;
-    fileSize: number;
-    contentType: string;
-    people?: Array<{ id: string; name: string }>;
-    date?: string | null;
-    location?: string;
-    description?: string;
-    uploadedAt: string;
-    [key: string]: any;
+interface ArweaveUploadProps {
+  userId: string;
+  familyId: string;
 }
 
-interface UseArweaveUploadReturn {
-    uploadFile: (file: File, metadata?: FileMetadata) => Promise<any>;
-    uploadProgress: { progress: number } | null;
-    isUploading: boolean;
-    error: string | null;
+interface UploadResult {
+  status: 'success' | 'error';
+  transactionId?: string;
+  message?: string;
 }
 
-export const useArweaveUpload = ({
-    userId,
-    familyId
-}: UseArweaveUploadProps): UseArweaveUploadReturn => {
-    const [uploadProgress, setUploadProgress] = useState<{ progress: number } | null>(null);
-    const [isUploading, setIsUploading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+export function useArweaveUpload({ userId, familyId }: ArweaveUploadProps) {
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-    const uploadFile = useCallback(async (file: File, metadata?: FileMetadata) => {
-        console.log('Starting file upload:', {
-            fileName: file.name,
-            fileSize: file.size,
-            fileType: file.type,
-            userId,
-            familyId,
-            metadata
-        });
+  const uploadFile = async (file: File, metadata: any): Promise<UploadResult> => {
+    try {
+      // Validate required fields
+      if (!userId) {
+        throw new Error('User ID is required for upload');
+      }
 
-        setIsUploading(true);
-        setError(null);
-        setUploadProgress(null);
+      if (!familyId) {
+        throw new Error('Workspace ID is required for upload');
+      }
 
-        try {
-            console.log('Converting file to ArrayBuffer...');
-            const buffer = await file.arrayBuffer();
-            console.log('File converted:', {
-                bufferSize: buffer.byteLength
-            });
+      console.log('Starting file upload...', {
+        fileName: file.name,
+        fileSize: file.size,
+        fileType: file.type,
+        userId,
+        familyId,
+        metadata
+      });
 
-            // Prepare transaction metadata
-            const transactionMetadata = {
-                userId,
-                familyId,
-                contentType: file.type,
-                accessControl: [familyId],
-                originalOwner: userId,
-                // Add custom metadata if provided
-                ...(metadata && {
-                    customMetadata: {
-                        ...metadata,
-                        // Ensure these fields are always present
-                        fileName: file.name,
-                        fileType: file.type,
-                        fileSize: file.size
-                    }
-                })
-            };
+      setIsUploading(true);
+      setError(null);
+      setUploadProgress({ fileName: file.name, progress: 0 });
 
-            console.log('Creating transaction with metadata:', transactionMetadata);
-            const result = await TransactionManager.createTransaction(
-                buffer,
-                transactionMetadata,
-                (progress) => {
-                    console.log('Upload progress:', progress);
-                    setUploadProgress({ progress });
-                }
-            );
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('userId', userId);
+      formData.append('workspaceId', familyId);
+      formData.append('contentType', metadata.contentType || 'image');
+      formData.append('metadata', JSON.stringify({
+        ...metadata,
+        userId,
+        workspaceId: familyId
+      }));
 
-            console.log('Transaction result:', result);
+      console.log('Uploading to API endpoint with formData:', {
+        userId: formData.get('userId'),
+        workspaceId: formData.get('workspaceId'),
+        contentType: formData.get('contentType'),
+        metadata: formData.get('metadata')
+      });
 
-            if (result.status === 'error') {
-                console.error('Upload failed:', result.message);
-                setError(result.message || 'Upload failed');
-            }
+      const response = await fetch('/api/media/upload', {
+        method: 'POST',
+        body: formData,
+      });
 
-            return {
-                status: result.status,
-                transactionId: result.id,
-                message: result.message
-            };
-        } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred';
-            console.error('Upload error:', {
-                error: err,
-                errorMessage,
-                errorStack: err instanceof Error ? err.stack : undefined
-            });
-            setError(errorMessage);
-            return {
-                status: 'error',
-                transactionId: '',
-                message: errorMessage
-            };
-        } finally {
-            setIsUploading(false);
-            console.log('Upload process completed');
-        }
-    }, [userId, familyId]);
+      const data = await response.json();
+      console.log('Upload response:', data);
 
-    return {
-        uploadFile,
-        uploadProgress,
-        isUploading,
-        error
-    };
-}; 
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Failed to upload file');
+      }
+
+      setUploadProgress({ fileName: file.name, progress: 100 });
+
+      return {
+        status: 'success',
+        transactionId: data.arweaveId || data.mediaId,
+        message: 'File uploaded successfully'
+      };
+
+    } catch (err) {
+      console.error('Upload failed:', err);
+      const errorMessage = err instanceof Error ? err.message : 'Failed to upload file';
+      setError(errorMessage);
+      return {
+        status: 'error',
+        message: errorMessage
+      };
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  return {
+    uploadFile,
+    uploadProgress,
+    isUploading,
+    error,
+    setError
+  };
+} 

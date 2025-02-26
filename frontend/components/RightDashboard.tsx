@@ -196,7 +196,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   const fetchWorkspaces = async () => {
     try {
-      console.log('Fetching workspaces for email:', session?.user?.email);
+      // console.log('Fetching workspaces for email:', session?.user?.email);
       const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(session?.user?.email || '')}`);
       
       if (!response.ok) {
@@ -211,21 +211,21 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       }
 
       const data = await response.json();
-      console.log('Workspace data received:', data);
+      // console.log('Workspace data received:', data);
 
       if (data.success) {
-        console.log('Setting workspaces:', data.workspaces.length);
+        // console.log('Setting workspaces:', data.workspaces.length);
         setWorkspaces(data.workspaces);
         
         // Set the first workspace as selected if we have workspaces and no workspace is currently selected
         if (data.workspaces.length > 0 && !selectedWorkspace) {
           const firstWorkspace = data.workspaces[0];
-          console.log('Setting first workspace:', firstWorkspace);
+          // console.log('Setting first workspace:', firstWorkspace);
           setSelectedWorkspace(firstWorkspace);
           fetchWorkspaceMembers(firstWorkspace.workspaceId._id);
         }
       } else {
-        console.error('Workspace fetch returned success: false', data);
+        // console.error('Workspace fetch returned success: false', data);
         setError(data.error || 'Failed to fetch workspaces');
       }
     } catch (error) {
@@ -677,7 +677,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       const data = await response.json();
       
       if (data.success) {
-        console.log("Pending NFTs found:", data.pendingNFTs);
+        // console.log("Pending NFTs found:", data.pendingNFTs);
         setPendingRelationshipNFTs(data.pendingNFTs);
       }
     } catch (error) {
@@ -688,7 +688,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
   useEffect(() => {
 
-    console.log("pending relationship nfts heeee", pendingRelationshipNFTs)
+    // console.log("pending relationship nfts heeee", pendingRelationshipNFTs)
    
   }, [pendingRelationshipNFTs])
   

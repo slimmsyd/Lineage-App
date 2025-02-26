@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { mediaSchema } from '@/app/api/models/Media';
-import { workspaceSchema } from '@/app/api/models/Workspace';
+import {workspaceSchema} from '@/app/api/models/Workspace';
 import { userSchema } from '@/app/api/models/User';
 
 const MONGODB_URI = process.env.MONGODB_URI!;
