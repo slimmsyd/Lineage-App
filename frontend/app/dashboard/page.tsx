@@ -1231,7 +1231,7 @@ export default function Dashboard() {
                       className={`h-8 w-8 p-0 ${viewMode === 'grid' ? 'bg-white shadow-sm' : ''}`}
                       onClick={() => setViewMode('grid')}
                     >
-                      <Grid className="h-4 w-4 text-zinc-600" />
+                      <Grid2X2 className="h-4 w-4 text-zinc-600" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -1262,53 +1262,63 @@ export default function Dashboard() {
                       <div
                         key={asset.id}
                         onClick={() => setSelectedAsset(asset)}
-                        className="relative group cursor-pointer"
+                        className="relative group cursor-pointer rounded-lg overflow-hidden"
                       >
-                        {(asset.contentType === 'video' || asset.contentType?.startsWith('video/')) ? (
-                          <div className="relative aspect-square">
-                            {thumbnails[asset.id] ? (
-                              <>
-                                <Image
-                                  src={thumbnails[asset.id]}
-                                  alt={asset.filename}
-                                  fill
-                                  className="object-cover rounded-lg"
-                                />
-                                <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <FileVideo className="w-8 h-8 text-white" />
+                        <div className="relative aspect-square">
+                          {(asset.contentType === 'video' || asset.contentType?.startsWith('video/')) ? (
+                            <>
+                              {thumbnails[asset.id] ? (
+                                <>
+                                  <Image
+                                    src={thumbnails[asset.id]}
+                                    alt={asset.filename}
+                                    fill
+                                    className="object-cover"
+                                  />
+                                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <FileVideo className="w-8 h-8 text-white" />
+                                  </div>
+                                </>
+                              ) : (
+                                <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+                                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-300"></div>
                                 </div>
-                              </>
-                            ) : (
-                              // Loading state or fallback
-                              <div className="w-full h-full bg-gray-100 rounded-lg flex items-center justify-center">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-300"></div>
-                              </div>
-                            )}
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <Image
+                                src={asset.url}
+                                alt={asset.filename}
+                                fill
+                                className="object-cover"
+                              />
+                              <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </>
+                          )}
+
+                          {/* Favorite button */}
+                          <button
+                            onClick={(e) => toggleFavorite(asset.id, e)}
+                            className={`absolute top-2 right-2 z-10 p-2 rounded-full bg-white/90 backdrop-blur-sm transition-all duration-200 hover:bg-white/80 ${
+                              favorites.includes(asset.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                            }`}
+                          >
+                            <Heart 
+                              className={`h-4 w-4 ${
+                                favorites.includes(asset.id) ? 'fill-red-500 text-red-500' : 'text-gray-700'
+                              }`} 
+                            />
+                          </button>
+
+                          {/* Filename overlay on hover */}
+                          <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                            <p className="text-sm text-white truncate">{asset.filename}</p>
                           </div>
-                        ) : (
-                          // Existing image rendering
-                          <Image
-                            src={asset.url}
-                            alt={asset.filename}
-                            fill
-                            className="object-cover rounded-lg"
-                          />
-                        )}
-                        {/* Add favorite button */}
-                        <button
-                          onClick={(e) => toggleFavorite(asset.id, e)}
-                          className={`absolute top-2 right-2 z-10 p-2 rounded-full bg-white/90 backdrop-blur-sm transition-opacity hover:bg-white/80 ${
-                            favorites.includes(asset.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                          }`}
-                        >
-                          <Heart 
-                            className={`h-4 w-4 ${
-                              favorites.includes(asset.id) ? 'fill-red-500 text-red-500' : 'text-gray-700'
-                            }`} 
-                          />
-                        </button>
+                        </div>
                       </div>
                     ) : (
+                      // List view item
                       <div
                         key={asset.id}
                         className="flex items-center gap-3 p-3 hover:bg-zinc-50 rounded-lg cursor-pointer border border-transparent hover:border-zinc-200 transition-all duration-200"
@@ -1316,7 +1326,13 @@ export default function Dashboard() {
                       >
                         <div className="w-12 h-12 rounded-lg overflow-hidden bg-zinc-100 flex-shrink-0">
                           {asset.contentType.startsWith('image') ? (
-                            <img src={asset.url} alt="" className="w-full h-full object-cover" />
+                            <Image
+                              src={asset.url}
+                              alt={asset.filename}
+                              width={48}
+                              height={48}
+                              className="object-cover w-full h-full"
+                            />
                           ) : asset.contentType.startsWith('video/') ? (
                             <div className="w-full h-full flex items-center justify-center bg-purple-50">
                               <FileVideo className="w-6 h-6 text-purple-500" />
@@ -1332,12 +1348,8 @@ export default function Dashboard() {
                           <div className="flex items-center gap-3 mt-1">
                             {asset.metadata?.date && (
                               <div className="flex items-center gap-1 text-xs text-zinc-500">
-                                <Calendar className="w-3 h-3" />
-                                <span>{new Date(asset.metadata.date).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  year: 'numeric'
-                                })}</span>
+                                <CalendarIcon className="w-3 h-3" />
+                                <span>{new Date(asset.metadata.date).toLocaleDateString()}</span>
                               </div>
                             )}
                             {asset.metadata?.location && (
@@ -1354,15 +1366,19 @@ export default function Dashboard() {
                             )}
                           </div>
                         </div>
-                        <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 text-zinc-400 hover:text-zinc-600"
-                          >
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavorite(asset.id, e);
+                          }}
+                          className={`p-2 rounded-full hover:bg-zinc-100 transition-colors duration-200`}
+                        >
+                          <Heart 
+                            className={`h-4 w-4 ${
+                              favorites.includes(asset.id) ? 'fill-red-500 text-red-500' : 'text-zinc-400'
+                            }`} 
+                          />
+                        </button>
                       </div>
                     )
                   ))}
