@@ -27,6 +27,22 @@ import {
   FileImage,
   FileVideo,
   Upload,
+  Grid2X2,
+  List,
+  Clock,
+  Star,
+  Heart,
+  Share2,
+  ChevronRight,
+  FolderIcon,
+  Grid,
+  MoreVertical,
+  Search,
+  Sparkles,
+  Blocks,
+  MapPin,
+  BookOpen,
+  X,
 } from "lucide-react";
 import {
   ResizableHandle,
@@ -42,9 +58,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-
-
-
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
@@ -59,7 +81,7 @@ import { useSession } from "next-auth/react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { Calendar } from "@/components/ui/calendar";
-import { Check, ChevronsUpDown, MapPin, BookOpen, X } from "lucide-react";
+import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -67,6 +89,7 @@ import { Textarea } from "@/components/ui/textarea";
 import Media from '@/app/api/models/Media';
 import Workspace from '@/app/api/models/Workspace';
 import { ImageDetailDialog } from '@/components/ImageDetailDialog';
+import Image from "next/image";
 
 interface MediaAsset {
   id: string;
@@ -83,6 +106,7 @@ interface MediaAsset {
     story?: string;
     storage?: string;
     size?: number;
+    onChain?: boolean;
   };
 }
 
@@ -92,6 +116,7 @@ interface TransactionDetails {
   timestamp: string;
   size: number;
   type: string;
+  onChain?: boolean;
 }
 
 interface WorkspaceDetails {
@@ -101,6 +126,15 @@ interface WorkspaceDetails {
   joinedAt?: string;
 }
 
+interface FolderItem {
+  id: string;
+  name: string;
+  icon: React.ReactNode;
+  count: number;
+  color: string;
+  path: string;
+}
+
 export default function Dashboard() {
   const { data: session } = useSession();
   const [dragActive, setDragActive] = useState(false);
@@ -108,6 +142,7 @@ export default function Dashboard() {
   const [uploadStatus, setUploadStatus] = useState<{ [key: string]: string }>(
     {}
   );
+
   const [isLoading, setIsLoading] = useState(false);
   const [transactions, setTransactions] = useState<{
     [key: string]: TransactionDetails;
@@ -115,15 +150,35 @@ export default function Dashboard() {
 
   const [userDetails, setUserDetails] = useState<UserDetails | null>(null);
 
-  console.log("[Dashboard] Current session:", session);
-  console.log("[Dashboard] Current userDetails:", userDetails);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [currentFolder, setCurrentFolder] = useState<string>('recent');
 
-  // Add effect to log userDetails changes
+  const [thumbnails, setThumbnails] = useState<{ [key: string]: string }>({});
+
+  const [selectedAsset, setSelectedAsset] = useState<any>(null);
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
+
   useEffect(() => {
-    console.log("[Dashboard] userDetails changed:", {
-      hasUser: !!userDetails?.user,
-      workspaceId: userDetails?.user?.workspaces?.[0]?.workspaceId
-    });
+    // Fetch user's favorites when component mounts
+    const fetchFavorites = async () => {
+      if (!session?.user?.id) return;
+      try {
+        const response = await fetch(`/api/users/${session.user.id}/favorites`);
+        const data = await response.json();
+        if (data.success) {
+          setFavorites(data.favorites.map((fav: any) => fav._id));
+        }
+      } catch (error) {
+        console.error('Error fetching favorites:', error);
+      }
+    };
+
+    fetchFavorites();
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+   
   }, [userDetails]);
 
   const { uploadFile, uploadProgress, isUploading, error: uploadError, setError } = useArweaveUpload({
@@ -134,25 +189,14 @@ export default function Dashboard() {
   const workspaceId = userDetails?.user?.workspaces?.[0]?.workspaceId;
   const { assets, isLoading: assetsLoading, error: assetsError, deleteAsset } = useWorkspaceAssets(workspaceId);
 
-
-  
   useEffect(() => {
-    console.log("[Dashboard] Assets loaded:", {
-      count: assets.length,
-      loading: assetsLoading,
-      error: assetsError
-    });
-    console.log("[Dashboard] Assets:", assets);
+
+    console.log("assets", assets);
+  
   }, [assets, assetsLoading, assetsError]);
 
-  // Log workspace ID changes
   useEffect(() => {
-    console.log("[Dashboard] workspaceId updated:", workspaceId);
   }, [workspaceId]);
-
-  console.log("[Dashboard] Images loading state:", assetsLoading);
-  console.log("[Dashboard] Images error state:", assetsError);
-  console.log("[Dashboard] Number of images:", assets.length);
 
   const [selectedContentType, setSelectedContentType] = useState<string>("image");
   const [metadata, setMetadata] = useState({
@@ -165,7 +209,6 @@ export default function Dashboard() {
   const [familyMembers, setFamilyMembers] = useState<Array<{ id: string; name: string; email: string }>>([]);
   const [openCalendar, setOpenCalendar] = useState(false);
   const [openPeopleSelector, setOpenPeopleSelector] = useState(false);
-  const [selectedAsset, setSelectedAsset] = useState<MediaAsset | null>(null);
   
   const fetchUserDetails = async () => {
     setIsLoading(true);
@@ -220,16 +263,12 @@ export default function Dashboard() {
     }
   }, [session]); // Only depend on session changes
 
-
   useEffect(() => {
     if (userDetails?.user?.id && userDetails?.user?.workspaces?.[0]?.workspaceId) {
       setError(null);
     }
-
-
-
   }, [userDetails]);
-  // Fetch family members for auto-suggestion
+
   useEffect(() => {
     const fetchFamilyMembers = async () => {
       try {
@@ -288,10 +327,6 @@ export default function Dashboard() {
     fetchFamilyMembers();
   }, [session]);
 
-
-
-  
-  // Add workspace ID fetching
   useEffect(() => {
     const fetchWorkspaceId = async () => {
       if (userDetails?.user?.id) {
@@ -347,12 +382,21 @@ export default function Dashboard() {
       try {
         setUploadStatus((prev) => ({ ...prev, [file.name]: "uploading" }));
         
-        // Create metadata object
+        // Automatically determine content type from file
+        const contentType = file.type.startsWith('video/') ? 'video' : 
+                           file.type.startsWith('image/') ? 'image' : 
+                           'document';
+
+
+      ;
+
+        
+        // Create metadata object with onChain field
         const fileMetadata = {
           fileName: file.name,
           fileType: file.type,
           fileSize: file.size,
-          contentType: selectedContentType,
+          contentType: contentType, // Use detected content type instead of selectedContentType
           people: metadata.people,
           date: metadata.date ? metadata.date.toISOString() : null,
           location: metadata.location,
@@ -360,16 +404,27 @@ export default function Dashboard() {
           story: metadata.story,
           uploadedAt: new Date().toISOString(),
           userId: userDetails.user._id,
-          workspaceId: userDetails.user.workspaces[0].workspaceId
+          workspaceId: userDetails.user.workspaces[0].workspaceId,
+          onChain: false
         };
         
         // Upload file with metadata
         const result = await uploadFile(file, fileMetadata);
 
         if (result.status === "success") {
+          // Update onChain status based on where it was successfully stored
+          const isOnChain = result.transactionId?.startsWith('ar') || // Arweave transaction
+                           result.transactionId?.startsWith('Qm');    // IPFS/Pinata hash
+
+          // Update metadata with final onChain status
+          const updatedMetadata = {
+            ...fileMetadata,
+            onChain: isOnChain
+          };
+
           setUploadStatus((prev) => ({ ...prev, [file.name]: "success" }));
 
-          // Store transaction details
+          // Store transaction details with onChain status
           setTransactions((prev) => ({
             ...prev,
             [file.name]: {
@@ -378,6 +433,7 @@ export default function Dashboard() {
               timestamp: new Date().toISOString(),
               size: file.size,
               type: file.type,
+              onChain: isOnChain // Include in transaction details
             },
           }));
 
@@ -388,7 +444,8 @@ export default function Dashboard() {
             fileSize: `${(file.size / 1024).toFixed(2)} KB`,
             fileType: file.type,
             timestamp: new Date().toISOString(),
-            metadata: fileMetadata
+            metadata: updatedMetadata,
+            onChain: isOnChain
           });
         } else {
           setUploadStatus((prev) => ({ ...prev, [file.name]: "error" }));
@@ -426,6 +483,95 @@ export default function Dashboard() {
   const handleNavigation = (page: string) => {
     router.push(`/${page}`); 
   };
+
+  const folders: FolderItem[] = [
+    {
+      id: 'recent',
+      name: 'Recent Uploads',
+      icon: <Clock className="w-4 h-4" />,
+      count: assets?.length || 0,
+      color: 'text-blue-500',
+      path: '/recent'
+    },
+    {
+      id: 'favorites',
+      name: 'Favorites',
+      icon: <Star className="w-4 h-4" />,
+      count: 0,
+      color: 'text-yellow-500',
+      path: '/favorites'
+    },
+    {
+      id: 'family',
+      name: 'Family Memories',
+      icon: <Heart className="w-4 h-4" />,
+      count: 0,
+      color: 'text-red-500',
+      path: '/family'
+    },
+    {
+      id: 'shared',
+      name: 'Shared with Me',
+      icon: <Share2 className="w-4 h-4" />,
+      count: 0,
+      color: 'text-green-500',
+      path: '/shared'
+    }
+  ];
+
+  // Add this function to generate thumbnails
+  const generateThumbnail = (url: string) => {
+    const video = document.createElement('video');
+    video.src = url;
+    video.crossOrigin = "anonymous";
+    video.muted = true;
+    video.currentTime = 1; // Seek to 1 second
+
+    return new Promise<string>((resolve, reject) => {
+      video.onloadeddata = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const thumbnailUrl = canvas.toDataURL('image/jpeg');
+        resolve(thumbnailUrl);
+      };
+
+      video.onerror = (e) => {
+        console.error('Error generating thumbnail:', e);
+        reject(e);
+      };
+    });
+  };
+
+  // Add useEffect to generate thumbnails for videos
+  useEffect(() => {
+    const generateThumbnails = async () => {
+      const newThumbnails: { [key: string]: string } = {};
+      
+      for (const asset of assets || []) {
+        if (asset.contentType === 'video' || asset.contentType?.startsWith('video/')) {
+          try {
+            const thumbnail = await generateThumbnail(asset.url);
+            newThumbnails[asset.id] = thumbnail;
+          } catch (error) {
+            console.error('Error generating thumbnail for video:', asset.id, error);
+          }
+        }
+      }
+      
+      setThumbnails(newThumbnails);
+    };
+
+    if (assets?.length) {
+      generateThumbnails();
+    }
+  }, [assets]);
+
+  const filteredAssets = assets.filter(asset => 
+    !showFavoritesOnly || favorites.includes(asset.id)
+  );
 
   return (
     <div className="flex h-screen bg-white">
@@ -969,75 +1115,208 @@ export default function Dashboard() {
             </div>
 
             <div className="flex-1 p-2 md:p-4 flex flex-col">
+
+            <div className="flex items-center gap-2 overflow-x-auto p-2  scrollbar-hide">
+                  {/* Recent/Modified Filter */}
+                  <Select defaultValue="recent">
+                    <SelectTrigger className="w-[140px] h-9 text-xs text-black bg-white border-zinc-200 rounded-xl">
+                      <SelectValue placeholder="Sort by" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectLabel className="text-xs">Time Range</SelectLabel>
+                        <SelectItem value="recent" className="text-xs">Most Recent</SelectItem>
+                        <SelectItem value="oldest" className="text-xs">Oldest First</SelectItem>
+                        <SelectItem value="modified" className="text-xs">Last Modified</SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+
+                  {/* Smart Filters */}
+                  <div className="flex gap-2 text-black">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 px-4 text-xs bg-white border-zinc-200 rounded-xl hover:bg-[#F9F9FF] hover:border-[#3B35C3]/30 hover:text-[#3B35C3] transition-all duration-200"
+                    >
+                      <Clock className="mr-2 h-3 w-3" />
+                      Last 7 Days
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 px-4 text-xs bg-white border-zinc-200 rounded-xl hover:bg-[#F9F9FF] hover:border-[#3B35C3]/30 hover:text-[#3B35C3] transition-all duration-200"
+                    >
+                      <Star className="mr-2 h-3 w-3" />
+                      Favorites
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 px-4 text-xs bg-white border-zinc-200 rounded-xl hover:bg-[#F9F9FF] hover:border-[#3B35C3]/30 hover:text-[#3B35C3] transition-all duration-200"
+                    >
+                      <Blocks className="mr-2 h-3 w-3" />
+                      On-Chain
+                    </Button>
+                  </div>
+
+                  {/* Smart Search with AI */}
+                  <div className="relative flex-1 max-w-md ml-auto">
+                    <Input
+                      placeholder="Search memories with AI..."
+                      className="h-9 text-xs pl-9 pr-4 bg-white border-zinc-200 rounded-xl focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
+                    />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 h-5 w-5 p-0 hover:bg-[#F9F9FF] text-zinc-400 hover:text-[#3B35C3]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+
+
+
+              {/* Header Controls Section */}
+              <div className="flex flex-col gap-4 mb-6">
+                {/* View Mode Toggle */}
+                <div className="flex justify-end">
+                  <div className="bg-zinc-100 rounded-lg p-1 flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={`h-8 w-8 p-0 ${viewMode === 'grid' ? 'bg-white shadow-sm' : ''}`}
+                      onClick={() => setViewMode('grid')}
+                    >
+                      <Grid className="h-4 w-4 text-zinc-600" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={`h-8 w-8 p-0 ${viewMode === 'list' ? 'bg-white shadow-sm' : ''}`}
+                      onClick={() => setViewMode('list')}
+                    >
+                      <List className="h-4 w-4 text-zinc-600" />
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Sort & Filter Controls */}
+                
+              </div>
+
               {assetsLoading ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="animate-spin h-6 w-6 border-2 border-[#3B35C3] border-t-transparent rounded-full"></div>
                 </div>
               ) : assets && assets.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {assets.map((asset) => (
-                    <div
-                      key={asset.id}
-                      className="relative group aspect-square rounded-lg overflow-hidden border border-zinc-100 bg-white hover:border-[#3B35C3]/20 transition-all duration-200 cursor-pointer"
-                      onClick={() => setSelectedAsset(asset)}
-                    >
-                      {asset.contentType.startsWith('image') ? (
-                        <div className="relative w-full h-full">
-                          <img
-                            src={asset.url}
-                            alt={asset.metadata?.description || asset.filename}
-                            className="w-full h-full object-cover"
-                          />
-                          {/* Hover Overlay */}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300">
-                            <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-                              <div className="space-y-2">
-                                <h3 className="text-sm font-medium truncate">
-                                  {asset.filename}
-                                </h3>
-                                <div className="flex items-center gap-2 text-xs text-white/80">
-                                  {asset.metadata?.date && (
-                                    <div className="flex items-center gap-1">
-                                      <Calendar className="w-3 h-3" />
-                                      <span>{new Date(asset.metadata.date).toLocaleDateString('en-US', {
-                                        month: 'short',
-                                        day: 'numeric',
-                                        year: 'numeric'
-                                      })}</span>
-                                    </div>
-                                  )}
-                                  {asset.metadata?.location && (
-                                    <>
-                                      <span>•</span>
-                                      <div className="flex items-center gap-1">
-                                        <MapPin className="w-3 h-3" />
-                                        <span>{asset.metadata.location}</span>
-                                      </div>
-                                    </>
-                                  )}
+                <div className={viewMode === 'grid' ? 
+                  "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" :
+                  "space-y-2"
+                }>
+                  {filteredAssets.map((asset) => (
+                    viewMode === 'grid' ? (
+                      <div
+                        key={asset.id}
+                        onClick={() => setSelectedAsset(asset)}
+                        className="relative group cursor-pointer"
+                      >
+                        {(asset.contentType === 'video' || asset.contentType?.startsWith('video/')) ? (
+                          <div className="relative aspect-square">
+                            {thumbnails[asset.id] ? (
+                              <>
+                                <Image
+                                  src={thumbnails[asset.id]}
+                                  alt={asset.filename}
+                                  fill
+                                  className="object-cover rounded-lg"
+                                />
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <FileVideo className="w-8 h-8 text-white" />
                                 </div>
-                                {asset.metadata?.people && asset.metadata.people.length > 0 && (
-                                  <div className="flex items-center gap-1 text-xs text-white/80 mt-1">
-                                    <Users className="w-3 h-3" />
-                                    <span>{asset.metadata.people.length} people</span>
-                                  </div>
-                                )}
+                              </>
+                            ) : (
+                              // Loading state or fallback
+                              <div className="w-full h-full bg-gray-100 rounded-lg flex items-center justify-center">
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-300"></div>
                               </div>
+                            )}
+                          </div>
+                        ) : (
+                          // Existing image rendering
+                          <Image
+                            src={asset.url}
+                            alt={asset.filename}
+                            fill
+                            className="object-cover rounded-lg"
+                          />
+                        )}
+                        {/* ... rest of your asset card content ... */}
+                        {favorites.includes(asset.id) && (
+                          <div className="absolute top-2 right-2 z-10">
+                            <Heart className="h-4 w-4 fill-red-500 text-red-500" />
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div
+                        key={asset.id}
+                        className="flex items-center gap-3 p-3 hover:bg-zinc-50 rounded-lg cursor-pointer border border-transparent hover:border-zinc-200 transition-all duration-200"
+                        onClick={() => setSelectedAsset(asset)}
+                      >
+                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-zinc-100 flex-shrink-0">
+                          {asset.contentType.startsWith('image') ? (
+                            <img src={asset.url} alt="" className="w-full h-full object-cover" />
+                          ) : asset.contentType.startsWith('video/') ? (
+                            <div className="w-full h-full flex items-center justify-center bg-purple-50">
+                              <FileVideo className="w-6 h-6 text-purple-500" />
                             </div>
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-green-50">
+                              <FileText className="w-6 h-6 text-green-500" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-sm font-medium text-zinc-800 truncate">{asset.filename}</h3>
+                          <div className="flex items-center gap-3 mt-1">
+                            {asset.metadata?.date && (
+                              <div className="flex items-center gap-1 text-xs text-zinc-500">
+                                <Calendar className="w-3 h-3" />
+                                <span>{new Date(asset.metadata.date).toLocaleDateString('en-US', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric'
+                                })}</span>
+                              </div>
+                            )}
+                            {asset.metadata?.location && (
+                              <div className="flex items-center gap-1 text-xs text-zinc-500">
+                                <MapPin className="w-3 h-3" />
+                                <span>{asset.metadata.location}</span>
+                              </div>
+                            )}
+                            {asset.metadata?.people && asset.metadata.people.length > 0 && (
+                              <div className="flex items-center gap-1 text-xs text-zinc-500">
+                                <Users className="w-3 h-3" />
+                                <span>{asset.metadata.people.length} people</span>
+                              </div>
+                            )}
                           </div>
                         </div>
-                      ) : asset.contentType.startsWith('video/') ? (
-                        <video
-                          src={asset.metadata?.renderUrl || asset.url}
-                          className="w-full h-full object-cover"
-                          controls
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-zinc-50">
-                          <FileText className="w-8 h-8 text-zinc-400" />
+                        <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-zinc-400 hover:text-zinc-600"
+                          >
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    )
                   ))}
                 </div>
               ) : (
@@ -1544,8 +1823,8 @@ export default function Dashboard() {
         </ResizablePanel>
       </ResizablePanelGroup>
 
-      {/* Image Detail Dialog */}
-      {selectedAsset && selectedAsset.contentType.startsWith('image') && (
+      {/* Media Detail Dialog */}
+      {selectedAsset && (selectedAsset.contentType.startsWith('image') || selectedAsset.contentType.startsWith('video')) && (
         <ImageDetailDialog
           isOpen={!!selectedAsset}
           onClose={() => setSelectedAsset(null)}

@@ -1,6 +1,29 @@
 import mongoose, { Document, Model, Schema } from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import FamilyRelationship from './FamilyRelationship';
+import Media from './Media';
+
+// Define Media interface if not already defined elsewhere
+interface IMedia extends Document {
+  id: string;
+  url: string;
+  filename: string;
+  contentType: string;
+  uploadDate: Date;
+  metadata?: any;
+}
+
+// Define Media Schema if not already defined elsewhere
+const MediaSchema = new Schema({
+  url: String,
+  filename: String,
+  contentType: String,
+  uploadDate: { type: Date, default: Date.now },
+  metadata: Schema.Types.Mixed
+});
+
+// Create or get the Media model
+const MediaModel = mongoose.models.Media || mongoose.model<IMedia>('Media', MediaSchema);
 
 export interface IUser extends Document {
   email: string;
@@ -15,6 +38,7 @@ export interface IUser extends Document {
   location?: string;
   bio?: string;
   interests?: string[];
+  favorites: mongoose.Types.ObjectId[];
   milestones?: Array<{ date: Date; title: string; description: string }>;
   familyRole?: string;
   familyConnections: Array<{
@@ -82,6 +106,10 @@ export const userSchema = new Schema({
   location: String,
   bio: String,
   interests: [String],
+  favorites: [{
+    type: Schema.Types.ObjectId,
+    ref: 'Media'
+  }],
   milestones: [{
     date: Date,
     title: String,
@@ -169,5 +197,5 @@ export default User;
 // Export a function to ensure connection before operations
 export async function getUserModel(): Promise<IUserModel> {
   await dbConnect();
-  return User;
+  return User as IUserModel;
 } 

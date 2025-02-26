@@ -1,5 +1,6 @@
 import mongoose, { Document, Model, Schema } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
+import dbConnect from '@/lib/dbConnect';
 
 // Define the interface first
 export interface IMedia extends Document {
@@ -35,6 +36,8 @@ export interface IMedia extends Document {
   metadataTxId?: string;
   createdAt: Date;
   updatedAt: Date;
+  url: string;
+  uploadDate: Date;
 }
 
 const MediaSchema = new Schema({
@@ -89,7 +92,9 @@ const MediaSchema = new Schema({
   tags: [String],
   entityId: String,
   entityName: String,
-  metadataTxId: String
+  metadataTxId: String,
+  url: { type: String, required: true },
+  uploadDate: { type: Date, default: Date.now },
 }, {
   timestamps: true
 });

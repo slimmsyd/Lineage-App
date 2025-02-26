@@ -64,10 +64,8 @@ export function useWorkspaceAssets(workspaceId?: string): UseWorkspaceAssetsRetu
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
-  console.log("[useUserImages] Hook initialized with workspaceId:", workspaceId);
 
   useEffect(() => {
-    console.log("[useUserImages] useEffect triggered with workspaceId:", workspaceId);
     
     // Reset states when workspaceId changes
     setAssets([]);
@@ -76,26 +74,22 @@ export function useWorkspaceAssets(workspaceId?: string): UseWorkspaceAssetsRetu
     async function fetchWorkspaceAssets() {
       // Only fetch if we have a non-empty workspaceId
       if (!workspaceId?.trim()) {
-        console.log("[useUserImages] No workspaceId provided, skipping fetch");
         return;
       }
 
       try {
-        console.log("[useUserImages] Starting fetch for workspaceId:", workspaceId);
         setIsLoading(true);
         
         const response = await fetch(`/api/workspaces/${workspaceId}/assets`);
-        console.log("[useUserImages] Received response:", response.status);
         
         const data = await response.json();
-        console.log("[useUserImages] Parsed data:", data);
 
         if (!response.ok) {
           throw new Error(data.error || 'Failed to fetch workspace assets');
         }
 
         setAssets(data.assets || []);
-        console.log("[useUserImages] Successfully set assets:", data.assets?.length || 0);
+        // console.log("[useUserImages] Successfully set assets:", data.assets?.length || 0);
       } catch (err) {
         console.error("[useUserImages] Error in fetchWorkspaceAssets:", err);
         setError(err instanceof Error ? err.message : 'Failed to fetch assets');
@@ -109,7 +103,7 @@ export function useWorkspaceAssets(workspaceId?: string): UseWorkspaceAssetsRetu
 
   const deleteAsset = async (assetId: string) => {
     if (!workspaceId?.trim()) {
-      console.error("[useUserImages] Cannot delete asset: no workspace ID");
+      // console.error("[useUserImages] Cannot delete asset: no workspace ID");
       return false;
     }
 
