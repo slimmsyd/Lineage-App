@@ -1,103 +1,106 @@
-import { TransactionManager, TransactionMetadata } from './transaction';
-import { QuotaManager } from './quotaManager';
-import { masterWallet } from './masterWallet';
 
-export interface RelationshipData {
-  fromUserId: string;
-  toUserId: string;
-  relationType: string;
-  timestamp: number;
-  verificationProof?: string;
-  metadata?: {
-    fromUserName: string;
-    toUserName: string;
-    createdBy: string;
-    notes?: string;
-  }
-}
+//@ts-nocheck
+// ! DEPRECATED
+// import { TransactionManager, TransactionMetadata } from './transaction';
+// import { QuotaManager } from './quotaManager';
+// import { masterWallet } from './masterWallet';
 
-export interface RelationshipTransactionResult {
-  transactionId: string;
-  status: 'success' | 'error';
-  message?: string;
-}
+// export interface RelationshipData {
+//   fromUserId: string;
+//   toUserId: string;
+//   relationType: string;
+//   timestamp: number;
+//   verificationProof?: string;
+//   metadata?: {
+//     fromUserName: string;
+//     toUserName: string;
+//     createdBy: string;
+//     notes?: string;
+//   }
+// }
 
-export class RelationshipService {
-  static async createRelationship(
-    relationshipData: RelationshipData
-  ): Promise<RelationshipTransactionResult> {
-    try {
-      // Check wallet status
-      const walletState = await masterWallet.getWalletState();
-      if (!walletState) {
-        throw new Error('Master wallet not initialized');
-      }
+// export interface RelationshipTransactionResult {
+//   transactionId: string;
+//   status: 'success' | 'error';
+//   message?: string;
+// }
 
-      // Prepare metadata
-      const metadata: TransactionMetadata = {
-        userId: relationshipData.fromUserId,
-        familyId: 'SYSTEM_RELATIONSHIP',
-        contentType: 'application/json',
-        accessControl: ['public'],
-        originalOwner: relationshipData.fromUserId
-      };
+// export class RelationshipService {
+//   static async createRelationship(
+//     relationshipData: RelationshipData
+//   ): Promise<RelationshipTransactionResult> {
+//     try {
+//       // Check wallet status
+//       const walletState = await masterWallet.getWalletState();
+//       if (!walletState) {
+//         throw new Error('Master wallet not initialized');
+//       }
 
-      // Create and upload transaction
-      const result = await TransactionManager.createTransaction(
-        Buffer.from(JSON.stringify(relationshipData)),
-        metadata
-      );
+//       // Prepare metadata
+//       const metadata: TransactionMetadata = {
+//         userId: relationshipData.fromUserId,
+//         familyId: 'SYSTEM_RELATIONSHIP',
+//         contentType: 'application/json',
+//         accessControl: ['public'],
+//         originalOwner: relationshipData.fromUserId
+//       };
 
-      if (result.status === 'success') {
-        return {
-          transactionId: result.id,
-          status: 'success'
-        };
-      }
+//       // Create and upload transaction
+//       const result = await TransactionManager.createTransaction(
+//         Buffer.from(JSON.stringify(relationshipData)),
+//         metadata
+//       );
 
-      return {
-        transactionId: result.id || '',
-        status: result.status,
-        message: result.message
-      };
+//       if (result.status === 'success') {
+//         return {
+//           transactionId: result.id,
+//           status: 'success'
+//         };
+//       }
 
-    } catch (error) {
-      return {
-        transactionId: '',
-        status: 'error',
-        message: error instanceof Error ? error.message : 'Unknown error occurred'
-      };
-    }
-  }
+//       return {
+//         transactionId: result.id || '',
+//         status: result.status,
+//         message: result.message
+//       };
 
-  static async getRelationship(transactionId: string): Promise<RelationshipData | null> {
-    try {
-      const transaction = await TransactionManager.getTransaction(transactionId);
-      if (!transaction) return null;
+//     } catch (error) {
+//       return {
+//         transactionId: '',
+//         status: 'error',
+//         message: error instanceof Error ? error.message : 'Unknown error occurred'
+//       };
+//     }
+//   }
 
-      // Decode the data from the transaction
-      const decoder = new TextDecoder();
-      const relationshipData = JSON.parse(decoder.decode(transaction.data));
+//   static async getRelationship(transactionId: string): Promise<RelationshipData | null> {
+//     try {
+//       const transaction = await TransactionManager.getTransaction(transactionId);
+//       if (!transaction) return null;
 
-      return relationshipData as RelationshipData;
-    } catch (error) {
-      console.error('Failed to fetch relationship:', error);
-      return null;
-    }
-  }
+//       // Decode the data from the transaction
+//       const decoder = new TextDecoder();
+//       const relationshipData = JSON.parse(decoder.decode(transaction.data));
 
-  static async getUserRelationships(userId: string): Promise<string[]> {
-    // This would query Arweave for all relationships where userId is either fromUserId or toUserId
-    // For now, returning empty array as implementation would require GraphQL query to Arweave
-    return [];
-  }
+//       return relationshipData as RelationshipData;
+//     } catch (error) {
+//       console.error('Failed to fetch relationship:', error);
+//       return null;
+//     }
+//   }
 
-  static async verifyRelationship(transactionId: string): Promise<boolean> {
-    try {
-      const transaction = await TransactionManager.getTransaction(transactionId);
-      return !!transaction;
-    } catch {
-      return false;
-    }
-  }
-} 
+//   static async getUserRelationships(userId: string): Promise<string[]> {
+//     // This would query Arweave for all relationships where userId is either fromUserId or toUserId
+//     // For now, returning empty array as implementation would require GraphQL query to Arweave
+//     return [];
+//   }
+
+//   static async verifyRelationship(transactionId: string): Promise<boolean> {
+//     try {
+//       const transaction = await TransactionManager.getTransaction(transactionId);
+//       return !!transaction;
+//     } catch {
+//       return false;
+//     }
+//   }
+// } 
