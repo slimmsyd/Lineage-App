@@ -189,14 +189,14 @@ export function DashboardSidebar({
 
 
         {/* Upload Button */}
-        <Button 
+        {/* <Button 
           variant="outline" 
           className="mb-6 bg-[#F0EFFF] justify-start gap-2 border-[#BDBDBD] border-[0.5px] text-zinc-500 hover:bg-[#E6E5FF] hover:text-zinc-600"
           onClick={() => handleNavigation('upload')}
         >
           <Plus size={16} />
           Upload
-        </Button>
+        </Button> */}
 
         {/* Navigation Items */}
         <nav className="space-y-1 flex-1">
