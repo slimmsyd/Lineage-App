@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
-import Workspace from '@/app/api/models/Workspace';
-import User from '@/app/api/models/User';
+import { getWorkspaceModel } from '@/app/api/models/Workspace';
+import { getUserModel } from '@/app/api/models/User';
 
 interface WorkspaceMember {
   userId: {
@@ -16,12 +16,14 @@ interface WorkspaceMember {
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { workspaceId: string } }
 ) {
   try {
     await dbConnect();
+    const WorkspaceModel = await getWorkspaceModel();
+    const UserModel = await getUserModel();
     
-    const workspace = await Workspace.findById(params.id)
+    const workspace = await WorkspaceModel.findById(params.workspaceId)
       .populate({
         path: 'members.userId',
         populate: {
@@ -54,7 +56,7 @@ export async function GET(
 
         // Clean up the database by removing invalid connections
         try {
-          await User.findByIdAndUpdate(member.userId._id, {
+          await UserModel.findByIdAndUpdate(member.userId._id, {
             $set: { familyConnections: validConnections }
           });
         } catch (error) {
@@ -80,15 +82,18 @@ export async function GET(
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: { workspaceId: string } }
 ) {
   try {
     await dbConnect();
-    const workspaceId = params.id;
+    const workspaceId = params.workspaceId;
     const { userId, role = 'member' } = await request.json();
 
+    const WorkspaceModel = await getWorkspaceModel();
+    const UserModel = await getUserModel();
+
     // Find the workspace and update members
-    const workspace = await Workspace.findById(workspaceId);
+    const workspace = await WorkspaceModel.findById(workspaceId);
     if (!workspace) {
       return NextResponse.json(
         { success: false, error: 'Workspace not found' },
@@ -105,7 +110,7 @@ export async function POST(
     await workspace.save();
 
     // Update user's workspaces array
-    await User.findByIdAndUpdate(userId, {
+    await UserModel.findByIdAndUpdate(userId, {
       $push: {
         workspaces: {
           workspaceId: workspaceId,

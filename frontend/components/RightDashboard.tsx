@@ -286,10 +286,12 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
 
         const filteredMembers = Array.from(uniqueMembers.values());
         setWorkspaceMembers(filteredMembers);
+      } else {
+        console.error('Error in response:', data.error);
+        setWorkspaceMembers([]);
       }
     } catch (error) {
       console.error('Error fetching workspace members:', error);
-      // Set empty array instead of leaving previous state
       setWorkspaceMembers([]);
     }
   };

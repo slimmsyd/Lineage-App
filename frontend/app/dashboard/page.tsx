@@ -501,15 +501,15 @@ export default function Dashboard() {
                       key={asset.id}
                       className="relative group aspect-square rounded-lg overflow-hidden border border-zinc-100 bg-white hover:border-[#3B35C3]/20 transition-all duration-200"
                     >
-                      {asset.contentType.startsWith('image/') ? (
+                      {asset.contentType.startsWith('image') ? (
                         <img
                           src={asset.url}
-                          alt={asset.filename}
+                          alt={asset.metadata?.description || asset.filename}
                           className="w-full h-full object-cover"
                         />
                       ) : asset.contentType.startsWith('video/') ? (
                         <video
-                          src={asset.url}
+                          src={asset.metadata?.renderUrl || asset.url}
                           className="w-full h-full object-cover"
                           controls
                         />
@@ -521,7 +521,17 @@ export default function Dashboard() {
                       <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                         <div className="absolute bottom-0 left-0 right-0 p-3 text-white">
                           <p className="text-sm font-medium truncate">{asset.filename}</p>
-                          <p className="text-xs text-zinc-300">
+                          {asset.metadata?.location && (
+                            <p className="text-xs text-zinc-300 mt-1">
+                              📍 {asset.metadata.location}
+                            </p>
+                          )}
+                          {asset.metadata?.story && (
+                            <p className="text-xs text-zinc-300 mt-1 line-clamp-2">
+                              {asset.metadata.story}
+                            </p>
+                          )}
+                          <p className="text-xs text-zinc-300 mt-1">
                             {new Date(asset.uploadDate).toLocaleDateString()}
                           </p>
                         </div>

@@ -80,7 +80,7 @@ import {
 import { RightDashboard } from "@/components/RightDashboard";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { useRouter, usePathname } from "next/navigation";
-import { useWorkspaceAssets } from "@/hooks/useWorkspaceAssets";
+import { useUserImages } from "@/hooks/useUserImages";
 import Image from "next/image";
 import { resourceUsage } from "process";
 import { Calendar as CalendarIcon } from "lucide-react";
@@ -166,14 +166,14 @@ export default function Dashboard() {
   const pathname = usePathname();
   const currentMember = pathname.split("/").pop() || "me";
 
-  // const {
-  //   images,
-  //   isLoading: imagesLoading,
-  //   error: imagesError,
-  //   refreshImages,
-  //   deleteImage,
-  //   canUploadMore,
-  // } = useUserImages(userDetails?.user?.id || "");
+  const {
+    images,
+    isLoading: imagesLoading,
+    error: imagesError,
+    refreshImages,
+    deleteImage,
+    canUploadMore,
+  } = useUserImages(userDetails?.user?.id || "");
 
  
 

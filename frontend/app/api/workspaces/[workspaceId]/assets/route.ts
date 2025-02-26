@@ -42,21 +42,18 @@ export async function GET(
     // Transform the assets to include all necessary fields
     const transformedAssets = assets.map(asset => ({
       id: asset._id.toString(),
-      fileName: asset.fileName,
-      fileType: asset.fileType,
-      fileSize: asset.fileSize,
+      url: asset.metadata?.renderUrl || asset.metadata?.pinataUrl || '',
+      filename: asset.fileName,
       contentType: asset.contentType,
-      arweaveUrl: asset.arweaveUrl,
-      uniqueIdentifier: asset.uniqueIdentifier,
-      metadata: asset.metadata ? {
-        ...asset.metadata,
-        renderUrl: asset.metadata.renderUrl || ''
-      } : {},
-      status: asset.status,
-      visibility: asset.visibility,
-      tags: asset.tags || [],
-      createdAt: asset.createdAt,
-      updatedAt: asset.updatedAt
+      uploadDate: asset.createdAt,
+      metadata: {
+        date: asset.metadata?.date || null,
+        description: asset.metadata?.description || '',
+        location: asset.metadata?.location || '',
+        people: asset.metadata?.people || [],
+        story: asset.metadata?.story || '',
+        renderUrl: asset.metadata?.renderUrl || asset.metadata?.pinataUrl || ''
+      }
     }));
 
     return NextResponse.json({ assets: transformedAssets });
