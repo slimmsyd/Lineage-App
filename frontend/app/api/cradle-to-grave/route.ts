@@ -30,49 +30,73 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { name, timeRemaining, lifeProgress } = body;
 
-    const completion = await Promise.race([
-      openai.chat.completions.create({
-        model: "gpt-4-turbo-preview",
-        messages: [
-          {
-            role: "system",
-            content: SYSTEM_PROMPT
-          },
-          {
-            role: "user",
-            content: JSON.stringify({
-              name,
-              timeRemaining,
-              lifeProgress
-            })
-          }
-        ],
-        temperature: 0.7,
-        max_tokens: 300, // Reduced token count
-        presence_penalty: 0.1,
-        frequency_penalty: 0.1,
-      }),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('OpenAI timeout')), 4000) // Reduced timeout
-      )
-    ]) as OpenAI.Chat.ChatCompletion;
+    // Log the input data
+    console.log('Input data:', { name, timeRemaining, lifeProgress });
 
-    const messageText = completion.choices[0].message.content;
+    try {
+      const completion = await Promise.race([
+        openai.chat.completions.create({
+          model: "gpt-3.5-turbo", // Using faster model
+          messages: [
+            {
+              role: "system",
+              content: SYSTEM_PROMPT
+            },
+            {
+              role: "user",
+              content: JSON.stringify({
+                name,
+                timeRemaining,
+                lifeProgress
+              })
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 300,
+          presence_penalty: 0.1,
+          frequency_penalty: 0.1,
+        }),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('OpenAI request timeout after 10s')), 10000)
+        )
+      ]) as OpenAI.Chat.ChatCompletion;
 
-    if (!messageText) {
-      throw new Error('No message generated');
+      const messageText = completion.choices[0]?.message?.content;
+
+      if (!messageText) {
+        console.error('No message in completion:', completion);
+        throw new Error('No message generated');
+      }
+
+      // Log successful response
+      console.log('AI Response generated successfully');
+
+      return NextResponse.json({
+        success: true,
+        message: messageText,
+      });
+
+    } catch (aiError: any) {
+      console.error('OpenAI API Error:', {
+        error: aiError,
+        message: aiError.message,
+        code: aiError.code,
+        type: aiError.type
+      });
+      
+      return NextResponse.json({
+        success: false,
+        error: 'AI generation failed - please try again',
+        details: aiError.message
+      }, { status: 500 });
     }
 
-    return NextResponse.json({
-      success: true,
-      message: messageText,
-    });
-
   } catch (error) {
-    console.error('API error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Request failed - please try again' },
-      { status: 500 }
-    );
+    console.error('Request processing error:', error);
+    return NextResponse.json({
+      success: false,
+      error: 'Failed to process request',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 });
   }
 } 
