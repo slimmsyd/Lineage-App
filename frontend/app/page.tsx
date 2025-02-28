@@ -38,6 +38,7 @@ import SalesVideo from "@/components/salesVideo";
 import FAQ from "@/components/faq";
 import ChatPopup from "@/components/chat-popup";
 import { useSession } from "next-auth/react";
+import { CradleToGravePopup } from "@/components/cradle-to-grave-popup";
 
 export default function Home() {
 
@@ -66,6 +67,7 @@ export default function Home() {
 
   // Add session check
   const { data: session } = useSession();
+  const [showCradleToGravePopup, setShowCradleToGravePopup] = useState(false);
 
   // Add new state for beta signup
   const [betaSignupOpen, setBetaSignupOpen] = useState(false);
@@ -216,6 +218,10 @@ export default function Home() {
   return (
     <>
       <div className="flex flex-col items-center justify-center overflow-x-hidden">
+        <div className="w-full h-full flex items-center justify-center py-10" >
+        <CradleToGravePopup showCradleToGravePopup={showCradleToGravePopup} setShowCradleToGravePopup={setShowCradleToGravePopup} />
+
+        </div>
         {/* Hero Section */}
         <section className="relative w-full py-8 md:py-24 lg:py-32 xl:py-20 h-full overflow-x-hidden">
           {/* Hero Banner Image - Visible on all devices */}
@@ -373,21 +379,22 @@ export default function Home() {
 
                 <button
                   onClick={() => {
+                    setShowCradleToGravePopup(true);
                     // You can customize this to use your preferred sharing method
-                    navigator.share({
-                      title: 'Kinnected Life',
-                      text: 'Join me on Kinnected Life - preserve your family legacy forever!',
-                      url: window.location.origin
-                    }).catch(err => {
-                      // Fallback for browsers that don't support native sharing
-                      navigator.clipboard.writeText(window.location.origin);
-                      toast.success('Link copied to clipboard!');
-                    });
+                    // navigator.share({
+                    //   title: 'Kinnected Life',
+                    //   text: 'Join me on Kinnected Life - preserve your family legacy forever!',
+                    //   url: window.location.origin
+                    // }).catch(err => {
+                    //   // Fallback for browsers that don't support native sharing
+                    //   navigator.clipboard.writeText(window.location.origin);
+                    //   toast.success('Link copied to clipboard!');
+                    // });
                   }}
                   className="text-sm font-medium transition-all duration-500 flex items-center justify-center gap-2 px-6 py-3 rounded-full relative overflow-hidden group w-full sm:w-auto hover:bg-gray-50 border border-gray-200"
                 >
                   <span className="relative z-10 text-gray-700">
-                    Share with Friends
+                    Stay Kinnected To End
                   </span>
                   <LucideLink className="h-4 w-4 relative z-10 text-gray-700" />
                 </button>

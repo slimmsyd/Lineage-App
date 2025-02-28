@@ -52,6 +52,17 @@ interface IUser extends Document {
     status: 'pending_mint' | 'minted' | 'failed';
     createdAt: Date;
   }>;
+  lifeClock?: {
+    initialCalculation: {
+      calculatedAt: Date;
+      totalDays: number;
+      totalMonths: number;
+      percentageComplete: number;
+    };
+    lastEmailSent?: Date;
+    emailFrequency: 'daily' | 'weekly' | 'monthly';
+    motivationalEmails: boolean;
+  };
 }
 
 interface IUserMethods {
@@ -134,6 +145,28 @@ const pendingRelationshipNFTSchema = new mongoose.Schema({
     type: Date,
     default: Date.now
   }
+}, { _id: false });
+
+const lifeClockSchema = new mongoose.Schema({
+  initialCalculation: {
+    calculatedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    totalDays: Number,
+    totalMonths: Number,
+    percentageComplete: Number,
+  },
+  lastEmailSent: Date,
+  emailFrequency: {
+    type: String,
+    enum: ['daily', 'weekly', 'monthly'],
+    default: 'daily',
+  },
+  motivationalEmails: {
+    type: Boolean,
+    default: true,
+  },
 }, { _id: false });
 
 const userSchema = new mongoose.Schema({
@@ -290,7 +323,8 @@ const userSchema = new mongoose.Schema({
       type: Date,
       default: Date.now
     }
-  }
+  },
+  lifeClock: lifeClockSchema,
 }, {
   timestamps: true
 });
