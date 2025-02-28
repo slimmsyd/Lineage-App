@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Calendar, Clock, X, Sparkles, ChevronDown, Loader2 } from 'lucide-react';
+import { ArrowRight, Calendar, Clock, X, Sparkles, ChevronDown, Loader2, Volume2, VolumeX } from 'lucide-react';
 import Image from 'next/image';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -40,6 +40,11 @@ interface WebhookData {
     subject: string;
     body: string;
   };
+  audioContent?: {
+    base64Data: string;
+    contentType: string;
+    fileName: string;
+  };
 }
 
 interface CradleToGravePopupProps {
@@ -61,6 +66,9 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [savingToDb, setSavingToDb] = useState(false);
   const [generatingAI, setGeneratingAI] = useState(false);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Generate years from 1900 to current year
   const years = Array.from({ length: new Date().getFullYear() - 1900 + 1 }, (_, i) => 
@@ -246,9 +254,25 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
           });
           
           const aiData = await aiResult.json();
-          if (aiData.success && aiData.message) {
+          if (aiData.success) {
             setAiResponse(aiData.message);
-            webhookData.aiMessage = aiData.message; // Add AI message to webhook data
+            webhookData.aiMessage = aiData.message;
+            
+            // Create audio URL from base64 and add to webhook data
+            if (aiData.audio) {
+              webhookData.audioContent = {
+                base64Data: aiData.audio,
+                contentType: aiData.contentType,
+                fileName: `life-journey-${name.toLowerCase().replace(/\s+/g, '-')}.mp3`
+              };
+              
+              const blob = new Blob(
+                [Buffer.from(aiData.audio, 'base64')],
+                { type: aiData.contentType }
+              );
+              const url = URL.createObjectURL(blob);
+              setAudioUrl(url);
+            }
           }
           setGeneratingAI(false);
         } catch (error) {
@@ -292,6 +316,18 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
   const handleClose = () => {
     setShowCradleToGravePopup(false);
     localStorage.setItem('cradleToGraveShown', 'true');
+  };
+
+  // Add this function to handle audio playback
+  const toggleAudio = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
   };
 
   return (
@@ -567,7 +603,29 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.6 }}
                 >
-                  <h3 className="text-base font-medium text-gray-900 mb-4">Your Personal Message</h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base font-medium text-gray-900">Your Personal Message</h3>
+                    {audioUrl && (
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={toggleAudio}
+                          className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+                        >
+                          {isPlaying ? (
+                            <VolumeX className="h-5 w-5 text-gray-600" />
+                          ) : (
+                            <Volume2 className="h-5 w-5 text-gray-600" />
+                          )}
+                        </button>
+                        <audio
+                          ref={audioRef}
+                          src={audioUrl}
+                          onEnded={() => setIsPlaying(false)}
+                          className="hidden"
+                        />
+                      </div>
+                    )}
+                  </div>
                   <div className="prose prose-sm max-w-none">
                     {aiResponse.split('\n').map((paragraph, index) => (
                       <p key={index} className="text-gray-600 mb-4 last:mb-0">
