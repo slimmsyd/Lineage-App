@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Calendar, Clock, X, Sparkles, ChevronDown } from 'lucide-react';
+import { ArrowRight, Calendar, Clock, X, Sparkles, ChevronDown, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -54,6 +54,9 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
   const [timeRemaining, setTimeRemaining] = useState<TimeRemaining | null>(null);
   const [calculationDetails, setCalculationDetails] = useState<string[]>([]);
   const [aiResponse, setAiResponse] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [savingToDb, setSavingToDb] = useState(false);
+  const [generatingAI, setGeneratingAI] = useState(false);
 
   // Generate years from 1900 to current year
   const years = Array.from({ length: new Date().getFullYear() - 1900 + 1 }, (_, i) => 
@@ -149,6 +152,7 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
     e.preventDefault();
     if (date) {
       try {
+        setIsSubmitting(true);
         const timeLeft = calculateTimeRemaining(date);
         setTimeRemaining(timeLeft);
         
@@ -171,7 +175,31 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
 
         console.log("Logging webhook data", webhookData)
 
+        // Save to our database first (only if email is provided)
+        if (email) {
+          setSavingToDb(true);
+          try {
+            const dbResponse = await fetch('/api/life-clock', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                email,
+                birthDate: date.toISOString(),
+                timeRemaining: webhookData.details,
+                percentageComplete: timeLeft.percentageComplete,
+              }),
+            });
+            setSavingToDb(false);
+          } catch (error) {
+            console.error('Error saving to database:', error);
+            setSavingToDb(false);
+          }
+        }
+
         // Get AI response
+        setGeneratingAI(true);
         try {
           const aiResult = await fetch('/api/cradle-to-grave', {
             method: 'POST',
@@ -184,24 +212,17 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
               lifeProgress: webhookData.lifeProgress,
             }),
           });
-
-          console.log("API Response Status:", aiResult.status);
-          const responseData = await aiResult.json();
-          console.log("API Response Data:", responseData);
-
-          if (aiResult.ok) {
-            const { message } = responseData;
-            console.log("AI Generated Message:", message);
-            setAiResponse(message);
-            webhookData.aiMessage = message;
-          } else {
-            console.error("API Error:", responseData);
+          
+          const aiData = await aiResult.json();
+          if (aiData.success && aiData.message) {
+            setAiResponse(aiData.message);
+            webhookData.aiMessage = aiData.message; // Add AI message to webhook data
           }
+          setGeneratingAI(false);
         } catch (error) {
           console.error('Error getting AI response:', error);
+          setGeneratingAI(false);
         }
-
-
 
         // Send to webhook
         try {
@@ -230,6 +251,8 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
       } catch (error) {
         alert(error instanceof Error ? error.message : 'Invalid date');
         setDate(undefined);
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
@@ -309,8 +332,7 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    required
+                    placeholder="Enter your email (optional)"
                     className="border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:border-purple-500 focus:ring-purple-500 h-12"
                   />
                 </div>
@@ -383,12 +405,43 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
 
               <Button
                 type="submit"
-                disabled={!name || !date}
+                disabled={!name || !date || isSubmitting}
                 className="w-full bg-gradient-to-r from-purple-500 to-blue-500 text-white hover:opacity-90 py-6 rounded-xl font-medium text-lg shadow-lg shadow-purple-200 transition-all hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Calculate Your Journey
-                <Sparkles className="ml-2 h-5 w-5" />
+                {isSubmitting ? (
+                  <div className="flex items-center space-x-2">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>
+                      {savingToDb ? 'Saving...' : 
+                       generatingAI ? 'Generating Message...' : 
+                       'Processing...'}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    Calculate Your Journey
+                    <Sparkles className="ml-2 h-5 w-5" />
+                  </>
+                )}
               </Button>
+
+              {/* Loading States Display */}
+              {isSubmitting && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="mt-4 space-y-2"
+                >
+                  <div className="flex items-center space-x-2 text-sm text-gray-500">
+                    <div className={`h-2 w-2 rounded-full ${savingToDb ? 'bg-blue-500 animate-pulse' : 'bg-green-500'}`} />
+                    <span>Saving your data</span>
+                  </div>
+                  <div className="flex items-center space-x-2 text-sm text-gray-500">
+                    <div className={`h-2 w-2 rounded-full ${generatingAI ? 'bg-blue-500 animate-pulse' : savingToDb ? 'bg-gray-300' : 'bg-green-500'}`} />
+                    <span>Generating your personal message</span>
+                  </div>
+                </motion.div>
+              )}
             </motion.form>
           ) : (
             <motion.div
@@ -494,6 +547,25 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
               )}
 
               <div className="text-center space-y-4 sm:space-y-6">
+                {/* Calculation Methodology */}
+                <div className="mt-4 text-xs text-gray-500">
+                  <details className="group">
+                    <summary className="cursor-pointer flex items-center justify-center gap-1">
+                      <ChevronDown className="h-3 w-3 transform transition-transform group-open:rotate-180" />
+                      <span className="underline-offset-4 hover:underline">How we calculate your time</span>
+                    </summary>
+                    <div className="mt-2 text-left space-y-1 bg-gray-50 p-3 rounded-lg">
+                      <p>• Base calculation: 100 years from birth date</p>
+                      <p>• Total days = 36,500 (100 years × 365 days)</p>
+                      <p>• Remaining time = (100 years from birth) - current date</p>
+                      <p>• Years left = Floor(remaining months ÷ 12)</p>
+                      <p>• Months left = remaining months mod 12</p>
+                      <p>• Days left = remaining days mod 30</p>
+                      <p>• Progress % = (months lived ÷ total months) × 100</p>
+                    </div>
+                  </details>
+                </div>
+
                 <p className="text-sm sm:text-base text-gray-500 max-w-sm mx-auto">
                   Every moment is an opportunity to create lasting memories. Start building your legacy today.
                 </p>

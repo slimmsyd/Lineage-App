@@ -79,7 +79,11 @@ const familyConnectionSchema = new mongoose.Schema({
   },
   relationship: {
     type: String,
-    enum: ['parent', 'child', 'sibling', 'spouse', 'grandparent', 'grandchild', 'aunt-uncle', 'niece-nephew', 'cousin'],
+    enum: [
+      'parent', 'child', 'sibling', 'spouse', 'grandparent', 'grandchild', 
+      'aunt-uncle', 'niece-nephew', 'cousin', 'brother', 'sister', 'son', 
+      'daughter', 'mother', 'father'
+    ],
     required: true
   },
   confirmed: {

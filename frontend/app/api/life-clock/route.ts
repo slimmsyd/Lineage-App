@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/mongodb';
+import dbConnect from '@/lib/dbConnect';
 import User from '@/models/User';
 
 export async function POST(req: Request) {
@@ -7,7 +7,7 @@ export async function POST(req: Request) {
     const { email, birthDate, timeRemaining, percentageComplete } = await req.json();
 
     // Connect to database
-    await connectToDatabase();
+    await dbConnect();
 
     // Find or create user
     let user = await User.findOne({ email });
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
         totalMonths: Math.floor(parseInt(timeRemaining.totalDays) / 30),
         percentageComplete: parseFloat(percentageComplete),
       },
-      emailFrequency: 'daily',
+      emailFrequency: 'daily' as const,
       motivationalEmails: true,
     };
 
