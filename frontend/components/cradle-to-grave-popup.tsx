@@ -36,6 +36,10 @@ interface WebhookData {
   };
   submittedAt: string;
   aiMessage?: string;
+  emailContent: {
+    subject: string;
+    body: string;
+  };
 }
 
 interface CradleToGravePopupProps {
@@ -170,7 +174,35 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
             daysLeft: `${timeLeft.days} days`,
             totalDays: timeLeft.totalDaysLeft.toLocaleString()
           },
-          submittedAt: format(new Date(), "MMMM d, yyyy 'at' h:mm a")
+          submittedAt: format(new Date(), "MMMM d, yyyy 'at' h:mm a"),
+          emailContent: {
+            subject: `🔥 ${timeLeft.totalMonthsLeft} months left. Make today count, ${name}!`,
+            body: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <h1 style="color: #6366f1; margin-bottom: 24px; font-size: 24px;">Your Life Journey Calculation</h1>
+                
+                <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin-bottom: 24px;">
+                  <h2 style="color: #4b5563; font-size: 18px; margin-bottom: 16px;">Time Remaining Until 100</h2>
+                  <p style="color: #374151; margin-bottom: 8px;">• ${timeLeft.years} years</p>
+                  <p style="color: #374151; margin-bottom: 8px;">• ${timeLeft.months} months</p>
+                  <p style="color: #374151; margin-bottom: 8px;">• ${timeLeft.days} days</p>
+                  <p style="color: #374151; font-weight: bold;">Total: ${timeLeft.totalDaysLeft.toLocaleString()} days remaining</p>
+                </div>
+
+                <div style="background: #eef2ff; padding: 20px; border-radius: 8px; margin-bottom: 24px;">
+                  <h2 style="color: #4b5563; font-size: 18px; margin-bottom: 16px;">Your Personal Message</h2>
+                  <div style="color: #4b5563; line-height: 1.6;">
+                    ${aiResponse.split('\n').map(paragraph => `<p style="margin-bottom: 16px;">${paragraph}</p>`).join('')}
+                  </div>
+                </div>
+
+                <div style="text-align: center; color: #6b7280; font-size: 14px; margin-top: 24px;">
+                  <p>Calculated on ${format(new Date(), "MMMM d, yyyy 'at' h:mm a")}</p>
+                  <p style="margin-top: 8px;">Life progress: ${timeLeft.percentageComplete.toFixed(1)}% complete</p>
+                </div>
+              </div>
+            `
+          }
         };
 
         console.log("Logging webhook data", webhookData)
