@@ -1,0 +1,42 @@
+{
+  "subs": {
+    "widowers": {
+      "posts": 100,
+      "comments": 0
+    },
+    "widowed": {
+      "posts": 100,
+      "comments": 0
+    },
+    "GriefSupport": {
+      "posts": 100,
+      "comments": 0
+    },
+    "EstateExecutor": {
+      "posts": 0,
+      "comments": 0
+    },
+    "personalfinance": {
+      "posts": 1,
+      "comments": 0
+    },
+    "legaladvice": {
+      "posts": 0,
+      "comments": 0
+    },
+    "AskOldPeople": {
+      "posts": 0,
+      "comments": 0
+    },
+    "estateplanning": {
+      "posts": 50,
+      "comments": 0
+    },
+    "AgingParents": {
+      "posts": 5,
+      "comments": 0
+    }
+  },
+  "total_posts": 356,
+  "total_comments": 0
+}
