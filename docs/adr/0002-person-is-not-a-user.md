@@ -16,7 +16,7 @@ The owner is dropping NFT, wallet, and milestone features. Life clock, support t
 
 - `User` is the NextAuth account only. Google sign-in, the credentials provider, signup, and the session callback read and write this table. The JWT subject and `session.user.id` are `User.id`.
 - `Person` is the tree node. It belongs to a workspace. `userId` is null when that relative has no account. Deleting the account sets `userId` to null and leaves the node.
-- A relationship is one row in `Relationship`: workspace, from person, to person, and a `RelationshipType`. The Mongo strings `mother`, `father`, `parent`, and `mom` become `PARENT`. `son`, `daughter`, and `child` become `CHILD`. `brother`, `sister`, and `sibling` become `SIBLING`. `husband` and `wife` become `SPOUSE`. Grandparents, grandchildren, aunts, uncles, nieces, nephews, and cousins keep their own values. Nickname duplicates do not get their own values.
+- A relationship is one row in `Relationship`: workspace, from person, to person, and a `RelationshipType`. Stored rows are only `PARENT` and `SPOUSE`. A parent edge points from the parent to the child. `mother`, `father`, `parent`, and `mom` write that edge. `son`, `daughter`, and `child` write the same edge in the other direction. `husband` and `wife` write `SPOUSE`, with the two ids kept in one order so the pair is a single row. `CHILD` and `SIBLING` are derived when the tree is read: a child edge reverses a parent edge, and a sibling edge joins two people who share a parent. Nickname duplicates do not get their own rows. Grandparent, aunt, uncle, cousin, niece, and nephew are not stored in this step.
 - `Relationship.status` is `ACCEPTED` for an edge the tree should show. A later request flow can write `PENDING` or `REJECTED` on the same table. There is no second relationship-request table.
 - `Favorite` replaces the Mongo `favorites` id list and the `favs` string list. It points at `Memory`, not at a Mongo media id.
 - `Memory.workspaceId` is nullable. Rows created before the column existed stay valid.
@@ -27,7 +27,7 @@ Row-level security for these tables is the rule in `docs/standards/security.md` 
 
 ## Consequences
 
-- Profile routes read Prisma `User`. A save copies name, bio, birth date, and `avatarPath` onto every linked `Person`. Tree, invite, and media routes still read Mongo until their own PRs. Do not write a sync job from Mongo.
+- Profile routes read Prisma `User`. A save copies name, bio, birth date, and `avatarPath` onto every linked `Person`. The family tree read is `GET /api/workspaces/[workspaceId]/tree`. Invite and media routes still read Mongo until their own PRs. Do not write a sync job from Mongo.
 - The account routes `/api/users/current`, `/api/user/details`, and `/api/users/[userId]` read and update Prisma. They ignore milestone and wallet fields in the body.
 - A route that still sends `mother` or `mom` has to map that string to `RelationshipType` when it moves. The database will reject the nickname.
 - One account can be linked to one `Person` per workspace. Many nodes in a workspace have a null `userId`.

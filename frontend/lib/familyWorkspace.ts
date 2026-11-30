@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/lib/authOptions";
 import { prisma } from "@/lib/prisma";
+import { expandEdges, GraphEdge } from "@/lib/relationship-graph";
 
 export const workspaceInclude = {
   members: {
@@ -67,10 +68,77 @@ export function toWorkspaceRecord(workspace: WorkspaceRecord) {
         email: member.user.email,
         profileImage: member.user.profileImage,
         familyRole: member.user.familyRole,
-        familyConnections: [],
+        familyConnections: [] as FamilyConnection[],
       },
     })),
   };
+}
+
+interface FamilyConnection {
+  relatedUserId: string;
+  relationship: string;
+  confirmed: boolean;
+}
+
+export async function toWorkspaceWithFamily(workspace: WorkspaceRecord) {
+  const record = toWorkspaceRecord(workspace);
+  const [people, stored] = await Promise.all([
+    prisma.person.findMany({
+      where: { workspaceId: workspace.id },
+      select: { id: true, userId: true },
+    }),
+    prisma.relationship.findMany({
+      where: {
+        workspaceId: workspace.id,
+        isActive: true,
+        status: "ACCEPTED",
+        type: { in: ["PARENT", "SPOUSE"] },
+      },
+      select: { fromPersonId: true, toPersonId: true, type: true },
+    }),
+  ]);
+
+  const personById = new Map(people.map((person) => [person.id, person]));
+  const personIdByUser = new Map(
+    people.filter((person) => person.userId).map((person) => [person.userId as string, person.id])
+  );
+  const connectionsByPerson = new Map<string, FamilyConnection[]>();
+
+  function push(personId: string, edge: GraphEdge) {
+    const other = personById.get(edge.toId);
+    if (!other) {
+      return;
+    }
+    const list = connectionsByPerson.get(personId) ?? [];
+    const relationship = edge.type === "PARENT"
+      ? "child"
+      : edge.type === "CHILD"
+        ? "parent"
+        : edge.type.toLowerCase();
+    list.push({
+      relatedUserId: other.userId ?? other.id,
+      relationship,
+      confirmed: true,
+    });
+    connectionsByPerson.set(personId, list);
+  }
+
+  for (const edge of expandEdges(stored)) {
+    push(edge.fromId, edge);
+  }
+
+  record.members = record.members.map((member) => {
+    const personId = personIdByUser.get(member.userId.id);
+    return {
+      ...member,
+      userId: {
+        ...member.userId,
+        familyConnections: personId ? connectionsByPerson.get(personId) ?? [] : [],
+      },
+    };
+  });
+
+  return record;
 }
 
 export async function findSessionUser() {

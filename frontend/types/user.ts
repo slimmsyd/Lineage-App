@@ -78,6 +78,11 @@ export interface FamilyTreeProps {
   onNodeClick: (nodeId: string) => void;
   className?: string;
   userProfileImage?: string;
+  preparedGraph?: {
+    nodes: TreeNode[];
+    links: TreeLink[];
+  } | null;
+  focusId?: string;
 }
 
 export interface WorkspaceMember {
