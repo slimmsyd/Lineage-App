@@ -232,7 +232,13 @@ export default function Dashboard() {
     setAssetsError(null);
 
     try {
-      const response = await fetch("/api/memories");
+      const workspaceId = userDetails?.user?.workspaces?.[0]?.workspaceId;
+      if (!workspaceId) {
+        setAssets([]);
+        setAssetsLoading(false);
+        return;
+      }
+      const response = await fetch(`/api/memories?workspaceId=${encodeURIComponent(workspaceId)}`);
       const data = await response.json();
 
       if (!response.ok || !data.success) {
@@ -247,7 +253,7 @@ export default function Dashboard() {
     } finally {
       setAssetsLoading(false);
     }
-  }, [session?.user?.email]);
+  }, [session?.user?.email, userDetails?.user?.workspaces]);
 
   useEffect(() => {
     fetchMemories();
@@ -472,8 +478,13 @@ export default function Dashboard() {
         setUploadStatus((prev) => ({ ...prev, [file.name]: "uploading" }));
         setUploadProgress({ fileName: file.name, progress: 10 });
 
+        const workspaceId = userDetails?.user?.workspaces?.[0]?.workspaceId;
+        if (!workspaceId) {
+          throw new Error("Create a family workspace before uploading a memory");
+        }
         const formData = new FormData();
         formData.append("file", file);
+        formData.append("workspaceId", workspaceId);
         formData.append("people", JSON.stringify(metadata.people));
         if (metadata.date) {
           formData.append("date", metadata.date.toISOString());
