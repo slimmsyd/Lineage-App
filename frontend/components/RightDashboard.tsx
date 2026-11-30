@@ -197,7 +197,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
   const fetchWorkspaces = async () => {
     try {
       // console.log('Fetching workspaces for email:', session?.user?.email);
-      const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(session?.user?.email || '')}`);
+      const response = await fetch('/api/workspaces');
       
       if (!response.ok) {
         const errorData = await response.json();
@@ -244,8 +244,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       if (data.success) {
         const currentUserMember = data.workspace.members.find(
           (member: any) => {
-            const memberId = member?.userId?._id || member?.userId;
-            return memberId === currentUser?.id;
+            const memberId = member?.userId?._id || member?.userId?.id || member?.userId;
+            const memberEmail = member?.userId?.email;
+            return memberId === currentUser?.id || (memberEmail && memberEmail === session?.user?.email);
           }
         );
         setIsAdmin(currentUserMember?.role === 'admin');
@@ -253,8 +254,9 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
         // Filter out current user and handle null cases
         const otherMembers = data.workspace.members.filter((member: any) => {
           if (!member || !member.userId) return false;
-          const memberId = member.userId._id || member.userId;
-          return memberId !== currentUser?.id;
+          const memberId = member.userId._id || member.userId.id || member.userId;
+          const memberEmail = member.userId.email;
+          return memberId !== currentUser?.id && memberEmail !== session?.user?.email;
         });
 
         const uniqueMembers = new Map<string, WorkspaceMember>();

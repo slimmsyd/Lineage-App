@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String            @id @default(cuid())
+  email             String            @unique
+  name              String
+  password          String?
+  familyRole        String            @default("pending")
+  profileImage      String?
+  memories          Memory[]
+  createdWorkspaces Workspace[]       @relation("WorkspaceCreator")
+  memberships       WorkspaceMember[]
+}
+
+// Chain ids stay empty until Arweave or another drive is attached.
+model Workspace {
+  id                String            @id @default(cuid())
+  name              String
+  description       String            @default("")
+  creatorId         String
+  creator           User              @relation("WorkspaceCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  members           WorkspaceMember[]
+  chainEntityId     String?
+  chainEntityName   String?
+  chainMetadataTxId String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([creatorId])
+}
+
+model WorkspaceMember {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        String    @default("member")
+  joinedAt    DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model Memory {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName    String
+  fileType    String
+  fileSize    Int
+  contentType String
+  storagePath String
+  url         String
+  people      Json?
+  memoryDate  DateTime?
+  location    String?
+  description String?
+  story       String?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}

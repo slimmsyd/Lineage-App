@@ -23,7 +23,7 @@ export interface IWorkspace extends Document {
   updatedAt: Date;
 }
 
-const workspaceSchema = new Schema({
+export const workspaceSchema = new Schema({
   name: {
     type: String,
     required: [true, 'Please add a workspace name'],

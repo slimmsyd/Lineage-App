@@ -40,7 +40,7 @@ export const ConfirmPopup = ({
             disabled={isLoading}
             className="bg-red-500/20 border border-red-500 hover:bg-red-500/40 rounded-[40px]"
           >
-            Delete Proposal
+            Delete
           </Button>
         </div>
       </div>

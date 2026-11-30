@@ -149,66 +149,33 @@ export function AgeGroupView({ currentPage, onNodeClick, className = "", userPro
           return;
         }
 
-        const userResponse = await fetch(`/api/users/email/${session.user.email}`);
-        const userData = await userResponse.json();
-        
-        if (!userData.success) {
-          console.error('Failed to fetch user data');
-          return;
-        }
-
-        const currentUser = userData.user;
-        const workspaceResponse = await fetch(`/api/workspaces/user/${currentUser.id}`);
+        const workspaceResponse = await fetch('/api/workspaces');
         const workspaceData = await workspaceResponse.json();
+        const workspace = workspaceData.workspaces?.[0]?.workspaceId;
 
-        if (!workspaceData.success) {
-          console.error('Failed to fetch workspace data:', workspaceData.error);
+        if (!workspaceData.success || !workspace) {
+          if (!workspaceData.success) {
+            console.error('Failed to fetch workspace data:', workspaceData.error);
+          }
+          setMembers([]);
+          setIsLoading(false);
           return;
         }
 
-        // Fetch detailed user data for each member including birthdays
-        const memberPromises = workspaceData.workspace.members
-          .filter((member: any) => member && (member.userId || member))
-          .map(async (member: any) => {
-            const memberData = typeof member.userId === 'object' ? member.userId : member;
-            if (!memberData || !memberData.email) return null;
-
-            try {
-              const memberResponse = await fetch(`/api/users/email/${memberData.email}`);
-              const detailedMemberData = await memberResponse.json();
-              
-              if (!detailedMemberData.success) return null;
-              
-              const userData = detailedMemberData.user;
-              return {
-                id: userData._id || userData.id || 'unknown',
-                name: userData.name || 'Unknown Member',
-                email: userData.email || '',
-                profileImage: userData.profileImage || null,
-                birthDay: userData.birthDay || null,
-                joinedAt: member.joinedAt || userData.createdAt || new Date().toISOString(),
-                familyRole: userData.familyRole || 'Member'
-              };
-            } catch (error) {
-              console.error(`Error fetching detailed data for member ${memberData.email}:`, error);
-              return null;
-            }
+        const processedMembers = workspace.members
+          .filter((member: any) => member && member.userId)
+          .map((member: any) => {
+            const userData = member.userId;
+            return {
+              id: userData._id || userData.id || 'unknown',
+              name: userData.name || 'Unknown Member',
+              email: userData.email || '',
+              profileImage: userData.profileImage || null,
+              birthDay: userData.birthDay || null,
+              joinedAt: member.joinedAt || new Date().toISOString(),
+              familyRole: userData.familyRole || 'Member'
+            };
           });
-
-        const processedMembers = (await Promise.all(memberPromises)).filter(Boolean);
-
-        // Add current user if not already in the list
-        if (!processedMembers.find((m: Member) => m.id === currentUser.id)) {
-          processedMembers.push({
-            id: currentUser.id,
-            name: currentUser.name || 'Current User',
-            email: currentUser.email || '',
-            profileImage: currentUser.profileImage || null,
-            birthDay: currentUser.birthDay || null,
-            joinedAt: currentUser.createdAt || new Date().toISOString(),
-            familyRole: currentUser.familyRole || 'Member'
-          });
-        }
 
         setMembers(processedMembers);
         setIsLoading(false);

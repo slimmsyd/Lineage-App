@@ -132,29 +132,25 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
           return;
         }
 
-        // First get current user's data
-        const userResponse = await fetch(`/api/users/email/${session.user.email}`);
-        const userData = await userResponse.json();
-        
-        if (!userData.success) {
-          console.error('Failed to fetch user data');
-          return;
-        }
-
-        const currentUser = userData.user;
-        setCurrentUserId(currentUser.id);
-        // console.log('Current user DATA:', currentUser);
-
-        // Fetch workspace data
-        const workspaceResponse = await fetch(`/api/workspaces/user/${currentUser.id}`);
+        const workspaceResponse = await fetch('/api/workspaces');
         const workspaceData = await workspaceResponse.json();
+        const workspace = workspaceData.workspaces?.[0]?.workspaceId;
 
-        if (!workspaceData.success) {
-          console.error('Failed to fetch workspace data:', workspaceData.error);
+        if (!workspaceData.success || !workspace) {
+          if (!workspaceData.success) {
+            console.error('Failed to fetch workspace data:', workspaceData.error);
+          }
+          setNodes([]);
+          setLinks([]);
+          setIsLoading(false);
           return;
         }
 
-        const workspace = workspaceData.workspace;
+        const currentMember = workspace.members?.find((member: any) =>
+          member?.userId?.email === session.user?.email
+        );
+        const currentUser = currentMember?.userId;
+        setCurrentUserId(currentUser?.id || currentUser?._id || '');
 
         // Create nodes from workspace members
         const treeNodes: TreeNode[] = workspace.members
@@ -268,6 +264,8 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     };
 
     fetchWorkspaceMembers();
+    window.addEventListener('kinnected-workspace-created', fetchWorkspaceMembers);
+    return () => window.removeEventListener('kinnected-workspace-created', fetchWorkspaceMembers);
   }, [session]);
 
   useEffect(() => {
@@ -689,6 +687,14 @@ export function FamilyTree({ currentPage, onNodeClick, className, userProfileIma
     return (
       <div className="flex items-center justify-center h-full">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900"></div>
+      </div>
+    );
+  }
+
+  if (nodes.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-full text-sm text-zinc-500">
+        Create a family workspace to see your tree.
       </div>
     );
   }

@@ -3,7 +3,8 @@ const nextConfig = {
   images: {
     domains: [
       'teal-artistic-bonobo-612.mypinata.cloud',
-      'gateway.pinata.cloud'
+      'gateway.pinata.cloud',
+      'peedqjqlcmvhslsbvnpa.supabase.co'
     ],
   },
   experimental: {
@@ -15,15 +16,6 @@ const nextConfig = {
   },
   eslint: {
     ignoreDuringBuilds: true,
-  },
-  env: {
-    MONGODB_URI: process.env.MONGODB_URI,
-  },
-  serverRuntimeConfig: {
-    MONGODB_URI: process.env.MONGODB_URI,
-  },
-  publicRuntimeConfig: {
-    MONGODB_URI: process.env.MONGODB_URI,
   },
   // Explicitly disable static exports
   output: 'standalone'

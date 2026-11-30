@@ -69,13 +69,10 @@ import {
 } from "@/components/ui/select";
 
 import { Label } from "@/components/ui/label";
-import { useState, useEffect } from "react";
-import { useArweaveUpload } from "@/hooks/useArweaveUpload";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { UserDetails } from "@/types/user";
-import { useUserDetails } from "@/hooks/useUserDetails";
-import { useWorkspaceAssets } from "@/hooks/useUserImages";
 import { RightDashboard } from "@/components/RightDashboard";
 import { useSession } from "next-auth/react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -86,8 +83,6 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import Media from '@/app/api/models/Media';
-import Workspace from '@/app/api/models/Workspace';
 import { ImageDetailDialog } from '@/components/ImageDetailDialog';
 import Image from "next/image";
 import { toast } from "@/components/ui/use-toast";
@@ -218,26 +213,49 @@ export default function Dashboard() {
     }
   };
 
+  const [assets, setAssets] = useState<MediaAsset[]>([]);
+  const [assetsLoading, setAssetsLoading] = useState(false);
+  const [assetsError, setAssetsError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ progress: number; fileName: string } | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const setError = setUploadError;
+
+  const fetchMemories = useCallback(async () => {
+    if (!session?.user?.email) {
+      setAssets([]);
+      return;
+    }
+
+    setAssetsLoading(true);
+    setAssetsError(null);
+
+    try {
+      const response = await fetch("/api/memories");
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Failed to load memories");
+      }
+
+      setAssets(data.assets || []);
+    } catch (error) {
+      console.error("Error fetching memories:", error);
+      setAssetsError(error instanceof Error ? error.message : "Failed to load memories");
+      setAssets([]);
+    } finally {
+      setAssetsLoading(false);
+    }
+  }, [session?.user?.email]);
+
   useEffect(() => {
-   
-  }, [userDetails]);
-
-  const { uploadFile, uploadProgress, isUploading, error: uploadError, setError } = useArweaveUpload({
-    userId: userDetails?.user?._id || "",
-    familyId: userDetails?.user?.workspaces?.[0]?.workspaceId || "",
-  });
-
-  const workspaceId = userDetails?.user?.workspaces?.[0]?.workspaceId;
-  const { assets, isLoading: assetsLoading, error: assetsError, deleteAsset } = useWorkspaceAssets(workspaceId);
+    fetchMemories();
+  }, [fetchMemories]);
 
   useEffect(() => {
-
     console.log("assets", assets);
-  
   }, [assets, assetsLoading, assetsError]);
-
-  useEffect(() => {
-  }, [workspaceId]);
 
   const [selectedContentType, setSelectedContentType] = useState<string>("image");
   const [metadata, setMetadata] = useState({
@@ -250,6 +268,38 @@ export default function Dashboard() {
   const [familyMembers, setFamilyMembers] = useState<Array<{ id: string; name: string; email: string }>>([]);
   const [openCalendar, setOpenCalendar] = useState(false);
   const [openPeopleSelector, setOpenPeopleSelector] = useState(false);
+  const [personQuery, setPersonQuery] = useState("");
+
+  const addPerson = (person: { id: string; name: string }) => {
+    const name = person.name.trim();
+    if (!name) return;
+    setMetadata((prev) => {
+      const alreadyAdded = prev.people.some(
+        (entry) => entry.id === person.id || entry.name.toLowerCase() === name.toLowerCase()
+      );
+      if (alreadyAdded) return prev;
+      return { ...prev, people: [...prev.people, { id: person.id, name }] };
+    });
+    setPersonQuery("");
+    setOpenPeopleSelector(false);
+  };
+
+  const addTypedPerson = () => {
+    const name = personQuery.trim();
+    if (!name) return;
+    addPerson({ id: `name-${name.toLowerCase()}`, name });
+  };
+
+  const peopleChoices = [
+    ...(session?.user?.email
+      ? [{
+          id: `you-${session.user.email}`,
+          name: session.user.name ? `You (${session.user.name})` : "You",
+          email: session.user.email,
+        }]
+      : []),
+    ...familyMembers.filter((member) => member.email !== session?.user?.email),
+  ];
   
   const fetchUserDetails = async () => {
     setIsLoading(true);
@@ -319,7 +369,10 @@ export default function Dashboard() {
         const userResponse = await fetch(`/api/users/email/${session.user.email}`);
         const userData = await userResponse.json();
         
-        if (!userData.success) return;
+        if (!userData.success) {
+          setFamilyMembers([]);
+          return;
+        }
         
         const currentUser = userData.user;
         
@@ -400,103 +453,71 @@ export default function Dashboard() {
   }, [userDetails?.user?.id]);
 
   const handleUploadToArweave = async () => {
-    // Validate user details and workspace ID
-    if (!userDetails?.user?._id) {
-      console.error("User ID is not available");
+    if (!session?.user?.email) {
+      console.error("Session email is not available");
       setError("Please ensure you're logged in to upload files");
       return;
     }
 
-    if (!userDetails?.user?.workspaces?.[0]?.workspaceId) {
-      console.error("Workspace ID is not available");
-      setError("Please join or create a workspace before uploading files");
+    if (selectedFiles.length === 0) {
+      setError("Select at least one file to upload");
       return;
     }
 
-    console.log('Upload initiated with:', {
-      userId: userDetails.user._id,
-      workspaceId: userDetails.user.workspaces[0].workspaceId,
-      filesCount: selectedFiles.length
-    });
+    setIsUploading(true);
+    setError(null);
 
     for (const file of selectedFiles) {
       try {
         setUploadStatus((prev) => ({ ...prev, [file.name]: "uploading" }));
-        
-        // Automatically determine content type from file
-        const contentType = file.type.startsWith('video/') ? 'video' : 
-                           file.type.startsWith('image/') ? 'image' : 
-                           'document';
+        setUploadProgress({ fileName: file.name, progress: 10 });
 
-
-      ;
-
-        
-        // Create metadata object with onChain field
-        const fileMetadata = {
-          fileName: file.name,
-          fileType: file.type,
-          fileSize: file.size,
-          contentType: contentType, // Use detected content type instead of selectedContentType
-          people: metadata.people,
-          date: metadata.date ? metadata.date.toISOString() : null,
-          location: metadata.location,
-          description: metadata.description,
-          story: metadata.story,
-          uploadedAt: new Date().toISOString(),
-          userId: userDetails.user._id,
-          workspaceId: userDetails.user.workspaces[0].workspaceId,
-          onChain: false
-        };
-        
-        // Upload file with metadata
-        const result = await uploadFile(file, fileMetadata);
-
-        if (result.status === "success") {
-          // Update onChain status based on where it was successfully stored
-          const isOnChain = result.transactionId?.startsWith('ar') || // Arweave transaction
-                           result.transactionId?.startsWith('Qm');    // IPFS/Pinata hash
-
-          // Update metadata with final onChain status
-          const updatedMetadata = {
-            ...fileMetadata,
-            onChain: isOnChain
-          };
-
-          setUploadStatus((prev) => ({ ...prev, [file.name]: "success" }));
-
-          // Store transaction details with onChain status
-          setTransactions((prev) => ({
-            ...prev,
-            [file.name]: {
-              id: result.transactionId || '',
-              status: "success",
-              timestamp: new Date().toISOString(),
-              size: file.size,
-              type: file.type,
-              onChain: isOnChain // Include in transaction details
-            },
-          }));
-
-          // Log detailed information
-          console.log("Transaction Details:", {
-            fileName: file.name,
-            transactionId: result.transactionId,
-            fileSize: `${(file.size / 1024).toFixed(2)} KB`,
-            fileType: file.type,
-            timestamp: new Date().toISOString(),
-            metadata: updatedMetadata,
-            onChain: isOnChain
-          });
-        } else {
-          setUploadStatus((prev) => ({ ...prev, [file.name]: "error" }));
-          console.error(`Failed to upload ${file.name}:`, result.message);
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("people", JSON.stringify(metadata.people));
+        if (metadata.date) {
+          formData.append("date", metadata.date.toISOString());
         }
+        formData.append("location", metadata.location || "");
+        formData.append("description", metadata.description || "");
+        formData.append("story", metadata.story || "");
+
+        setUploadProgress({ fileName: file.name, progress: 40 });
+
+        const response = await fetch("/api/memories", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.asset) {
+          throw new Error(data.error || `Failed to upload ${file.name}`);
+        }
+
+        setUploadProgress({ fileName: file.name, progress: 100 });
+        setUploadStatus((prev) => ({ ...prev, [file.name]: "success" }));
+        setAssets((prev) => [data.asset, ...prev.filter((asset) => asset.id !== data.asset.id)]);
+        setTransactions((prev) => ({
+          ...prev,
+          [file.name]: {
+            id: data.asset.id,
+            status: "success",
+            timestamp: new Date().toISOString(),
+            size: file.size,
+            type: file.type,
+            onChain: false,
+          },
+        }));
       } catch (err) {
         setUploadStatus((prev) => ({ ...prev, [file.name]: "error" }));
+        const message = err instanceof Error ? err.message : `Error uploading ${file.name}`;
+        setError(message);
         console.error(`Error uploading ${file.name}:`, err);
       }
     }
+
+    setIsUploading(false);
+    setUploadProgress(null);
   };
 
   const handleDrag = (e: React.DragEvent) => {
@@ -852,32 +873,51 @@ export default function Dashboard() {
                                   variant="outline"
                                   role="combobox"
                                   aria-expanded={openPeopleSelector}
-                                  className="w-full justify-between h-9 text-xs text-zinc-500 border-zinc-200"
+                                  className="w-full justify-between h-9 text-xs bg-white text-zinc-700 border-zinc-200 shadow-none hover:bg-zinc-50 hover:text-zinc-900"
                                 >
                                   Select people in this memory
                                   <ChevronsUpDown size={14} className="ml-2 shrink-0 opacity-50" />
                                 </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-full p-0">
-                                <Command>
-                                  <CommandInput placeholder="Search family members..." className="h-9 text-xs" />
-                                  <CommandEmpty>No family member found.</CommandEmpty>
+                              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 bg-white text-zinc-800 border-zinc-200 shadow-lg">
+                                <Command className="bg-white text-zinc-800">
+                                  <CommandInput
+                                    placeholder="Type a name or choose You"
+                                    className="h-9 text-xs bg-white text-zinc-800 border-zinc-200 shadow-none placeholder:text-zinc-400 focus-visible:ring-[#3B35C3]/25 focus-visible:ring-offset-0"
+                                    value={personQuery}
+                                    onValueChange={setPersonQuery}
+                                    onKeyDown={(event) => {
+                                      if (event.key === "Enter") {
+                                        event.preventDefault();
+                                        addTypedPerson();
+                                      }
+                                    }}
+                                  />
+                                  <CommandEmpty>
+                                    <button
+                                      type="button"
+                                      className="w-full px-3 py-2 text-left text-xs text-[#3B35C3]"
+                                      onClick={addTypedPerson}
+                                    >
+                                      Add "{personQuery.trim() || "this name"}"
+                                    </button>
+                                  </CommandEmpty>
                                   <CommandGroup className="max-h-[200px] overflow-auto">
-                                    {familyMembers.map(member => (
+                                    {personQuery.trim() && (
+                                      <CommandItem
+                                        value={`add-${personQuery}`}
+                                        onSelect={addTypedPerson}
+                                        className="text-xs cursor-pointer text-zinc-800 data-[selected=true]:bg-[#F0EFFF] data-[selected=true]:text-[#3B35C3]"
+                                      >
+                                        Add "{personQuery.trim()}"
+                                      </CommandItem>
+                                    )}
+                                    {peopleChoices.map(member => (
                                       <CommandItem
                                         key={member.id}
                                         value={member.name}
-                                        onSelect={() => {
-                                          // Add person if not already selected
-                                          if (!metadata.people.some(p => p.id === member.id)) {
-                                            setMetadata(prev => ({
-                                              ...prev,
-                                              people: [...prev.people, { id: member.id, name: member.name }]
-                                            }));
-                                          }
-                                          setOpenPeopleSelector(false);
-                                        }}
-                                        className="text-xs"
+                                        onSelect={() => addPerson({ id: member.id, name: member.name })}
+                                        className="text-xs cursor-pointer text-zinc-800 data-[selected=true]:bg-[#F0EFFF] data-[selected=true]:text-[#3B35C3]"
                                       >
                                         <Check
                                           size={14}
@@ -907,8 +947,8 @@ export default function Dashboard() {
                                 <Button
                                   variant="outline"
                                   className={cn(
-                                    "w-full justify-start text-left font-normal h-9 text-xs",
-                                    !metadata.date && "text-zinc-500"
+                                    "w-full justify-start text-left font-normal h-9 text-xs bg-white border-zinc-200 shadow-none hover:bg-zinc-50 hover:text-zinc-900",
+                                    metadata.date ? "text-zinc-800" : "text-zinc-500"
                                   )}
                                 >
                                   {metadata.date ? format(metadata.date, "PPP") : "Select date"}
@@ -925,7 +965,7 @@ export default function Dashboard() {
                                   )}
                                 </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0 bg-white border border-zinc-200 shadow-lg rounded-md" align="start">
+                              <PopoverContent className="w-auto p-0 bg-white text-zinc-800 border border-zinc-200 shadow-lg rounded-md" align="start">
                                 <Calendar
                                   mode="single"
                                   selected={metadata.date || undefined}
@@ -936,7 +976,15 @@ export default function Dashboard() {
                                     setOpenCalendar(false);
                                   }}
                                   initialFocus
-                                  className="rounded-md border-none"
+                                  className="rounded-md border-none bg-white text-zinc-800"
+                                  classNames={{
+                                    caption_label: "text-sm font-medium text-zinc-800",
+                                    head_cell: "text-zinc-500 rounded-md w-9 font-normal text-[0.8rem]",
+                                    nav_button: "h-7 w-7 bg-white border border-zinc-200 text-zinc-700 p-0 opacity-100 hover:bg-zinc-50",
+                                    day: "h-9 w-9 p-0 font-normal text-zinc-800 hover:bg-[#F0EFFF] aria-selected:opacity-100",
+                                    day_selected: "bg-[#3B35C3] text-white hover:bg-[#322DAA] hover:text-white focus:bg-[#3B35C3] focus:text-white",
+                                    day_today: "bg-[#F0EFFF] text-[#3B35C3]",
+                                  }}
                                 />
                               </PopoverContent>
                             </Popover>
@@ -951,7 +999,7 @@ export default function Dashboard() {
                             <Input
                               id="location"
                               placeholder="e.g. Home, Paris, Grandma's house"
-                              className="h-9 text-xs"
+                              className="h-9 text-xs bg-white text-zinc-800 border-zinc-200 shadow-none placeholder:text-zinc-400 focus-visible:ring-[#3B35C3]/25 focus-visible:ring-offset-0"
                               value={metadata.location}
                               onChange={(e) => setMetadata(prev => ({ ...prev, location: e.target.value }))}
                             />
@@ -965,7 +1013,7 @@ export default function Dashboard() {
                             <Textarea
                               id="description"
                               placeholder="Add a description to this memory..."
-                              className="w-full h-20 px-3 py-2 text-xs rounded-md border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
+                              className="w-full h-20 px-3 py-2 text-xs rounded-md bg-white text-zinc-800 border border-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
                               value={metadata.description}
                               onChange={(e) => setMetadata(prev => ({ ...prev, description: e.target.value }))}
                             />
@@ -980,7 +1028,7 @@ export default function Dashboard() {
                             <Textarea
                               id="story"
                               placeholder="Share the story behind this memory for future generations..."
-                              className="w-full h-32 px-3 py-2 text-xs rounded-md border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
+                              className="w-full h-32 px-3 py-2 text-xs rounded-md bg-white text-zinc-800 border border-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
                               value={metadata.story}
                               onChange={(e) => setMetadata(prev => ({ ...prev, story: e.target.value }))}
                             />
@@ -1129,10 +1177,9 @@ export default function Dashboard() {
                           className="bg-[#3B35C3] text-white hover:bg-[#322DAA] rounded-md px-4 py-2 text-sm font-medium h-9 transition-colors duration-200 shadow-sm hover:shadow"
                           onClick={handleUploadToArweave}
                           disabled={
-                            isUploading || 
-                            selectedFiles.length === 0 || 
-                            !userDetails?.user?._id || 
-                            !userDetails?.user?.workspaces?.[0]?._id
+                            isUploading ||
+                            selectedFiles.length === 0 ||
+                            !session?.user?.email
                           }
                         >
                           {isUploading ? (
@@ -1140,10 +1187,8 @@ export default function Dashboard() {
                               <div className="animate-spin h-3 w-3 border-2 border-white border-t-transparent rounded-full"></div>
                               <span>Uploading...</span>
                             </div>
-                          ) : !userDetails?.user?._id ? (
+                          ) : !session?.user?.email ? (
                             "Please log in"
-                          ) : !userDetails?.user?.workspaces?.[0]?._id ? (
-                            "Join workspace"
                           ) : (
                             "Preserve Forever"
                           )}
@@ -1559,32 +1604,51 @@ export default function Dashboard() {
                                     variant="outline"
                                     role="combobox"
                                     aria-expanded={openPeopleSelector}
-                                    className="w-full justify-between h-9 text-xs text-zinc-500 border-zinc-200"
+                                    className="w-full justify-between h-9 text-xs bg-white text-zinc-700 border-zinc-200 shadow-none hover:bg-zinc-50 hover:text-zinc-900"
                                   >
                                     Select people in this memory
                                     <ChevronsUpDown size={14} className="ml-2 shrink-0 opacity-50" />
                                   </Button>
                                 </PopoverTrigger>
-                                <PopoverContent className="w-full p-0">
-                                  <Command>
-                                    <CommandInput placeholder="Search family members..." className="h-9 text-xs" />
-                                    <CommandEmpty>No family member found.</CommandEmpty>
+                                <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 bg-white text-zinc-800 border-zinc-200 shadow-lg">
+                                  <Command className="bg-white text-zinc-800">
+                                    <CommandInput
+                                      placeholder="Type a name or choose You"
+                                      className="h-9 text-xs bg-white text-zinc-800 border-zinc-200 shadow-none placeholder:text-zinc-400 focus-visible:ring-[#3B35C3]/25 focus-visible:ring-offset-0"
+                                      value={personQuery}
+                                      onValueChange={setPersonQuery}
+                                      onKeyDown={(event) => {
+                                        if (event.key === "Enter") {
+                                          event.preventDefault();
+                                          addTypedPerson();
+                                        }
+                                      }}
+                                    />
+                                    <CommandEmpty>
+                                      <button
+                                        type="button"
+                                        className="w-full px-3 py-2 text-left text-xs text-[#3B35C3]"
+                                        onClick={addTypedPerson}
+                                      >
+                                        Add "{personQuery.trim() || "this name"}"
+                                      </button>
+                                    </CommandEmpty>
                                     <CommandGroup className="max-h-[200px] overflow-auto">
-                                      {familyMembers.map(member => (
+                                      {personQuery.trim() && (
+                                        <CommandItem
+                                          value={`add-${personQuery}`}
+                                          onSelect={addTypedPerson}
+                                          className="text-xs cursor-pointer text-zinc-800 data-[selected=true]:bg-[#F0EFFF] data-[selected=true]:text-[#3B35C3]"
+                                        >
+                                          Add "{personQuery.trim()}"
+                                        </CommandItem>
+                                      )}
+                                      {peopleChoices.map(member => (
                                         <CommandItem
                                           key={member.id}
                                           value={member.name}
-                                          onSelect={() => {
-                                            // Add person if not already selected
-                                            if (!metadata.people.some(p => p.id === member.id)) {
-                                              setMetadata(prev => ({
-                                                ...prev,
-                                                people: [...prev.people, { id: member.id, name: member.name }]
-                                              }));
-                                            }
-                                            setOpenPeopleSelector(false);
-                                          }}
-                                          className="text-xs"
+                                          onSelect={() => addPerson({ id: member.id, name: member.name })}
+                                          className="text-xs cursor-pointer text-zinc-800 data-[selected=true]:bg-[#F0EFFF] data-[selected=true]:text-[#3B35C3]"
                                         >
                                           <Check
                                             size={14}
@@ -1614,8 +1678,8 @@ export default function Dashboard() {
                                   <Button
                                     variant="outline"
                                     className={cn(
-                                      "w-full justify-start text-left font-normal h-9 text-xs",
-                                      !metadata.date && "text-zinc-500"
+                                      "w-full justify-start text-left font-normal h-9 text-xs bg-white border-zinc-200 shadow-none hover:bg-zinc-50 hover:text-zinc-900",
+                                      metadata.date ? "text-zinc-800" : "text-zinc-500"
                                     )}
                                   >
                                     {metadata.date ? format(metadata.date, "PPP") : "Select date"}
@@ -1632,7 +1696,7 @@ export default function Dashboard() {
                                     )}
                                   </Button>
                                 </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0 bg-white border border-zinc-200 shadow-lg rounded-md" align="start">
+                                <PopoverContent className="w-auto p-0 bg-white text-zinc-800 border border-zinc-200 shadow-lg rounded-md" align="start">
                                   <Calendar
                                     mode="single"
                                     selected={metadata.date || undefined}
@@ -1643,7 +1707,15 @@ export default function Dashboard() {
                                       setOpenCalendar(false);
                                     }}
                                     initialFocus
-                                    className="rounded-md border-none"
+                                    className="rounded-md border-none bg-white text-zinc-800"
+                                    classNames={{
+                                      caption_label: "text-sm font-medium text-zinc-800",
+                                      head_cell: "text-zinc-500 rounded-md w-9 font-normal text-[0.8rem]",
+                                      nav_button: "h-7 w-7 bg-white border border-zinc-200 text-zinc-700 p-0 opacity-100 hover:bg-zinc-50",
+                                      day: "h-9 w-9 p-0 font-normal text-zinc-800 hover:bg-[#F0EFFF] aria-selected:opacity-100",
+                                      day_selected: "bg-[#3B35C3] text-white hover:bg-[#322DAA] hover:text-white focus:bg-[#3B35C3] focus:text-white",
+                                      day_today: "bg-[#F0EFFF] text-[#3B35C3]",
+                                    }}
                                   />
                                 </PopoverContent>
                               </Popover>
@@ -1658,7 +1730,7 @@ export default function Dashboard() {
                               <Input
                                 id="location"
                                 placeholder="e.g. Home, Paris, Grandma's house"
-                                className="h-9 text-xs"
+                                className="h-9 text-xs bg-white text-zinc-800 border-zinc-200 shadow-none placeholder:text-zinc-400 focus-visible:ring-[#3B35C3]/25 focus-visible:ring-offset-0"
                                 value={metadata.location}
                                 onChange={(e) => setMetadata(prev => ({ ...prev, location: e.target.value }))}
                               />
@@ -1672,7 +1744,7 @@ export default function Dashboard() {
                               <Textarea
                                 id="description"
                                 placeholder="Add a description to this memory..."
-                                className="w-full h-20 px-3 py-2 text-xs rounded-md border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
+                                className="w-full h-20 px-3 py-2 text-xs rounded-md bg-white text-zinc-800 border border-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
                                 value={metadata.description}
                                 onChange={(e) => setMetadata(prev => ({ ...prev, description: e.target.value }))}
                               />
@@ -1687,7 +1759,7 @@ export default function Dashboard() {
                               <Textarea
                                 id="story"
                                 placeholder="Share the story behind this memory for future generations..."
-                                className="w-full h-32 px-3 py-2 text-xs rounded-md border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
+                                className="w-full h-32 px-3 py-2 text-xs rounded-md bg-white text-zinc-800 border border-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#3B35C3]/20 focus:border-[#3B35C3]/30"
                                 value={metadata.story}
                                 onChange={(e) => setMetadata(prev => ({ ...prev, story: e.target.value }))}
                               />
@@ -1836,10 +1908,9 @@ export default function Dashboard() {
                             className="bg-[#3B35C3] text-white hover:bg-[#322DAA] rounded-md px-4 py-2 text-sm font-medium h-9 transition-colors duration-200 shadow-sm hover:shadow"
                             onClick={handleUploadToArweave}
                             disabled={
-                              isUploading || 
-                              selectedFiles.length === 0 || 
-                              !userDetails?.user?._id || 
-                              !userDetails?.user?.workspaces?.[0]?._id
+                              isUploading ||
+                              selectedFiles.length === 0 ||
+                              !session?.user?.email
                             }
                           >
                             {isUploading ? (
@@ -1847,10 +1918,8 @@ export default function Dashboard() {
                                 <div className="animate-spin h-3 w-3 border-2 border-white border-t-transparent rounded-full"></div>
                                 <span>Uploading...</span>
                               </div>
-                            ) : !userDetails?.user?._id ? (
+                            ) : !session?.user?.email ? (
                               "Please log in"
-                            ) : !userDetails?.user?.workspaces?.[0]?._id ? (
-                              "Join workspace"
                             ) : (
                               "Preserve Forever"
                             )}

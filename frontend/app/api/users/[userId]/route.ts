@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
-import User from '../../../../models/User';
+import User from '@/app/api/models/User';
 import { uploadMilestoneToArDrive } from '../../../../lib/ardriveUtils';
 import path from 'path';
 import fs from 'fs';

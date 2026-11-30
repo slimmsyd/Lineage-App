@@ -104,6 +104,8 @@ MediaSchema.index({ workspaceId: 1 });
 MediaSchema.index({ uniqueIdentifier: 1 }, { unique: true });
 MediaSchema.index({ status: 1 });
 
+export const mediaSchema = MediaSchema;
+
 // Helper function to get the Media model
 export function getMediaModel(): Model<IMedia> {
   try {
