@@ -41,7 +41,7 @@ Supabase Postgres and Supabase Storage are the only application database and fil
 | #9 | Invites and workspace membership |
 | #10 | Memories, person tags, and favorites |
 | #11 | Life clock, support tickets, and beta signup, plus the other live routes |
-| This pull request | Driver, models, connection helpers, and the old connection env var are gone |
+| #12 | Driver, models, connection helpers, and the old connection env var are gone |
 
 `frontend/scripts/check-no-mongo.mjs` fails the build if those packages return as dependencies. `frontend/scripts/check-rls.mjs` fails the build if a Prisma model has no `ENABLE ROW LEVEL SECURITY` in `frontend/prisma/migrations`.
 
