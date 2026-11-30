@@ -1,35 +1,28 @@
-import { NextResponse } from 'next/server';
-import { getMediaModel } from '@/app/api/models/Media';
-import dbConnect from '@/lib/dbConnect';
-import mongoose from 'mongoose';
+import { NextResponse } from "next/server";
+import { listWorkspaceMemories, pageLimit } from "@/lib/memories";
+import { requireWorkspaceMember } from "@/lib/workspace-access";
 
 export async function GET(
   request: Request,
   { params }: { params: { workspaceId: string } }
 ) {
   try {
-    await dbConnect();
-    const Media = await getMediaModel();
-
-    // Fetch media for the workspace
-    const media = await Media.find({
-      workspaceId: new mongoose.Types.ObjectId(params.workspaceId)
-    })
-    .sort({ createdAt: -1 }) // Most recent first
-    .lean(); // Convert to plain JavaScript objects
-
-    return NextResponse.json({
-      success: true,
-      media
-    });
+    const access = await requireWorkspaceMember(params.workspaceId);
+    if ("response" in access) {
+      return access.response;
+    }
+    const url = new URL(request.url);
+    const page = await listWorkspaceMemories(
+      params.workspaceId,
+      url.searchParams.get("cursor"),
+      pageLimit(url.searchParams.get("limit"))
+    );
+    return NextResponse.json({ success: true, media: page.assets, ...page });
   } catch (error) {
-    console.error('Error fetching workspace media:', error);
+    console.error("Error fetching workspace media:", error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: error instanceof Error ? error.message : 'Failed to fetch workspace media' 
-      },
+      { success: false, error: "Failed to fetch workspace media" },
       { status: 500 }
     );
   }
-} 
+}

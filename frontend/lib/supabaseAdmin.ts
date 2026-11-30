@@ -129,18 +129,45 @@ export async function removeAvatarObject(storagePath: string) {
 }
 
 export async function createMemorySignedUrl(storagePath: string) {
+  const signed = await createMemorySignedUrls([storagePath]);
+  const url = signed.get(storagePath);
+  if (!url) {
+    throw new Error("Failed to create a signed memory URL");
+  }
+  return url;
+}
+
+export async function createMemorySignedUrls(storagePaths: string[]) {
+  const unique = Array.from(new Set(storagePaths.filter(Boolean)));
+  const signed = new Map<string, string>();
+  if (unique.length === 0) {
+    return signed;
+  }
+
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase.storage
     .from(MEMORIES_BUCKET)
-    .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS);
+    .createSignedUrls(unique, SIGNED_URL_TTL_SECONDS);
 
-  if (error || !data?.signedUrl) {
-    throw new Error(
-      `Failed to create a signed memory URL: ${error?.message ?? "missing signed URL"}`
-    );
+  if (error) {
+    throw new Error(`Failed to sign memory URLs: ${error.message}`);
   }
 
-  return data.signedUrl;
+  for (const item of data ?? []) {
+    if (item.path && item.signedUrl) {
+      signed.set(item.path, item.signedUrl);
+    }
+  }
+  return signed;
 }
 
-export { AVATARS_BUCKET, AVATAR_FILE_SIZE_LIMIT, MEMORIES_BUCKET };
+export async function removeMemoryObject(storagePath: string) {
+  await ensureMemoriesBucket();
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase.storage.from(MEMORIES_BUCKET).remove([storagePath]);
+  if (error) {
+    throw new Error(`Memory delete failed: ${error.message}`);
+  }
+}
+
+export { AVATARS_BUCKET, AVATAR_FILE_SIZE_LIMIT, MEMORIES_BUCKET, MEMORY_FILE_SIZE_LIMIT, SIGNED_URL_TTL_SECONDS };
