@@ -1,45 +1,35 @@
-import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/dbConnect';
-import Invitation from '@/app/api/models/Invitation';
-import Workspace from '@/app/api/models/Workspace';
-import User from '@/app/api/models/User';
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { hashInviteToken } from "@/lib/invitations";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: { token: string } }
 ) {
   try {
-    await dbConnect();
-    const { token } = params;
-
-    // Find the invitation
-    const invitation = await Invitation.findOne({ token }).populate({
-      path: 'workspaceId',
-      select: 'name'
-    }).populate({
-      path: 'inviterId',
-      select: 'name email'
+    const invitation = await prisma.invitation.findUnique({
+      where: { token: hashInviteToken(params.token) },
+      include: {
+        workspace: { select: { id: true, name: true } },
+        invitedBy: { select: { name: true, email: true } },
+      },
     });
 
     if (!invitation) {
       return NextResponse.json(
-        { success: false, error: 'Invalid invitation token' },
+        { success: false, error: "Invalid invitation token" },
         { status: 404 }
       );
     }
-
-    // Check if invitation has expired
-    if (invitation.expiresAt < new Date()) {
+    if (invitation.expiresAt < new Date() || invitation.status === "expired") {
       return NextResponse.json(
-        { success: false, error: 'Invitation has expired' },
+        { success: false, error: "Invitation has expired" },
         { status: 400 }
       );
     }
-
-    // Check if invitation has already been used
-    if (invitation.status === 'accepted') {
+    if (invitation.status === "accepted") {
       return NextResponse.json(
-        { success: false, error: 'Invitation has already been accepted' },
+        { success: false, error: "Invitation has already been accepted" },
         { status: 400 }
       );
     }
@@ -49,21 +39,21 @@ export async function GET(
       invitation: {
         email: invitation.email,
         workspace: {
-          id: invitation.workspaceId._id,
-          name: invitation.workspaceId.name
+          id: invitation.workspace.id,
+          name: invitation.workspace.name,
         },
         inviter: {
-          name: invitation.inviterId.name,
-          email: invitation.inviterId.email
+          name: invitation.invitedBy.name,
+          email: invitation.invitedBy.email,
         },
-        expiresAt: invitation.expiresAt
-      }
+        expiresAt: invitation.expiresAt,
+      },
     });
   } catch (error) {
-    console.error('Error validating invitation:', error);
+    console.error("Error validating invitation:", error);
     return NextResponse.json(
-      { success: false, error: 'Failed to validate invitation' },
+      { success: false, error: "Failed to validate invitation" },
       { status: 500 }
     );
   }
-} 
+}
