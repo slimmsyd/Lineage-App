@@ -10,25 +10,37 @@ instead of dying in a chat.
 Query: "Where does a new API route go?" / "What is the stack?" /
 "Have we hit this bug before?"
 
-New content only. Hard-to-reverse decisions belong in `docs/adr/` (or
-the repo's existing decision log). Link there. Do not start a second one.
+New content only. Hard-to-reverse decisions belong in `docs/adr/`.
+Link there. Do not start a second one.
 
 ---
 
 ## Stack
 
-There is no `docs/adr/` yet. Irreversible decisions get a file there
-when one is actually made. Do not start a second log in this file.
-
 | Layer | Choice | Notes |
 |---|---|---|
 | App | Next.js 13 App Router, React 18, TypeScript | Commands run in `frontend/`. Root `package.json` is not the app |
-| Auth | NextAuth 4, JWT sessions | Google and credentials. See `docs/standards/security.md` |
-| Data | Prisma on Supabase Postgres for User credentials, Memory, and Workspace. MongoDB via Mongoose for pages not migrated yet | Postgres: `frontend/lib/prisma.ts`. Mongo: `frontend/lib/dbConnect.ts` |
+| Auth | NextAuth 4, JWT sessions | Google and credentials. See `docs/standards/security.md`. Supabase Auth is not in use |
+| Data | Prisma on Supabase Postgres only | Server-side owner role. RLS default deny: `docs/standards/security.md`. Decision: `docs/adr/0001-supabase-only-with-rls-default-deny.md` |
+| MongoDB | Being removed. Do not add new Mongo code | Still imported by routes that have not moved. Removal order below. No Mongo documents are copied over |
 | UI | Tailwind, shadcn/ui, Radix | Tokens: `docs/standards/branding_and_design.md` |
-| Storage | Arweave, ArDrive, Pinata / IPFS | Upload routes under `frontend/app/api/` |
+| Storage | Supabase Storage (`memories`, private, signed URLs), Arweave, ArDrive, Pinata / IPFS | Memories: `frontend/lib/supabaseAdmin.ts`. Other uploads under `frontend/app/api/` |
 | Chain | Solidity, Hardhat, ethers / wagmi / viem | Contracts in `smart-contracts/contracts/` |
 | AI | Unconfigured provider interface | `frontend/lib/ai/` |
+
+### Mongo removal order
+
+Do not delete the Mongo driver, Mongoose models, or `MONGODB_URI` until the routes that still import them have moved. Doing that in the RLS change would break those routes. Prisma tables that already exist: `User`, `Workspace`, `WorkspaceMember`, `Memory`.
+
+1. Auth (NextAuth JWT and the Prisma `User` table are already on Supabase)
+2. Schema, including Person, Relationship, and Invitation tables
+3. Profiles
+4. Avatars
+5. Tree
+6. Invites and members
+7. Media and favorites
+8. Leftover routes
+9. Remove Mongo dependencies (`mongoose`, `mongodb`, `frontend/lib/dbConnect.ts`, `frontend/lib/mongoose.ts`, `frontend/lib/db.ts`, `frontend/lib/mongodb.ts`, `config/db.js`, and `frontend/app/api/models/`)
 
 ---
 
@@ -36,16 +48,20 @@ when one is actually made. Do not start a second log in this file.
 
 | Path | Responsibility |
 |---|---|
-| `docs/standards/` | This notebook |
+| `docs/adr/` | Hard-to-reverse decisions. Current: `docs/adr/0001-supabase-only-with-rls-default-deny.md` |
+| `docs/standards/` | This notebook. Row-level security lives in `docs/standards/security.md` |
 | `frontend/app/` | App Router pages |
 | `frontend/app/api/` | Route handlers. New HTTP endpoints go here, one folder per resource |
-| `frontend/app/api/models/` | Mongoose models the routes import (User, Workspace, Media, invitations, relationships) |
-| `frontend/models/` | Other Mongoose models (chat, support ticket, milestone) |
+| `frontend/app/api/models/` | Legacy Mongoose models (User, Workspace, Media, invitations, relationships). Being removed. Do not add a model here |
+| `frontend/models/` | Other legacy Mongoose models (chat, support ticket, milestone). Being removed |
 | `frontend/components/` | Product UI. Catalog: `docs/standards/components.md` |
 | `frontend/components/ui/` | shadcn primitives |
 | `frontend/components/providers/` | NextAuth session provider |
 | `frontend/lib/` | Shared server helpers. Arweave under `frontend/lib/arweave/`, mail in `frontend/lib/email.ts` |
-| `frontend/lib/dbConnect.ts` | Mongo connection to use |
+| `frontend/lib/prisma.ts` | Prisma client for Supabase Postgres. Server only. Owner role bypasses RLS |
+| `frontend/lib/supabaseAdmin.ts` | Service-role Storage client. `memories` bucket is private |
+| `frontend/prisma/` | Schema and SQL migrations. A new table enables RLS in the migration that creates it |
+| `frontend/lib/dbConnect.ts` | Legacy Mongo connection. Being removed. Do not add a new caller |
 | `frontend/hooks/` | Client hooks |
 | `frontend/utils/` | Client helpers for contracts, IPFS, and Arweave gateway config |
 | `frontend/contracts/`, `frontend/config/contracts.ts` | ABI JSON and contract addresses read by the app |
@@ -64,7 +80,7 @@ when one is actually made. Do not start a second log in this file.
 - Named exports for components and shared modules. A few marketing components (`Navbar`, `Footer`, `FAQ`, `GetStarted`, `SalesVideo`, `ChatPopup`, `HopfieldNetwork`) are still default exports. New components use named exports.
 - App routes and API handlers live in `frontend/app/`. There is no separate `pages/` router.
 - Tests for contracts live in `smart-contracts/test/`. The Next.js app does not have a test runner script yet.
-- Mongo: call `frontend/lib/dbConnect.ts`. These also open Mongoose or the native driver and must not gain another sibling: `frontend/lib/mongoose.ts`, `frontend/lib/db.ts`, `frontend/lib/mongodb.ts`, `config/db.js`.
+- Mongo: existing callers use `frontend/lib/dbConnect.ts`. Do not add new Mongo code. These also open Mongoose or the native driver and must not gain another sibling: `frontend/lib/mongoose.ts`, `frontend/lib/db.ts`, `frontend/lib/mongodb.ts`, `config/db.js`.
 - Auth options: extend `frontend/app/api/lib/authOptions.ts`. Leave `frontend/lib/auth.ts` alone unless you are deleting it.
 - Split a file before it becomes a junk drawer. The file-size ratchet is **not installed**. These files were already over 1,000 lines on 2026-11-30, so the check would fail closed if it were turned on. Split them. Do not add them to `.filesize-baseline.json` unless someone explicitly locks each current count:
 
@@ -101,3 +117,11 @@ Create Family Space called ArDrive first. `ARWEAVE_WALLET_FILE_PATH` is empty an
 ### 2026-11-30 — Arweave wallet file is in git history
 
 Root `.gitignore` ignores `frontend/wallet.json` and `**/wallet.json`, and the ignore comment says history still contains `frontend/wallet.json` and that key should be rotated. A gitignore does not purge history. Do not commit wallet JSON. Do not treat the ignored path as proof the key was never public.
+
+### 2026-11-30 — MongoDB Atlas password was committed in scripts
+
+`frontend/scripts/checkRelationships.ts`, `connectFamilyMembers.ts`, and `testFamilyTreeAPI.ts` contained an Atlas connection string with a password. Those files are deleted. The secret is still in git history. Rotate that Atlas database password. Do not commit a connection string. Deleting the file does not rotate the password.
+
+### 2026-11-30 — Enabling RLS does not deny Prisma
+
+Enabling row-level security with no policies denies `anon` and `authenticated`. It does not deny the table owner. Prisma connects as that owner, so the app still reads and writes, including `User.password`. That is the intended split. Do not add `FORCE ROW LEVEL SECURITY` to put Prisma under the same deny: every server query then returns zero rows. Do not add a permissive policy so a curl with the anon key starts returning rows. Verification queries are in `docs/standards/security.md`.
