@@ -122,6 +122,10 @@ Root `.gitignore` ignores `frontend/wallet.json` and `**/wallet.json`, and the i
 
 `frontend/scripts/checkRelationships.ts`, `connectFamilyMembers.ts`, and `testFamilyTreeAPI.ts` contained an Atlas connection string with a password. Those files are deleted. The secret is still in git history. Rotate that Atlas database password. Do not commit a connection string. Deleting the file does not rotate the password.
 
+### 2026-11-30 — Vercel cannot compile the Prisma client
+
+`frontend/.gitignore` ignores `frontend/generated/`. `frontend/lib/prisma.ts` imports `@/generated/prisma/client`. `next build` on Vercel failed with `Can't resolve '@/generated/prisma/client'` on `main` and on `security/rls-standards`, because nothing generated that folder. `npm run build` now runs `prisma generate` first. Generate loads `frontend/prisma.config.ts`, which reads `DIRECT_URL` and does not open a connection. Do not commit the generated client.
+
 ### 2026-11-30 — Enabling RLS does not deny Prisma
 
 Enabling row-level security with no policies denies `anon` and `authenticated`. It does not deny the table owner. Prisma connects as that owner, so the app still reads and writes, including `User.password`. That is the intended split. Do not add `FORCE ROW LEVEL SECURITY` to put Prisma under the same deny: every server query then returns zero rows. Do not add a permissive policy so a curl with the anon key starts returning rows. Verification queries are in `docs/standards/security.md`.
