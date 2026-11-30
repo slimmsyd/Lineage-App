@@ -6,8 +6,8 @@ Kinnected is a family genealogy app for preserving memories, building a family t
 
 - **App:** Next.js 13 (App Router) and React 18 in `frontend/`
 - **Auth:** NextAuth (Google and email/password credentials, JWT sessions)
-- **Data:** MongoDB via Mongoose
-- **Storage:** Arweave, ArDrive, IPFS (Pinata), plus media uploads
+- **Data:** Prisma on Supabase Postgres
+- **Storage:** Supabase Storage for memories and avatars (private, signed URLs), plus Arweave, ArDrive, and IPFS (Pinata)
 - **Chain:** Solidity contracts in `smart-contracts/` (Lineage NFT, relationship records, multisig)
 
 ## Project layout
@@ -18,7 +18,7 @@ Kinnected is a family genealogy app for preserving memories, building a family t
 
 ## Setup
 
-Requirements: Node.js 18+ and a MongoDB database.
+Requirements: Node.js 18+ and the Supabase Postgres URLs in `frontend/.env.example`.
 
 ```bash
 cd frontend
@@ -44,7 +44,8 @@ npm start
 
 Copy `frontend/.env.example`. That file lists variable names only. Common ones:
 
-- `MONGODB_URI` — MongoDB connection string (server-side only)
+- `DATABASE_URL`, `DIRECT_URL` — Prisma Postgres connection (server-side only)
+- `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — Storage project URL and server-only admin key
 - `NEXTAUTH_SECRET`, `NEXTAUTH_URL` — NextAuth
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` — Google sign-in
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` — invitation and support email
@@ -58,7 +59,7 @@ Do not commit `.env`, `.env.local`, or `frontend/wallet.json`.
 
 ## AI
 
-Chat and the life-clock message go through `frontend/lib/ai/`. No provider is wired up yet. Those routes return `AI provider not configured` until an `AiProvider` is registered. Life-clock numbers are still saved with MongoDB at `/api/life-clock`.
+Chat and the life-clock message go through `frontend/lib/ai/`. No provider is wired up yet. Those routes return `AI provider not configured` until an `AiProvider` is registered. Life-clock numbers are saved on Prisma `LifeClock` at `/api/life-clock`.
 
 ## Scripts
 

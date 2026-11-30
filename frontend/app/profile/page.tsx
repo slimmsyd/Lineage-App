@@ -115,7 +115,7 @@ interface NewMilestone {
   description: string;
 }
 
-interface GridFSImage {
+interface ViewedImage {
   _id: string;
   filename: string;
   contentType: string;
@@ -183,7 +183,7 @@ export default function Dashboard() {
     canUploadMore,
   } = useUserImages(userDetails?.user?.id || "");
 
-  const [selectedImageForView, setSelectedImageForView] = useState<GridFSImage | null>(null);
+  const [selectedImageForView, setSelectedImageForView] = useState<ViewedImage | null>(null);
 
   // Add this useEffect to handle initial wallet state
   useEffect(() => {
@@ -296,7 +296,7 @@ export default function Dashboard() {
         return;
       }
 
-      // Fetch user details from MongoDB
+      // Fetch user details
       const response = await fetch(
         `/api/users/email/${encodeURIComponent(email)}`
       );
@@ -889,7 +889,7 @@ export default function Dashboard() {
                                     if (isEditMode) {
                                       setSelectedImage(image.id);
                                     } else {
-                                      setSelectedImageForView(image as unknown as GridFSImage);
+                                      setSelectedImageForView(image as unknown as ViewedImage);
                                     }
                                   }}
                                 >

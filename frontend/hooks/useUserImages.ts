@@ -34,7 +34,7 @@ interface ImageMetadata {
   uploadDate: string;
 }
 
-interface GridFSImage {
+interface UserImage {
   id: string;
   filename: string;
   contentType: string;
@@ -45,7 +45,7 @@ interface GridFSImage {
 }
 
 interface UseUserImagesReturn {
-  images: GridFSImage[];
+  images: UserImage[];
   isLoading: boolean;
   error: string | null;
   refreshImages: () => Promise<void>;
@@ -133,7 +133,7 @@ export function useWorkspaceAssets(workspaceId?: string): UseWorkspaceAssetsRetu
 }
 
 function useUserImages(userId: string): UseUserImagesReturn {
-  const [images, setImages] = useState<GridFSImage[]>([]);
+  const [images, setImages] = useState<UserImage[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

@@ -21,26 +21,39 @@ Link there. Do not start a second one.
 |---|---|---|
 | App | Next.js 13 App Router, React 18, TypeScript | Commands run in `frontend/`. Root `package.json` is not the app |
 | Auth | NextAuth 4, JWT sessions | Google and credentials. See `docs/standards/security.md`. Supabase Auth is not in use |
-| Data | Prisma on Supabase Postgres only | Server-side owner role. RLS default deny: `docs/standards/security.md`. Decision: `docs/adr/0001-supabase-only-with-rls-default-deny.md` |
-| MongoDB | Being removed. Do not add new Mongo code | Still imported by routes that have not moved. Removal order below. No Mongo documents are copied over |
+| Data | Prisma on Supabase Postgres only | Server-side owner role. RLS default deny: `docs/standards/security.md`. Decision: `docs/adr/0001-supabase-only-with-rls-default-deny.md`. No second application database |
 | UI | Tailwind, shadcn/ui, Radix | Tokens: `docs/standards/branding_and_design.md` |
 | Storage | Supabase Storage (`memories`, private, signed URLs), Arweave, ArDrive, Pinata / IPFS | Memories: `frontend/lib/supabaseAdmin.ts`. Other uploads under `frontend/app/api/` |
 | Chain | Solidity, Hardhat, ethers / wagmi / viem | Contracts in `smart-contracts/contracts/` |
 | AI | Unconfigured provider interface | `frontend/lib/ai/` |
 
-### Mongo removal order
+### Migration complete
 
-Do not delete the Mongo driver, Mongoose models, or `MONGODB_URI` until the routes that still import them have moved. Prisma talks to Postgres only. Mongo routes that have not moved still import Mongoose. No Mongo documents are copied over.
+Supabase Postgres and Supabase Storage are the only application database and file store. No documents were copied. The pull requests, in order:
+
+| PR | What landed |
+|---|---|
+| #4 | Default-deny row-level security, and private memory URLs |
+| #5 | Prisma client generation during the Vercel build |
+| #6 | NextAuth on Prisma `User`, plus the family and account tables |
+| #7 | Profiles and avatars on Prisma and the private `avatars` bucket |
+| #8 | Family tree as one flat `{ nodes, edges }` graph |
+| #9 | Invites and workspace membership |
+| #10 | Memories, person tags, and favorites |
+| #11 | Life clock, support tickets, and beta signup, plus the other live routes |
+| This pull request | Driver, models, connection helpers, and the old connection env var are gone |
+
+`frontend/scripts/check-no-mongo.mjs` fails the build if those packages return as dependencies. `frontend/scripts/check-rls.mjs` fails the build if a Prisma model has no `ENABLE ROW LEVEL SECURITY` in `frontend/prisma/migrations`.
 
 1. Auth — done. Google sign-in, the credentials provider, the JWT and session callbacks, and `/api/auth/signup` read and write Prisma `User` only. The session user id is `User.id`. `frontend/lib/auth.ts` is still the unused Google-only options object. Do not add a third copy.
-2. Schema — done in the repo. Migration `frontend/prisma/migrations/20261130180000_add_family_and_account_tables/migration.sql` is not applied by the pull request. Sydney runs `npx prisma migrate deploy` from `frontend/`.
+2. Schema — done in the repo. Sydney runs `npx prisma migrate deploy` from `frontend/` for any migration that is not on the live database yet.
 3. Profiles — done. `/api/users/email`, `/api/users/current`, `/api/user/details`, and `/api/users/[userId]` read and update Prisma `User`. Saving the account copies name, bio, birth date, and `avatarPath` onto linked `Person` rows.
-4. Avatars — done. The `avatars` bucket is private. `frontend/lib/supabaseAdmin.ts` creates it with `public: false` and the image routes return signed URLs. `User.avatarPath` and `Person.avatarPath` store the object path. Migration `frontend/prisma/migrations/20261130190000_add_user_avatar_path/migration.sql` adds `User.avatarPath` and enables row-level security on `User` again. `User` already had it, and the migration adds no policy. The GridFS `images` bucket is no longer used by those routes.
+4. Avatars — done. The `avatars` bucket is private. `frontend/lib/supabaseAdmin.ts` creates it with `public: false` and the image routes return signed URLs. `User.avatarPath` and `Person.avatarPath` store the object path. Migration `frontend/prisma/migrations/20261130190000_add_user_avatar_path/migration.sql` adds `User.avatarPath` and enables row-level security on `User` again. `User` already had it, and the migration adds no policy.
 5. Tree — done. `GET /api/workspaces/[workspaceId]/tree` returns one flat `{ nodes, edges }` payload from two reads (people, then parent and spouse rows). Child and sibling edges are derived in that response. Writes live on `/api/workspaces/[workspaceId]/relationships` and store only `PARENT` (parent to child) and `SPOUSE`. `frontend/app/familyTree/page.tsx` builds the chart from that payload.
 6. Invites and members — done. Create, list, accept, decline, and revoke use Prisma `Invitation`. `Invitation.token` stores a hash of the raw token. Accepting is safe to repeat: the `WorkspaceMember` row is created in a transaction, and an unlinked `Person` with the same email is linked instead of duplicated. Admins change roles and remove members. A member can leave. Migration `frontend/prisma/migrations/20261130200000_person_email_for_invites/migration.sql` adds `Person.email`.
 7. Media and favorites — done. Workspace memories upload, list, view, edit, delete, and person tags use Prisma and the private `memories` bucket. Lists are cursor pages and signed with `createSignedUrls`. `storagePath` is the durable locator. Deleting a memory deletes the storage object. Favorites toggle on `Favorite` and use its unique pair so a repeated write does not create a second row. A person's memories are `GET /api/people/[personId]/memories`.
-8. Leftover routes — done. Life clock and support tickets read and write Prisma and require a NextAuth session. Beta signup is public, idempotent on email, and rejects oversized or malformed input. NFT, wallet network value, and the hardcoded workspace test route answer that those features are gone, without opening Mongo. Relationship, workspace, and media routes that were still on Mongo now use Prisma. The driver, Mongoose models, and `dbConnect` remain on disk for the removal step. No request handler or page imports them.
-9. Remove Mongo dependencies (`mongoose`, `mongodb`, `frontend/lib/dbConnect.ts`, `frontend/lib/mongoose.ts`, `frontend/lib/db.ts`, `frontend/lib/mongodb.ts`, `config/db.js`, and `frontend/app/api/models/`)
+8. Leftover routes — done. Life clock and support tickets read and write Prisma and require a NextAuth session. Beta signup is public, idempotent on email, and rejects oversized or malformed input. NFT, wallet network value, and the hardcoded workspace test route answer that those features are gone. Relationship, workspace, and media routes use Prisma.
+9. Dependencies — done. The old driver and its models are deleted. Do not add them back.
 
 ### Data model
 
@@ -54,13 +67,13 @@ Postgres tables after `20261130180000_add_family_and_account_tables`. Each new t
 | `Person` | Tree node. `userId` is null when the relative has no account. Name fields, birth and death dates, bio, `avatarPath`, optional `email` used to link an invite |
 | `Relationship` | One stored edge: `workspaceId`, `fromPersonId`, `toPersonId`, and `PARENT` or `SPOUSE`. A parent edge points from the parent to the child. Child and sibling edges are derived when the tree is read. Nickname spellings map in `docs/adr/0002-person-is-not-a-user.md` |
 | `Invitation` | `workspaceId`, `email`, `token` (sha256 of the raw token), `role`, `status`, `invitedById`, `expiresAt`, `acceptedAt`. The raw token is only in the email link |
-| `Favorite` | `userId` and `memoryId`. Replaces the Mongo `favorites` id list and the `favs` string list |
+| `Favorite` | `userId` and `memoryId` |
 | `MemoryPerson` | Tag of a `Person` on a `Memory` |
-| `SupportTicket` | Same fields as `frontend/models/SupportTicket.ts` |
-| `BetaSignup` | Same fields as `frontend/app/api/models/BetaSignup.ts` |
-| `LifeClock` | One row per user. Birth date plus the calculation, email cadence, and last-sent time that `/api/life-clock` writes onto the Mongo user today |
+| `SupportTicket` | Title, description, type, priority, status, submitter email and name |
+| `BetaSignup` | Email, plus optional name, phone, location, gender, and age |
+| `LifeClock` | One row per user. Birth date plus the calculation, email cadence, and last-sent time that `/api/life-clock` writes |
 
-Not added, on purpose: Milestone, wallet, NFT validation, and pending relationship NFT tables. Media columns that are still only on the Mongo `Media` model (Arweave id, Pinata hash, visibility, tags) wait for the media PR. Chat messages stay on Mongo until the leftover-routes step.
+Not added, on purpose: Milestone, wallet, NFT validation, and pending relationship NFT tables. Chat has no table.
 
 ### Graph payloads
 
@@ -76,8 +89,6 @@ A family graph read returns one flat payload: `nodes` (one person per row: id, n
 | `docs/standards/` | This notebook. Row-level security lives in `docs/standards/security.md` |
 | `frontend/app/` | App Router pages |
 | `frontend/app/api/` | Route handlers. New HTTP endpoints go here, one folder per resource |
-| `frontend/app/api/models/` | Legacy Mongoose models (User, Workspace, Media, invitations, relationships). Being removed. Do not add a model here |
-| `frontend/models/` | Other legacy Mongoose models (chat, support ticket, milestone). Being removed |
 | `frontend/components/` | Product UI. Catalog: `docs/standards/components.md` |
 | `frontend/components/ui/` | shadcn primitives |
 | `frontend/components/providers/` | NextAuth session provider |
@@ -85,7 +96,6 @@ A family graph read returns one flat payload: `nodes` (one person per row: id, n
 | `frontend/lib/prisma.ts` | Prisma client for Supabase Postgres. Server only. Owner role bypasses RLS |
 | `frontend/lib/supabaseAdmin.ts` | Service-role Storage client. `memories` and `avatars` buckets are private |
 | `frontend/prisma/` | Schema and SQL migrations. A new table enables RLS in the migration that creates it |
-| `frontend/lib/dbConnect.ts` | Legacy Mongo connection. Being removed. Do not add a new caller |
 | `frontend/hooks/` | Client hooks |
 | `frontend/utils/` | Client helpers for contracts, IPFS, and Arweave gateway config |
 | `frontend/contracts/`, `frontend/config/contracts.ts` | ABI JSON and contract addresses read by the app |
@@ -94,7 +104,6 @@ A family graph read returns one flat payload: `nodes` (one person per row: id, n
 | `smart-contracts/` | Hardhat project. Lineage NFT, relationship record, multisig, community lore |
 | `smart-contracts/scripts/` | Deploy scripts |
 | `scripts/` | Repo-level deploy and icon scripts |
-| `config/db.js` | Legacy mongoose connector. Do not import it from new routes |
 | `frontend/python/` | Standalone Python script, not the Next.js app |
 
 ---
@@ -104,7 +113,7 @@ A family graph read returns one flat payload: `nodes` (one person per row: id, n
 - Named exports for components and shared modules. A few marketing components (`Navbar`, `Footer`, `FAQ`, `GetStarted`, `SalesVideo`, `ChatPopup`, `HopfieldNetwork`) are still default exports. New components use named exports.
 - App routes and API handlers live in `frontend/app/`. There is no separate `pages/` router.
 - Tests for contracts live in `smart-contracts/test/`. The Next.js app does not have a test runner script yet.
-- Mongo: existing callers use `frontend/lib/dbConnect.ts`. Do not add new Mongo code. These also open Mongoose or the native driver and must not gain another sibling: `frontend/lib/mongoose.ts`, `frontend/lib/db.ts`, `frontend/lib/mongodb.ts`, `config/db.js`.
+- One database: Prisma on Supabase Postgres. Do not add a second driver. `npm run build` runs `frontend/scripts/check-no-mongo.mjs`.
 - Auth options: extend `frontend/app/api/lib/authOptions.ts`. Leave `frontend/lib/auth.ts` alone unless you are deleting it.
 - Split a file before it becomes a junk drawer. The file-size ratchet is **not installed**. These files were already over 1,000 lines on 2026-11-30, so the check would fail closed if it were turned on. Split them. Do not add them to `.filesize-baseline.json` unless someone explicitly locks each current count:
 

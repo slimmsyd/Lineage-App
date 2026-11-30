@@ -32,7 +32,6 @@ Names below are the ones in `frontend/.env.example`. Values stay in `.env.local`
 
 | Secret | Role | Risk class |
 |---|---|---|
-| `MONGODB_URI` | Legacy MongoDB connection. Being removed. Do not add new Mongo code | Server only. See `docs/standards/architecture.md` |
 | `DATABASE_URL`, `DIRECT_URL` | Prisma Postgres connection (pooled and direct). The role is the database owner | Server only. Never prefix with `NEXT_PUBLIC_` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Storage admin. Bypasses row-level security | Server only. Never prefix with `NEXT_PUBLIC_` |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Client-visible on purpose. Not a key |

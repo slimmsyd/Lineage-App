@@ -1,0 +1,19 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  database-guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Reject the removed database packages
+        run: node frontend/scripts/check-no-mongo.mjs
+      - name: Require row-level security on every Prisma model
+        run: node frontend/scripts/check-rls.mjs

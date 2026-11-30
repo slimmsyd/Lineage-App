@@ -286,7 +286,7 @@ export default function Dashboard() {
         return;
       }
 
-      // Fetch user details from MongoDB
+      // Fetch user details
       const response = await fetch(
         `/api/users/email/${encodeURIComponent(email)}`
       );

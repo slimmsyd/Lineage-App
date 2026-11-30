@@ -17,7 +17,7 @@ export interface UploadResponse {
     arweaveUrl?: string;
     pinataHash?: string;
     pinataUrl?: string;
-    storage?: 'arweave' | 'pinata' | 'mongodb';
+    storage?: 'arweave' | 'pinata';
 }
 
 export class UploadService {

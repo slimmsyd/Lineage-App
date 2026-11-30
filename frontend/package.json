@@ -5,9 +5,11 @@
   "scripts": {
     "generate": "node scripts/commands.mjs",
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "node scripts/check-no-mongo.mjs && node scripts/check-rls.mjs && prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
+    "check:mongo": "node scripts/check-no-mongo.mjs",
+    "check:rls": "node scripts/check-rls.mjs",
     "generate-wallet": "ts-node --project scripts/tsconfig.json scripts/generate-wallet.ts",
     "test-wallet": "ts-node --project scripts/tsconfig.json scripts/test-wallet.ts"
   },
@@ -93,8 +95,6 @@
     "install": "^0.13.0",
     "ipfs-http-client": "^60.0.1",
     "lucide-react": "^0.446.0",
-    "mongodb": "^6.12.0",
-    "mongoose": "^8.10.0",
     "next": "13.5.1",
     "next-auth": "4.22.1",
     "next-themes": "^0.3.0",
