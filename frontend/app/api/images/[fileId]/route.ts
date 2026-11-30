@@ -1,105 +1,68 @@
-import { NextResponse } from 'next/server';
-import { MongoClient, GridFSBucket, ObjectId } from 'mongodb';
+import { NextResponse } from "next/server";
+import { avatarOwnerId, decodeAvatarId } from "@/lib/avatars";
+import { currentAccount, setAccountAvatar } from "@/lib/account-user";
+import { createAvatarSignedUrl, removeAvatarObject } from "@/lib/supabaseAdmin";
+
+async function ownedPath(fileId: string) {
+  const account = await currentAccount();
+  if (!account) {
+    return { error: NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 }) };
+  }
+  const storagePath = decodeAvatarId(fileId);
+  if (!storagePath || avatarOwnerId(storagePath) !== account.id) {
+    return { error: NextResponse.json({ success: false, error: "File not found" }, { status: 404 }) };
+  }
+  return { account, storagePath };
+}
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: { fileId: string } }
 ) {
   try {
-    if (!process.env.MONGODB_URI) {
-      throw new Error('MongoDB URI is not configured');
+    const owned = await ownedPath(params.fileId);
+    if ("error" in owned && owned.error) {
+      return owned.error;
     }
-
-    // Connect to MongoDB
-    const client = await MongoClient.connect(process.env.MONGODB_URI);
-    const db = client.db();
-
-    // Create GridFS bucket
-    const bucket = new GridFSBucket(db, {
-      bucketName: 'images'
-    });
-
-    // Get file info
-    const fileInfo = await db.collection('images.files')
-      .findOne({ _id: new ObjectId(params.fileId) });
-
-    if (!fileInfo) {
-      await client.close();
-      return NextResponse.json({
-        success: false,
-        error: 'File not found'
-      }, { status: 404 });
-    }
-
-    // Download file to buffer
-    const chunks: any[] = [];
-    const downloadStream = bucket.openDownloadStream(new ObjectId(params.fileId));
-
-    await new Promise((resolve, reject) => {
-      downloadStream
-        .on('data', (chunk) => chunks.push(chunk))
-        .on('error', reject)
-        .on('end', resolve);
-    });
-
-    // Close the connection
-    await client.close();
-
-    // Combine chunks into a single buffer
-    const buffer = Buffer.concat(chunks);
-
-    // Create response with appropriate headers
-    return new NextResponse(buffer, {
-      headers: {
-        'Content-Type': fileInfo.metadata.contentType || 'application/octet-stream',
-        'Content-Disposition': `inline; filename="${fileInfo.filename}"`,
-        'Cache-Control': 'public, max-age=31536000',
-      },
-    });
-
+    const url = await createAvatarSignedUrl(owned.storagePath);
+    return NextResponse.redirect(url);
   } catch (error) {
-    console.error('Error retrieving file:', error);
-    return NextResponse.json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to retrieve file'
-    }, { status: 500 });
+    console.error("Error retrieving avatar:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to retrieve file",
+      },
+      { status: 500 }
+    );
   }
 }
 
 export async function DELETE(
-  request: Request,
+  _request: Request,
   { params }: { params: { fileId: string } }
 ) {
   try {
-    if (!process.env.MONGODB_URI) {
-      throw new Error('MongoDB URI is not configured');
+    const owned = await ownedPath(params.fileId);
+    if ("error" in owned && owned.error) {
+      return owned.error;
     }
-
-    // Connect to MongoDB
-    const client = await MongoClient.connect(process.env.MONGODB_URI);
-    const db = client.db();
-
-    // Create GridFS bucket
-    const bucket = new GridFSBucket(db, {
-      bucketName: 'images'
-    });
-
-    // Delete file
-    await bucket.delete(new ObjectId(params.fileId));
-
-    // Close the connection
-    await client.close();
-
+    await removeAvatarObject(owned.storagePath);
+    if (owned.account.avatarPath === owned.storagePath) {
+      await setAccountAvatar(owned.account.id, null);
+    }
     return NextResponse.json({
       success: true,
-      message: 'File deleted successfully'
+      message: "File deleted successfully",
     });
-
   } catch (error) {
-    console.error('Error deleting file:', error);
-    return NextResponse.json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to delete file'
-    }, { status: 500 });
+    console.error("Error deleting avatar:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to delete file",
+      },
+      { status: 500 }
+    );
   }
-} 
+}

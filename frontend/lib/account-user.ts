@@ -1,4 +1,9 @@
+import { getServerSession } from "next-auth/next";
 import { Prisma } from "@/generated/prisma/client";
+import { authOptions } from "@/app/api/lib/authOptions";
+import { decodeAvatarId, encodeAvatarId } from "@/lib/avatars";
+import { prisma } from "@/lib/prisma";
+import { createAvatarSignedUrl } from "@/lib/supabaseAdmin";
 
 export const accountUserInclude = {
   memberships: true,
@@ -14,10 +19,12 @@ export interface AccountUser {
   email: string;
   name: string;
   profileImage: string | null;
+  profileImageId: string | null;
+  avatarPath: string | null;
+  gender: string | null;
   occupation: string | null;
   phoneNumber: string | null;
   birthDay: Date | null;
-  gender: string | null;
   maritalStatus: string | null;
   location: string | null;
   bio: string | null;
@@ -44,10 +51,12 @@ export function toAccountUser(user: AccountUserRecord): AccountUser {
     email: user.email,
     name: user.name,
     profileImage: user.profileImage,
+    profileImageId: user.avatarPath ? encodeAvatarId(user.avatarPath) : null,
+    avatarPath: user.avatarPath,
+    gender: user.gender,
     occupation: user.occupation,
     phoneNumber: user.phoneNumber,
     birthDay: user.birthDay,
-    gender: user.gender,
     maritalStatus: user.maritalStatus,
     location: user.location,
     bio: user.bio,
@@ -66,6 +75,72 @@ export function toAccountUser(user: AccountUserRecord): AccountUser {
     })),
     milestones: [],
   };
+}
+
+export async function accountUserForClient(user: AccountUserRecord): Promise<AccountUser> {
+  const account = toAccountUser(user);
+  if (!user.avatarPath) {
+    return account;
+  }
+
+  try {
+    return {
+      ...account,
+      profileImage: await createAvatarSignedUrl(user.avatarPath),
+    };
+  } catch (error) {
+    console.error("Avatar signed URL failed:", error);
+    return account;
+  }
+}
+
+export async function currentAccount() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.email) {
+    return null;
+  }
+  return prisma.user.findUnique({
+    where: { email: session.user.email },
+    include: accountUserInclude,
+  });
+}
+
+export async function setAccountAvatar(userId: string, avatarPath: string | null) {
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { avatarPath },
+    include: accountUserInclude,
+  });
+  await syncLinkedPeople(user);
+  return user;
+}
+
+export async function syncLinkedPeople(user: AccountUserRecord) {
+  await prisma.person.updateMany({
+    where: { userId: user.id },
+    data: {
+      name: user.name,
+      bio: user.bio,
+      birthDate: user.birthDay,
+      avatarPath: user.avatarPath,
+    },
+  });
+}
+
+function isExternalProfileImage(value: string) {
+  if (!value) {
+    return false;
+  }
+  if (value.startsWith("/api/images/")) {
+    return false;
+  }
+  if (value.includes("/storage/v1/object/sign/")) {
+    return false;
+  }
+  if (value.includes(".supabase.co/")) {
+    return false;
+  }
+  return true;
 }
 
 function asOptionalString(value: unknown): string | null | undefined {
@@ -184,8 +259,20 @@ export function accountUpdateFromBody(body: unknown): Prisma.UserUncheckedUpdate
     data.bio = bio;
   }
   const profileImage = asOptionalString(record.profileImage);
-  if (profileImage !== undefined) {
+  if (profileImage === null || profileImage === "") {
+    data.profileImage = null;
+  } else if (profileImage && isExternalProfileImage(profileImage)) {
     data.profileImage = profileImage;
+  }
+
+  const imageKey = asOptionalString(record.profileImageId) ?? asOptionalString(record.avatarPath);
+  if (imageKey === null || imageKey === "") {
+    data.avatarPath = null;
+  } else if (imageKey) {
+    const storagePath = decodeAvatarId(imageKey);
+    if (storagePath) {
+      data.avatarPath = storagePath;
+    }
   }
 
   const birthDay = asDate(record.birthDay);

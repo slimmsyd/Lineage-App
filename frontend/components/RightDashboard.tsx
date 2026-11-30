@@ -53,10 +53,6 @@ import { useDropzone } from "react-dropzone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-// Update any imports from @/models to @/app/api/models
-import Media from '@/app/api/models/Media';
-import Workspace from '@/app/api/models/Workspace';
-
 interface Workspace {
   workspaceId: {
     _id: string;

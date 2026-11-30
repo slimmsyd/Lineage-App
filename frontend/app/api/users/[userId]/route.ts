@@ -3,8 +3,9 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   accountUpdateFromBody,
+  accountUserForClient,
   accountUserInclude,
-  toAccountUser,
+  syncLinkedPeople,
 } from "@/lib/account-user";
 
 export async function GET(
@@ -26,7 +27,7 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      user: toAccountUser(user),
+      user: await accountUserForClient(user),
     });
   } catch (error) {
     console.error("Error fetching user:", error);
@@ -67,9 +68,13 @@ export async function PUT(
       );
     }
 
+    if (hasUpdates) {
+      await syncLinkedPeople(user);
+    }
+
     return NextResponse.json({
       success: true,
-      user: toAccountUser(user),
+      user: await accountUserForClient(user),
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {

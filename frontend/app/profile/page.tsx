@@ -457,7 +457,7 @@ export default function Dashboard() {
       formData.append("userId", userDetails.user.id);
       formData.append("type", "profile");
 
-      // Upload to GridFS
+      // Upload the avatar to private storage
       const response = await fetch("/api/images/upload", {
         method: "POST",
         body: formData,
@@ -466,9 +466,6 @@ export default function Dashboard() {
       const data = await response.json();
 
       if (data.success) {
-        const gridFsUrl = `/api/images/${data.fileId}`;
-
-        // Update user's profile in database with all existing fields plus new image URL
         const updateResponse = await fetch(
           `/api/users/${userDetails.user.id}`,
           {
@@ -477,9 +474,8 @@ export default function Dashboard() {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              ...userDetails.user, // Keep all existing user details
-              profileImage: gridFsUrl, // Update with new GridFS URL
               profileImageId: data.fileId,
+              avatarPath: data.avatarPath,
             }),
           }
         );

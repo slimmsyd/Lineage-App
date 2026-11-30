@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { accountUserInclude, toAccountUser } from "@/lib/account-user";
+import { accountUserForClient, accountUserInclude } from "@/lib/account-user";
 import { NextRequest } from "next/server";
 
 export async function GET(req: NextRequest) {
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      user: toAccountUser(user),
+      user: await accountUserForClient(user),
     });
   } catch (error: unknown) {
     console.error("Error fetching current user:", error);

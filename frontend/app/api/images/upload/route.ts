@@ -1,89 +1,74 @@
-import { NextResponse } from 'next/server';
-import mongoose from 'mongoose';
-import { MongoClient, GridFSBucket } from 'mongodb';
-import { Readable } from 'stream';
-
-// Helper function to convert Buffer to Readable Stream
-function bufferToStream(buffer: Buffer) {
-  return new Readable({
-    read() {
-      this.push(buffer);
-      this.push(null);
-    }
-  });
-}
+import { NextResponse } from "next/server";
+import { avatarObjectName, encodeAvatarId } from "@/lib/avatars";
+import { currentAccount, setAccountAvatar } from "@/lib/account-user";
+import {
+  AVATAR_FILE_SIZE_LIMIT,
+  createAvatarSignedUrl,
+  uploadAvatarObject,
+} from "@/lib/supabaseAdmin";
 
 export async function POST(request: Request) {
   try {
-    if (!process.env.MONGODB_URI) {
-      throw new Error('MongoDB URI is not configured');
+    const account = await currentAccount();
+    if (!account) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
-    // Parse the form data
     const formData = await request.formData();
-    const file = formData.get('file') as File;
-    const userId = formData.get('userId') as string;
-    const type = formData.get('type') as string || 'profile';
+    const file = formData.get("file");
+    const userId = formData.get("userId");
 
-    if (!file || !userId) {
-      return NextResponse.json({
-        success: false,
-        error: 'File and userId are required'
-      }, { status: 400 });
+    if (!(file instanceof File) || typeof userId !== "string" || !userId) {
+      return NextResponse.json(
+        { success: false, error: "File and userId are required" },
+        { status: 400 }
+      );
     }
 
-    // Convert File to Buffer
+    if (userId !== account.id) {
+      return NextResponse.json(
+        { success: false, error: "You can only update your own avatar" },
+        { status: 403 }
+      );
+    }
+
+    if (!file.type.startsWith("image/")) {
+      return NextResponse.json(
+        { success: false, error: "Avatar must be an image" },
+        { status: 400 }
+      );
+    }
+
+    if (file.size > AVATAR_FILE_SIZE_LIMIT) {
+      return NextResponse.json(
+        { success: false, error: "Avatar must be 5 MB or smaller" },
+        { status: 400 }
+      );
+    }
+
+    const storagePath = avatarObjectName(account.id, file.name);
     const buffer = Buffer.from(await file.arrayBuffer());
-
-    // Connect to MongoDB
-    const client = await MongoClient.connect(process.env.MONGODB_URI);
-    const db = client.db();
-
-    // Create GridFS bucket
-    const bucket = new GridFSBucket(db, {
-      bucketName: 'images'
-    });
-
-    // Create upload stream
-    const uploadStream = bucket.openUploadStream(file.name, {
-      metadata: {
-        userId,
-        type,
-        originalName: file.name,
-        contentType: file.type,
-        size: file.size,
-        uploadDate: new Date()
-      }
-    });
-
-    // Upload file
-    await new Promise((resolve, reject) => {
-      const readStream = bufferToStream(buffer);
-      readStream
-        .pipe(uploadStream)
-        .on('error', reject)
-        .on('finish', resolve);
-    });
-
-    // Get the file info
-    const fileInfo = await db.collection('images.files')
-      .findOne({ _id: uploadStream.id });
-
-    // Close the connection
-    await client.close();
+    await uploadAvatarObject(storagePath, buffer, file.type || "application/octet-stream");
+    await setAccountAvatar(account.id, storagePath);
 
     return NextResponse.json({
       success: true,
-      fileId: uploadStream.id.toString(),
+      fileId: encodeAvatarId(storagePath),
+      avatarPath: storagePath,
       filename: file.name,
-      metadata: fileInfo?.metadata
+      url: await createAvatarSignedUrl(storagePath),
     });
-
   } catch (error) {
-    console.error('Error uploading file:', error);
-    return NextResponse.json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to upload file'
-    }, { status: 500 });
+    console.error("Error uploading avatar:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to upload file",
+      },
+      { status: 500 }
+    );
   }
-} 
+}
