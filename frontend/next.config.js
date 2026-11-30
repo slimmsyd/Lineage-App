@@ -3,7 +3,8 @@ const nextConfig = {
   images: {
     domains: [
       'teal-artistic-bonobo-612.mypinata.cloud',
-      'gateway.pinata.cloud'
+      'gateway.pinata.cloud',
+      'peedqjqlcmvhslsbvnpa.supabase.co'
     ],
   },
   experimental: {

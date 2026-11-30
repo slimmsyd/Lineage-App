@@ -2,75 +2,42 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
 import { getWorkspaceModel } from '@/app/api/models/Workspace';
 import { getUserModel } from '@/app/api/models/User';
-
-interface WorkspaceMember {
-  userId: {
-    name: string;
-    familyConnections?: Array<{
-      relatedUserId: string;
-      relationship: string;
-      confirmed: boolean;
-    }>;
-  };
-}
+import { prisma } from '@/lib/prisma';
+import {
+  findSessionUser,
+  toWorkspaceRecord,
+  workspaceInclude,
+} from '@/lib/familyWorkspace';
 
 export async function GET(
   request: Request,
   { params }: { params: { workspaceId: string } }
 ) {
   try {
-    await dbConnect();
-    const WorkspaceModel = await getWorkspaceModel();
-    const UserModel = await getUserModel();
-    
-    const workspace = await WorkspaceModel.findById(params.workspaceId)
-      .populate({
-        path: 'members.userId',
-        populate: {
-          path: 'familyConnections.relatedUserId',
-          select: 'name email profileImage _id'
-        }
-      });
+    const user = await findSessionUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
 
-    if (!workspace) {
+    const workspace = await prisma.workspace.findUnique({
+      where: { id: params.workspaceId },
+      include: workspaceInclude,
+    });
+
+    if (!workspace || !workspace.members.some((member) => member.userId === user.id)) {
       return NextResponse.json(
         { success: false, error: 'Workspace not found' },
         { status: 404 }
       );
     }
 
-    // Clean up and filter family connections
-    workspace.members.forEach(async (member: any) => {
-      if (member.userId && member.userId.familyConnections) {
-        // Filter out invalid connections
-        const validConnections = member.userId.familyConnections.filter(
-          (conn: any) => 
-            conn.relatedUserId && 
-            typeof conn.relatedUserId === 'object' &&
-            conn.relatedUserId._id &&
-            conn.confirmed
-        );
-
-        // Update the member's connections in the response
-        member.userId.familyConnections = validConnections;
-
-        // Clean up the database by removing invalid connections
-        try {
-          await UserModel.findByIdAndUpdate(member.userId._id, {
-            $set: { familyConnections: validConnections }
-          });
-        } catch (error) {
-          console.error('Error cleaning up family connections:', error);
-        }
-      }
+    return NextResponse.json({
+      success: true,
+      workspace: toWorkspaceRecord(workspace),
     });
-
-    // console.log('Cleaned workspace members:', workspace.members.map((m: any) => ({
-    //   name: m.userId.name,
-    //   connections: m.userId.familyConnections
-    // })));
-
-    return NextResponse.json({ success: true, workspace });
   } catch (error: any) {
     console.error('Error fetching workspace members:', error);
     return NextResponse.json(

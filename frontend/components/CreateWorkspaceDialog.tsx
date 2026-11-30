@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,14 +11,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Plus, Users, Loader2, X } from 'lucide-react';
+import { Plus, Loader2, X } from 'lucide-react';
 import { useSession } from "next-auth/react";
-import { createArDrive } from '@/utils/arweave';
 import { motion } from "framer-motion";
 import CreateFuture from "@/public/dashboard/CreateFuture.png";
 import Image from "next/image";
-import Media from '@/app/api/models/Media';
-import Workspace from '@/app/api/models/Workspace';
 
 interface CreateWorkspaceDialogProps {
   onWorkspaceCreated: (workspace?: any) => void;
@@ -38,31 +35,6 @@ export function CreateWorkspaceDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchUserDetails = async (): Promise<any> => {
-    if (!session?.user?.email) {
-      throw new Error('No user session found');
-    }
-    
-    try {
-      const response = await fetch(`/api/users/email/${encodeURIComponent(session.user.email)}`);
-      const data = await response.json();
-      
-      console.log('API Response:', data);
-      
-      if (data.success) {
-        if (!data.user?._id && data.user?.id) {
-          data.user._id = data.user.id;
-        }
-        return data;
-      } else {
-        throw new Error(data.error || 'Failed to fetch user details');
-      }
-    } catch (error) {
-      console.error('Error in fetchUserDetails:', error);
-      throw new Error('Error fetching user details');
-    }
-  };
-
   const handleCreate = async () => {
     if (!workspaceName.trim()) return;
     if (!session?.user?.email) {
@@ -70,27 +42,10 @@ export function CreateWorkspaceDialog({
       return;
     }
 
-    console.log("Creating workspace...");
     setIsLoading(true);
     setError(null);
 
     try {
-      // Get current user's details
-      const userData = await fetchUserDetails();
-      const userId = userData?.user?._id || userData?.user?.id;
-      if (!userId) {
-        throw new Error('Failed to get user data - No user ID found');
-      }
-
-      // Create ArDrive drive
-      const arDriveResponse = await createArDrive(workspaceName);
-      console.log('ArDrive Response:', arDriveResponse);
-
-      if (!arDriveResponse?.entityId || !arDriveResponse?.entityName || !arDriveResponse?.metadataTxId) {
-        throw new Error('Failed to create ArDrive drive - Missing required fields');
-      }
-
-      // Create workspace with the user's ID and ArDrive details
       const response = await fetch('/api/workspaces', {
         method: 'POST',
         headers: {
@@ -98,21 +53,13 @@ export function CreateWorkspaceDialog({
         },
         body: JSON.stringify({
           name: workspaceName,
-          ownerId: userId,
-          members: [{
-            userId: userId,
-            role: 'admin'
-          }],
-          entityId: arDriveResponse.entityId,
-          entityName: arDriveResponse.entityName,
-          metadataTxId: arDriveResponse.metadataTxId,
-          type: arDriveResponse.type
         }),
       });
 
       const data = await response.json();
       if (data.success) {
         setWorkspaceName('');
+        window.dispatchEvent(new Event('kinnected-workspace-created'));
         onWorkspaceCreated?.(data.workspace);
       } else {
         setError(data.error || 'Failed to create workspace');

@@ -2,8 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from 'bcrypt';
-import dbConnect from '@/lib/dbConnect';
-import User from '@/app/api/models/User';
+import { prisma } from '@/lib/prisma';
 import dotenv from 'dotenv';
 
 dotenv.config({ path: '.env.local' });
@@ -17,7 +16,6 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     }),
     CredentialsProvider({
-      
       name: 'Credentials',
       credentials: {
         email: { label: "Email", type: "email" },
@@ -28,8 +26,9 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Please enter an email and password');
         }
 
-        await dbConnect();
-        const user = await User.findOne({ email: credentials.email });
+        const user = await prisma.user.findUnique({
+          where: { email: credentials.email },
+        });
 
         if (!user || !user.password) {
           throw new Error('No user found with this email');
@@ -42,7 +41,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         return {
-          id: user._id.toString(),
+          id: user.id,
           email: user.email,
           name: user.name,
           image: user.profileImage,
@@ -61,4 +60,3 @@ export const authOptions: NextAuthOptions = {
     error: '/signup',
   },
 };
-

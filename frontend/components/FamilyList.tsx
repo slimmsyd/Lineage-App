@@ -65,28 +65,23 @@ export function FamilyList({ currentPage, onNodeClick, className, userProfileIma
           return;
         }
 
-        // First get current user's data
-        const userResponse = await fetch(`/api/users/email/${session.user.email}`);
-        const userData = await userResponse.json();
-        
-        if (!userData.success) {
-          console.error('Failed to fetch user data');
-          return;
-        }
-
-        const currentUser = userData.user;
-        setCurrentUserId(currentUser.id);
-
-        // Fetch workspace data
-        const workspaceResponse = await fetch(`/api/workspaces/user/${currentUser.id}`);
+        const workspaceResponse = await fetch('/api/workspaces');
         const workspaceData = await workspaceResponse.json();
+        const workspace = workspaceData.workspaces?.[0]?.workspaceId;
 
-        if (!workspaceData.success) {
-          console.error('Failed to fetch workspace data:', workspaceData.error);
+        if (!workspaceData.success || !workspace) {
+          if (!workspaceData.success) {
+            console.error('Failed to fetch workspace data:', workspaceData.error);
+          }
+          setMembers([]);
+          setIsLoading(false);
           return;
         }
 
-        const workspace = workspaceData.workspace;
+        const currentMember = workspace.members?.find((member: any) =>
+          member?.userId?.email === session.user?.email
+        );
+        setCurrentUserId(currentMember?.userId?.id || currentMember?.userId?._id || '');
 
         // Create members from workspace members with null checks
         const familyMembers: FamilyMember[] = workspace.members

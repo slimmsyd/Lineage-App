@@ -1,110 +1,100 @@
-import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/dbConnect';
-import Workspace from '@/app/api/models/Workspace';
-import User from '@/app/api/models/User';
-import { getServerSession } from 'next-auth';
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import {
+  findOrCreateSessionUser,
+  findSessionUser,
+  optionalChainValue,
+  toWorkspaceRecord,
+  workspaceInclude,
+} from "@/lib/familyWorkspace";
 
-interface CreateWorkspaceBody {
-  name: string;
-  entityId: string;
-  entityName: string;
-  metadataTxId: string;
-  type?: string;
+export async function GET() {
+  try {
+    const user = await findSessionUser();
+    if (!user) {
+      return NextResponse.json({ success: true, workspaces: [] });
+    }
+
+    const memberships = await prisma.workspaceMember.findMany({
+      where: { userId: user.id },
+      include: { workspace: { include: workspaceInclude } },
+      orderBy: { joinedAt: "asc" },
+    });
+
+    return NextResponse.json({
+      success: true,
+      workspaces: memberships.map((membership) => ({
+        workspaceId: toWorkspaceRecord(membership.workspace),
+        role: membership.role,
+      })),
+    });
+  } catch (error) {
+    console.error("Error listing workspaces:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to fetch workspaces" },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: Request) {
   try {
-    await dbConnect();
-    
-    // Get the current user session
-    const session = await getServerSession();
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const user = await findOrCreateSessionUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
-    const body = await req.json() as CreateWorkspaceBody;
-    const { 
-      name, 
-      entityId, 
-      entityName, 
-      metadataTxId,
-      type = 'family'
-    } = body;
+    const body = await req.json();
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    if (!name) {
+      return NextResponse.json(
+        { success: false, error: "Workspace name is required" },
+        { status: 400 }
+      );
+    }
 
-    // Check if user already has a workspace
-    const existingWorkspace = await Workspace.findOne({
-      $or: [
-        { ownerId: session.user.id },
-        { 'members.userId': session.user.id }
-      ]
+    const existing = await prisma.workspaceMember.findFirst({
+      where: { userId: user.id },
     });
-
-    if (existingWorkspace) {
-      return NextResponse.json({
-        success: false,
-        error: 'Users are limited to one workspace at this time'
-      }, { status: 400 });
-    }
-
-    // Validate required fields
-    if (!name || !entityId || !entityName || !metadataTxId) {
-      return NextResponse.json({
-        success: false,
-        error: 'Missing required fields'
-      }, { status: 400 });
-    }
-
-    // Create workspace using the existing model structure
-    const workspace = await Workspace.create({
-      name,
-      ownerId: session.user.id,
-      entityId,
-      entityName,
-      metadataTxId,
-      type,
-      members: [{
-        userId: session.user.id,
-        role: 'admin',
-        joinedAt: new Date()
-      }]
-    });
-
-    // Update user with workspace info
-    await User.findByIdAndUpdate(
-      session.user.id,
-      {
-        $push: {
-          workspaces: {
-            workspaceId: workspace._id,
-            role: 'admin',
-            joinedAt: new Date(),
-            entityId,
-            entityName,
-            metadataTxId,
-            type
-          }
+    if (existing) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Users are limited to one workspace at this time",
         },
-        $setOnInsert: { primaryWorkspaceId: workspace._id }
-      },
-      { 
-        new: true,
-        upsert: true 
-      }
-    );
+        { status: 400 }
+      );
+    }
 
-    return NextResponse.json({ 
-      success: true, 
-      workspace: workspace.toObject()
+    const workspace = await prisma.workspace.create({
+      data: {
+        name,
+        creatorId: user.id,
+        chainEntityId: optionalChainValue(body?.entityId),
+        chainEntityName: optionalChainValue(body?.entityName),
+        chainMetadataTxId: optionalChainValue(body?.metadataTxId),
+        members: {
+          create: {
+            userId: user.id,
+            role: "admin",
+          },
+        },
+      },
+      include: workspaceInclude,
     });
 
-  } catch (error: any) {
-    console.error('Error creating workspace:', error);
+    return NextResponse.json({
+      success: true,
+      workspace: toWorkspaceRecord(workspace),
+    });
+  } catch (error) {
+    console.error("Error creating workspace:", error);
     return NextResponse.json(
-      { 
-        success: false, 
-        error: error.message || 'Failed to create workspace'
-      },
+      { success: false, error: "Failed to create workspace" },
       { status: 500 }
     );
   }
-} 
+}
