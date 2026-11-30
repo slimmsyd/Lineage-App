@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/lib/authOptions";
+import { accountUserForClient } from "@/lib/account-user";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -25,12 +26,13 @@ export async function GET() {
       );
     }
 
+    const account = await accountUserForClient(user);
+
     const userData = {
       id: user.id,
       name: user.name || session.user.name || "",
       email: user.email,
-      avatar:
-        user.profileImage || session.user.image || "/dashboard/avatar.jpeg",
+      avatar: account.profileImage || session.user.image || "/dashboard/avatar.jpeg",
       rewardPoints: 0,
       role: user.role || "member",
       familyRole: user.familyRole || "Member",

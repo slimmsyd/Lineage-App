@@ -34,8 +34,8 @@ Do not delete the Mongo driver, Mongoose models, or `MONGODB_URI` until the rout
 
 1. Auth — done. Google sign-in, the credentials provider, the JWT and session callbacks, and `/api/auth/signup` read and write Prisma `User` only. The session user id is `User.id`. `frontend/lib/auth.ts` is still the unused Google-only options object. Do not add a third copy.
 2. Schema — done in the repo. Migration `frontend/prisma/migrations/20261130180000_add_family_and_account_tables/migration.sql` is not applied by the pull request. Sydney runs `npx prisma migrate deploy` from `frontend/`.
-3. Profiles — still Mongo (`/api/users/email`, profile and settings pages)
-4. Avatars — still Mongo and GridFS
+3. Profiles — done. `/api/users/email`, `/api/users/current`, `/api/user/details`, and `/api/users/[userId]` read and update Prisma `User`. Saving the account copies name, bio, birth date, and `avatarPath` onto linked `Person` rows. Family-tree routes are still Mongo.
+4. Avatars — done. The `avatars` bucket is private. `frontend/lib/supabaseAdmin.ts` creates it with `public: false` and the image routes return signed URLs. `User.avatarPath` and `Person.avatarPath` store the object path. Migration `frontend/prisma/migrations/20261130190000_add_user_avatar_path/migration.sql` adds `User.avatarPath` and enables row-level security on `User` again. `User` already had it, and the migration adds no policy. The GridFS `images` bucket is no longer used by those routes.
 5. Tree — still Mongo
 6. Invites and members — still Mongo. `Invitation` exists in Postgres. The invite routes do not write it yet
 7. Media and favorites — still Mongo. `Favorite` and `MemoryPerson` exist in Postgres. The favorite routes do not write them yet
@@ -48,7 +48,7 @@ Postgres tables after `20261130180000_add_family_and_account_tables`. Each new t
 
 | Table | What it stores |
 |---|---|
-| `User` | NextAuth account. Email, password hash, name, profile fields the account form already edits (`occupation`, `phoneNumber`, `birthDay`, `gender`, `maritalStatus`, `location`, `bio`, `interests`, `contributions`, `settings`, `role`, `primaryWorkspaceId`). No wallet, NFT, or milestone columns |
+| `User` | NextAuth account. Email, password hash, name, profile fields the account form already edits (`occupation`, `phoneNumber`, `birthDay`, `gender`, `maritalStatus`, `location`, `bio`, `interests`, `contributions`, `settings`, `role`, `primaryWorkspaceId`, `avatarPath`). No wallet, NFT, or milestone columns |
 | `Workspace`, `WorkspaceMember` | Family space and membership. Unchanged aside from relations |
 | `Memory` | Stored memory. `workspaceId` is nullable so rows that already exist stay valid. `people` JSON stays until media routes read `MemoryPerson` |
 | `Person` | Tree node. `userId` is null when the relative has no account. Name fields, birth and death dates, bio, `avatarPath` |
@@ -79,7 +79,7 @@ Not added, on purpose: Milestone, wallet, NFT validation, and pending relationsh
 | `frontend/components/providers/` | NextAuth session provider |
 | `frontend/lib/` | Shared server helpers. Arweave under `frontend/lib/arweave/`, mail in `frontend/lib/email.ts` |
 | `frontend/lib/prisma.ts` | Prisma client for Supabase Postgres. Server only. Owner role bypasses RLS |
-| `frontend/lib/supabaseAdmin.ts` | Service-role Storage client. `memories` bucket is private |
+| `frontend/lib/supabaseAdmin.ts` | Service-role Storage client. `memories` and `avatars` buckets are private |
 | `frontend/prisma/` | Schema and SQL migrations. A new table enables RLS in the migration that creates it |
 | `frontend/lib/dbConnect.ts` | Legacy Mongo connection. Being removed. Do not add a new caller |
 | `frontend/hooks/` | Client hooks |
@@ -149,6 +149,10 @@ Root `.gitignore` ignores `frontend/wallet.json` and `**/wallet.json`, and the i
 ### 2026-11-30 — Google sign-in wrote Mongo while credentials wrote Postgres
 
 `frontend/app/api/auth/[...nextauth]/route.ts` created and loaded the session user with Mongoose. Credentials and `/api/auth/signup` already used Prisma. A Google session id was a Mongo `_id`, so it did not match `User.id`. The sign-in callback also returned true after a failed write, which left `token.sub` as the Google subject. Auth code now uses Prisma only, and a failed Google user write returns false so the session is not issued. Do not catch that error and still allow the sign-in.
+
+### 2026-11-30 — Avatar img src cannot be a session-gated route
+
+`next/image` fetches the image URL from the Next server, and that fetch does not send the viewer's session cookie. A private `GET /api/images/:id` that checks the session then returns bytes, used as `src`, loads for a browser `img` and fails for `next/image`. The profile JSON returns a signed Storage URL instead, and `next/image` is allowed to read `peedqjqlcmvhslsbvnpa.supabase.co`. Do not point `next/image` at a route that requires the session cookie.
 
 ### 2026-11-30 — Enabling RLS does not deny Prisma
 

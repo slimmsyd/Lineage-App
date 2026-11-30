@@ -18,6 +18,7 @@ model User {
   password           String?
   familyRole         String            @default("pending")
   profileImage       String?
+  avatarPath         String?
   occupation         String?
   phoneNumber        String?
   birthDay           DateTime?

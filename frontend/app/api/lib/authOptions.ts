@@ -3,6 +3,7 @@ import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/prisma";
+import { createAvatarSignedUrl } from "@/lib/supabaseAdmin";
 import dotenv from "dotenv";
 
 dotenv.config({ path: ".env.local" });
@@ -170,7 +171,9 @@ export const authOptions: NextAuthOptions = {
           session.user.id = dbUser.id;
           session.user.name = dbUser.name;
           session.user.email = dbUser.email;
-          session.user.image = dbUser.profileImage;
+          session.user.image = dbUser.avatarPath
+            ? await createAvatarSignedUrl(dbUser.avatarPath).catch(() => dbUser.profileImage)
+            : dbUser.profileImage;
           session.user.familyRole = dbUser.familyRole;
           session.user.workspaces = dbUser.memberships.map((membership) => ({
             workspaceId: membership.workspaceId,

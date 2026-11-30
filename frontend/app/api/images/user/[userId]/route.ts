@@ -1,55 +1,60 @@
-import { NextResponse } from 'next/server';
-import clientPromise from '@/lib/mongodb';
-import { ObjectId } from 'mongodb';
+import { NextResponse } from "next/server";
+import { encodeAvatarId } from "@/lib/avatars";
+import { currentAccount } from "@/lib/account-user";
+import { createAvatarSignedUrl, listAvatarObjects } from "@/lib/supabaseAdmin";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: { userId: string } }
 ) {
   try {
-    if (!process.env.MONGODB_URI) {
-      throw new Error('MongoDB URI is not configured');
+    const account = await currentAccount();
+    if (!account) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
+      );
     }
 
-    // Get MongoDB client from the connection pool
-    const client = await clientPromise;
-    const db = client.db();
-    console.log('Connected to MongoDB');
+    if (params.userId !== account.id) {
+      return NextResponse.json(
+        { success: false, error: "You can only list your own avatars" },
+        { status: 403 }
+      );
+    }
 
-    // Find all files for this user
-    const files = await db.collection('images.files')
-      .find({
-        'metadata.userId': params.userId
+    const files = await listAvatarObjects(account.id);
+    const images = await Promise.all(
+      files.map(async (file) => {
+        const storagePath = `${account.id}/${file.name}`;
+        return {
+          id: encodeAvatarId(storagePath),
+          filename: file.name,
+          contentType: file.metadata?.mimetype || "image/*",
+          size: file.metadata?.size || 0,
+          uploadDate: file.created_at || file.updated_at || new Date().toISOString(),
+          metadata: {
+            userId: account.id,
+            type: "profile",
+            originalName: file.name,
+            contentType: file.metadata?.mimetype || "image/*",
+            size: file.metadata?.size || 0,
+            uploadDate: file.created_at || new Date().toISOString(),
+          },
+          url: await createAvatarSignedUrl(storagePath),
+        };
       })
-      .sort({ uploadDate: -1 })
-      .toArray();
+    );
 
-    // Transform the data
-    const images = files.map(file => ({
-      id: file._id.toString(),
-      filename: file.filename,
-      contentType: file.metadata.contentType,
-      size: file.length,
-      uploadDate: file.uploadDate,
-      metadata: file.metadata,
-      url: `/api/images/${file._id.toString()}`
-    }));
-
-    return NextResponse.json({
-      success: true,
-      images
-    });
-
+    return NextResponse.json({ success: true, images });
   } catch (error) {
-    console.error('Error details:', {
-      message: error instanceof Error ? error.message : 'Unknown error',
-      code: error instanceof Error ? (error as any).code : undefined,
-      stack: error instanceof Error ? error.stack : undefined
-    });
-    
-    return NextResponse.json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Failed to list files'
-    }, { status: 500 });
+    console.error("Error listing avatars:", error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to list files",
+      },
+      { status: 500 }
+    );
   }
-} 
+}
