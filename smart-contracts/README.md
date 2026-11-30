@@ -92,7 +92,7 @@ The contract integrates with the Lineage Protocol frontend through:
 1. Web3Modal for wallet connections
 2. Event listeners for relationship updates
 3. IPFS/Arweave for document storage
-4. MongoDB for additional metadata storage
+4. Supabase Postgres for account and family metadata
 
 ## Testing
 

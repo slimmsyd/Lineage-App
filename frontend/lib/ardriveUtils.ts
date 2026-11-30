@@ -169,7 +169,7 @@ export async function uploadMilestoneToArDrive(milestoneData: any): Promise<{ su
 
       return {
         success: true,
-        transactionId: arweaveTxId // Return the Arweave transaction ID for MongoDB
+        transactionId: arweaveTxId
       };
     } catch (parseError: any) {
       console.error('Failed to parse ArDrive output:', ardriveOutput);

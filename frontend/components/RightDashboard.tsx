@@ -739,7 +739,7 @@ export function RightDashboard({ userName, userAvatar, userRole, familyMemberCou
       );
       await tx.wait();
 
-      // Update the pending NFT status in MongoDB
+      // Update the pending relationship NFT status
       await fetch(`/api/users/pending-relationship-nfts/${selectedPending.inviterId}/${selectedPending.inviteeId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
