@@ -4,15 +4,18 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 
-// Load wallet file
-let wallet: any;
-try {
+function loadArweaveWallet() {
+  const inlineWallet = process.env.ARWEAVE_WALLET;
+  if (inlineWallet) {
+    return JSON.parse(inlineWallet);
+  }
+
   const walletPath = process.env.ARWEAVE_WALLET_FILE_PATH || './wallet.json';
-  wallet = JSON.parse(fs.readFileSync(path.resolve(walletPath), 'utf8'));
-  console.log('✅ Arweave wallet loaded successfully');
-} catch (error) {
-  console.error('❌ Error loading Arweave wallet:', error);
-  throw new Error('Failed to load Arweave wallet');
+  const resolvedPath = path.resolve(walletPath);
+  if (!fs.existsSync(resolvedPath)) {
+    throw new Error('Arweave wallet is not configured');
+  }
+  return JSON.parse(fs.readFileSync(resolvedPath, 'utf8'));
 }
 
 // Initialize Arweave
@@ -281,6 +284,7 @@ export async function POST(request: Request) {
 
       // 3. Sign Transaction
       console.log('\n2. Signing transaction...');
+      const wallet = loadArweaveWallet();
       await arweave.transactions.sign(transaction, wallet);
       console.log('✓ Transaction signed');
 
