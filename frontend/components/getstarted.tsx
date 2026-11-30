@@ -47,8 +47,8 @@ export default function GetStarted() {
                  backgroundPosition: 'center',
              }}>
             <h1 className="text-5xl font-bold text-white mb-12 max-w-3xl">
-                Less time On Paperwork,<br />
-                more on Passions
+                Keep family stories close,<br />
+                and pass them on
             </h1>
             
             <div className="flex flex-col sm:flex-row gap-6">
@@ -69,7 +69,7 @@ export default function GetStarted() {
                         <DialogHeader>
                             <DialogTitle className="text-2xl font-bold">Join the Beta Waitlist</DialogTitle>
                             <DialogDescription className="text-gray-500 mt-2">
-                                Be among the first to experience the future of Stripe payment automation. Get early access and shape the future of InvoiceMagi.
+                                Be among the first families to preserve memories that last for generations. Get early access to Kinnected.
                             </DialogDescription>
                         </DialogHeader>
                         <form onSubmit={handleSubmit} className="mt-4 space-y-4">

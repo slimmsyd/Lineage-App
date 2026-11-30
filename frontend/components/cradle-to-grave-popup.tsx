@@ -254,10 +254,11 @@ export function CradleToGravePopup({ showCradleToGravePopup, setShowCradleToGrav
           });
           
           const aiData = await aiResult.json();
-          if (aiData.success) {
+          if (aiData.message) {
             setAiResponse(aiData.message);
             webhookData.aiMessage = aiData.message;
-            
+          }
+          if (aiData.success) {
             // Create audio URL from base64 and add to webhook data
             if (aiData.audio) {
               webhookData.audioContent = {

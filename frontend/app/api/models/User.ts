@@ -64,6 +64,27 @@ export interface IUser extends Document {
     addedAt: Date;
   }>;
   primaryWallet?: string;
+  secondaryWallet?: string;
+  role?: 'user' | 'admin';
+  nftValidationRequests?: Array<{
+    requestId: string;
+    nftTitle: string;
+    creatorAddress: string;
+    creatorName: string;
+    status: 'pending' | 'approved' | 'rejected';
+    timestamp: Date;
+  }>;
+  lifeClock?: {
+    initialCalculation: {
+      calculatedAt: Date;
+      totalDays: number;
+      totalMonths: number;
+      percentageComplete: number;
+    };
+    lastEmailSent?: Date;
+    emailFrequency: 'daily' | 'weekly' | 'monthly';
+    motivationalEmails: boolean;
+  };
   pendingRelationshipNFTs: Array<{
     inviterId: mongoose.Types.ObjectId;
     inviteeId: mongoose.Types.ObjectId;
@@ -165,6 +186,39 @@ export const userSchema = new Schema({
     addedAt: { type: Date, default: Date.now }
   }],
   primaryWallet: String,
+  secondaryWallet: String,
+  role: {
+    type: String,
+    enum: ['user', 'admin'],
+    default: 'user',
+  },
+  nftValidationRequests: [{
+    requestId: { type: String, required: true },
+    nftTitle: { type: String, required: true },
+    creatorAddress: { type: String, required: true },
+    creatorName: { type: String, required: true },
+    status: {
+      type: String,
+      enum: ['pending', 'approved', 'rejected'],
+      default: 'pending',
+    },
+    timestamp: { type: Date, default: Date.now },
+  }],
+  lifeClock: {
+    initialCalculation: {
+      calculatedAt: { type: Date, default: Date.now },
+      totalDays: Number,
+      totalMonths: Number,
+      percentageComplete: Number,
+    },
+    lastEmailSent: Date,
+    emailFrequency: {
+      type: String,
+      enum: ['daily', 'weekly', 'monthly'],
+      default: 'daily',
+    },
+    motivationalEmails: { type: Boolean, default: true },
+  },
   pendingRelationshipNFTs: [{
     inviterId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     inviteeId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

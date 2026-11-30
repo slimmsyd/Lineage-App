@@ -165,16 +165,21 @@ export default function ChatPopup() {
           },
         ]);
       } else {
-        throw new Error(response.data.error);
+        throw new Error(
+          response.data.message || response.data.error || "AI provider not configured"
+        );
       }
     } catch (error) {
       console.error("Chat error:", error);
+      const notice =
+        error instanceof Error && error.message
+          ? error.message
+          : "I apologize, but I'm having trouble responding right now. Please try again later.";
       setMessages((prev) => [
         ...prev,
         {
           type: "assistant",
-          content:
-            "I apologize, but I'm having trouble responding right now. Please try again later.",
+          content: notice,
           timestamp: new Date(),
           userId: userId || undefined,
         },

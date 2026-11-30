@@ -41,3 +41,8 @@ yarn-error.log*
 # Large binary files
 *.node
 .vercel
+
+# Arweave wallet key. History still contains frontend/wallet.json; rotate that key.
+frontend/wallet.json
+wallet.json
+**/wallet.json

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongoose';
-import User from '@/models/User';
+import User from '@/app/api/models/User';
 
 export async function GET(
   request: Request,

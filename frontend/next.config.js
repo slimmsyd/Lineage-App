@@ -16,15 +16,6 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  env: {
-    MONGODB_URI: process.env.MONGODB_URI,
-  },
-  serverRuntimeConfig: {
-    MONGODB_URI: process.env.MONGODB_URI,
-  },
-  publicRuntimeConfig: {
-    MONGODB_URI: process.env.MONGODB_URI,
-  },
   // Explicitly disable static exports
   output: 'standalone'
 }

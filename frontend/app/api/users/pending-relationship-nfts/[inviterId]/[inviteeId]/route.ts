@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/dbConnect';
-import User from '@/models/User';
+import User from '@/app/api/models/User';
 
 export async function PATCH(
   request: Request,

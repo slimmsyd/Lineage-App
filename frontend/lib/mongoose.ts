@@ -1,21 +1,23 @@
 import mongoose from 'mongoose';
 import { mediaSchema } from '@/app/api/models/Media';
-import {workspaceSchema} from '@/app/api/models/Workspace';
+import { workspaceSchema } from '@/app/api/models/Workspace';
 import { userSchema } from '@/app/api/models/User';
 
-const MONGODB_URI = process.env.MONGODB_URI!;
-
-if (!MONGODB_URI) {
-  throw new Error('Please define the MONGODB_URI environment variable inside .env');
+function requireMongoUri(): string {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error('Please define the MONGODB_URI environment variable inside .env');
+  }
+  return uri;
 }
 
 export async function connectToDatabase() {
+  const uri = requireMongoUri();
   try {
     if (mongoose.connection.readyState === 0) {
-      await mongoose.connect(MONGODB_URI);
+      await mongoose.connect(uri);
       console.log('Connected to MongoDB');
-      
-      // Initialize models
+
       if (!mongoose.models.Media) {
         mongoose.model('Media', mediaSchema);
       }
