@@ -3,29 +3,32 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/lib/authOptions";
 import { prisma } from "@/lib/prisma";
 import {
+  createMemorySignedUrl,
   ensureMemoriesBucket,
   getSupabaseAdmin,
   MEMORIES_BUCKET,
 } from "@/lib/supabaseAdmin";
 import { randomUUID } from "crypto";
 
-function toAsset(memory: {
-  id: string;
-  url: string;
-  fileName: string;
-  createdAt: Date;
-  contentType: string;
-  fileType: string;
-  fileSize: number;
-  people: unknown;
-  memoryDate: Date | null;
-  location: string | null;
-  description: string | null;
-  story: string | null;
-}) {
+function toAsset(
+  memory: {
+    id: string;
+    fileName: string;
+    createdAt: Date;
+    contentType: string;
+    fileType: string;
+    fileSize: number;
+    people: unknown;
+    memoryDate: Date | null;
+    location: string | null;
+    description: string | null;
+    story: string | null;
+  },
+  url: string
+) {
   return {
     id: memory.id,
-    url: memory.url,
+    url,
     filename: memory.fileName,
     uploadDate: memory.createdAt.toISOString(),
     contentType: memory.contentType,
@@ -73,14 +76,20 @@ export async function GET() {
       );
     }
 
+    await ensureMemoriesBucket();
     const memories = await prisma.memory.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
     });
+    const assets = await Promise.all(
+      memories.map(async (memory) =>
+        toAsset(memory, await createMemorySignedUrl(memory.storagePath))
+      )
+    );
 
     return NextResponse.json({
       success: true,
-      assets: memories.map(toAsset),
+      assets,
     });
   } catch (error) {
     console.error("Error listing memories:", error);
@@ -155,9 +164,7 @@ export async function POST(request: Request) {
       throw new Error(`Storage upload failed: ${uploadError.message}`);
     }
 
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from(MEMORIES_BUCKET).getPublicUrl(storagePath);
+    const signedUrl = await createMemorySignedUrl(storagePath);
 
     const memory = await prisma.memory.create({
       data: {
@@ -168,7 +175,7 @@ export async function POST(request: Request) {
         fileSize: file.size,
         contentType,
         storagePath,
-        url: publicUrl,
+        url: signedUrl,
         people: people ?? undefined,
         memoryDate: memoryDate && !Number.isNaN(memoryDate.getTime()) ? memoryDate : null,
         location,
@@ -179,7 +186,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      asset: toAsset(memory),
+      asset: toAsset(memory, signedUrl),
     });
   } catch (error) {
     console.error("Error creating memory:", error);

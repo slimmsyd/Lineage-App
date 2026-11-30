@@ -32,7 +32,10 @@ Names below are the ones in `frontend/.env.example`. Values stay in `.env.local`
 
 | Secret | Role | Risk class |
 |---|---|---|
-| `MONGODB_URI` | MongoDB connection | Server only |
+| `MONGODB_URI` | Legacy MongoDB connection. Being removed. Do not add new Mongo code | Server only. See `docs/standards/architecture.md` |
+| `DATABASE_URL`, `DIRECT_URL` | Prisma Postgres connection (pooled and direct). The role is the database owner | Server only. Never prefix with `NEXT_PUBLIC_` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Storage admin. Bypasses row-level security | Server only. Never prefix with `NEXT_PUBLIC_` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Client-visible on purpose. Not a key |
 | `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Session signing and canonical auth URL | Server only |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | Server only |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` | Invitation and support mail (`frontend/lib/email.ts`) | Server only |
@@ -50,9 +53,113 @@ Names below are the ones in `frontend/.env.example`. Values stay in `.env.local`
 
 ---
 
+## Row-level security (Supabase)
+
+Supabase exposes every table in `public` through PostgREST. The anon key is the public API key: it ships to the browser if a client is ever added, and it is visible in the project dashboard. Without row-level security, anyone who has that key can read and write those tables. That includes `User.password` hashes.
+
+The app does not use that path. NextAuth stays JWT. Server code talks to Postgres through Prisma (`frontend/lib/prisma.ts`) with the database owner role. The browser never calls the Supabase data API.
+
+Decision record: `docs/adr/0001-supabase-only-with-rls-default-deny.md`.
+
+### Rules
+
+- Every table in an exposed schema (`public` today) gets `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` in the same migration that creates it. Enabling it later, in a follow-up migration, leaves a window where the new table is world-readable.
+- Default is no policies. No policy means deny for `anon` and `authenticated`. Do not add a permissive policy to make the Supabase table editor or a curl test "work."
+- Do not `FORCE ROW LEVEL SECURITY`. The table owner bypasses RLS unless it is forced. Prisma uses that owner role. Forcing RLS, with no policies, makes every server query return zero rows.
+- Add a policy only when a browser or `@supabase/supabase-js` data read is genuinely needed. Scope it by workspace membership. NextAuth sessions are not `auth.uid()`, and Prisma user ids are cuids, so a Supabase Auth policy does not describe the current session. The example below is not applied.
+- Never send `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, or `DIRECT_URL` to the client. The service role bypasses RLS. A public prefix on any of those is a break.
+- The anon key is not in `frontend/.env.example`. If one is added later, treat it as public. It is not authorization.
+- Storage buckets are private. Serve bytes with a signed URL minted on the server. `frontend/lib/supabaseAdmin.ts` creates `memories` with `public: false`, and sets an existing public bucket to private. `frontend/app/api/memories/route.ts` returns `createMemorySignedUrl` for list and upload. The dashboard already renders `asset.url` from that route (`next/image` allows `peedqjqlcmvhslsbvnpa.supabase.co`).
+- Same migration revokes existing table grants from `anon` and `authenticated`, and revokes those roles from default privileges for tables and sequences created later by the migration role. That is defense in depth on top of RLS. It does not touch the owner role Prisma uses, and it does not touch `service_role`.
+
+The migration that locks the tables that exist today is `frontend/prisma/migrations/20261130170000_enable_rls_default_deny/migration.sql`. Apply it with `npx prisma migrate deploy` from `frontend/`. Do not point that command at a database other than the one `DIRECT_URL` names.
+
+### Workspace-scoped read (example only)
+
+Not applied. For a future Supabase Auth session, if a browser client must read a workspace the caller belongs to. `auth.uid()` has to be the same id stored on `WorkspaceMember.userId` before this matches anyone. It does not today.
+
+```sql
+-- Future / Supabase Auth only. Do not apply while sessions are NextAuth.
+-- create policy workspace_member_read
+--   on public."Workspace"
+--   for select
+--   to authenticated
+--   using (
+--     exists (
+--       select 1
+--       from public."WorkspaceMember" as member
+--       where member."workspaceId" = "Workspace".id
+--         and member."userId" = (select auth.uid())::text
+--     )
+--   );
+```
+
+`Memory` has `userId` and no workspace id. Do not reuse this policy against `Memory` until a workspace column exists.
+
+### PR checklist
+
+- [ ] New table => RLS enabled + verified
+- [ ] That enable is in the migration that creates the table, and the migration revokes `anon` and `authenticated` on it
+- [ ] No policy, unless a browser or Supabase-client read is actually in the PR, scoped by workspace membership
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` and `DATABASE_URL` stay off the client
+
+### How to verify
+
+After `npx prisma migrate deploy`, as the owner:
+
+```sql
+select tablename, rowsecurity
+from pg_tables
+where schemaname = 'public'
+order by tablename;
+```
+
+```sql
+select c.relname as table_name, c.relrowsecurity as rls_enabled
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and c.relkind = 'r'
+order by c.relname;
+```
+
+`User`, `Workspace`, `WorkspaceMember`, `Memory`, and `_prisma_migrations` show `rowsecurity` / `relrowsecurity` true. Any other `public` table that shows false is an incomplete migration.
+
+```sql
+select tablename, policyname
+from pg_policies
+where schemaname = 'public';
+```
+
+No rows until a real browser read needs a policy.
+
+```sql
+select table_name, grantee, privilege_type
+from information_schema.role_table_grants
+where table_schema = 'public'
+  and grantee in ('anon', 'authenticated')
+order by table_name, grantee;
+```
+
+No rows for the tables this migration locks.
+
+Anon key from the Supabase dashboard (do not commit it), expect HTTP 401 or HTTP 200 with a body of `[]`. A body that contains a row, a hash, or an email is a failure.
+
+```bash
+curl -sS -D - \
+  "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/User?select=id,email,password" \
+  -H "apikey: $SUPABASE_ANON_KEY" \
+  -H "Authorization: Bearer $SUPABASE_ANON_KEY"
+```
+
+Prisma still returns rows after this. The owner bypasses RLS. Confirm with the app (sign in, load memories, create a workspace). If Prisma suddenly returns nothing, the URL is not the owner and RLS was forced, or a policy is wrong. Fix the role. Do not add a policy that opens the table to `anon`.
+
+---
+
 ## Not yet applicable
 
 | Topic | Status |
 |---|---|
 | AI provider | Not built. `frontend/lib/ai/` returns `AI provider not configured` until an `AiProvider` is registered. Chat and life-clock copy depend on it. Life-clock numbers still persist through `/api/life-clock` |
-| Tenant isolation beyond workspace membership | Not built. Sharing today is workspace membership and invitations |
+| Workspace-scoped RLS policies | Not built. RLS is enabled with no policies, so `anon` and `authenticated` are denied. Add a policy only when a browser Supabase read is actually needed. Sharing in the product is still workspace membership and invitations |
+| Supabase Auth | Not in use. Sessions stay NextAuth JWT. `auth.uid()` policies are not valid for this app until that changes |
