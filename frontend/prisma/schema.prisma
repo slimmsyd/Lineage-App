@@ -7,16 +7,41 @@ datasource db {
   provider = "postgresql"
 }
 
+// Account row for NextAuth. A person in a family tree is a Person, which may
+// point at a User when that relative has an account. Wallet, NFT, and milestone
+// columns are not stored. Life-clock numbers are on LifeClock. Starred memories
+// are Favorite rows. Workspace membership is WorkspaceMember.
 model User {
-  id                String            @id @default(cuid())
-  email             String            @unique
-  name              String
-  password          String?
-  familyRole        String            @default("pending")
-  profileImage      String?
-  memories          Memory[]
-  createdWorkspaces Workspace[]       @relation("WorkspaceCreator")
-  memberships       WorkspaceMember[]
+  id                 String            @id @default(cuid())
+  email              String            @unique
+  name               String
+  password           String?
+  familyRole         String            @default("pending")
+  profileImage       String?
+  occupation         String?
+  phoneNumber        String?
+  birthDay           DateTime?
+  gender             String?
+  maritalStatus      String?
+  location           String?
+  bio                String?
+  interests          String[]          @default([])
+  contributions      String[]          @default([])
+  settings           Json?
+  role               String            @default("user")
+  primaryWorkspaceId String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt @default(now())
+  memories           Memory[]
+  createdWorkspaces  Workspace[]       @relation("WorkspaceCreator")
+  memberships        WorkspaceMember[]
+  primaryWorkspace   Workspace?        @relation("UserPrimaryWorkspace", fields: [primaryWorkspaceId], references: [id], onDelete: SetNull)
+  people             Person[]
+  favorites          Favorite[]
+  lifeClock          LifeClock?
+  invitationsSent    Invitation[]      @relation("InvitationInviter")
+
+  @@index([primaryWorkspaceId])
 }
 
 // Chain ids stay empty until Arweave or another drive is attached.
@@ -32,6 +57,11 @@ model Workspace {
   chainMetadataTxId String?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
+  people            Person[]
+  relationships     Relationship[]
+  invitations       Invitation[]
+  memories          Memory[]
+  primaryForUsers   User[]            @relation("UserPrimaryWorkspace")
 
   @@index([creatorId])
 }
@@ -50,21 +80,204 @@ model WorkspaceMember {
 }
 
 model Memory {
-  id          String    @id @default(cuid())
-  userId      String
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  fileName    String
-  fileType    String
-  fileSize    Int
-  contentType String
-  storagePath String
-  url         String
-  people      Json?
-  memoryDate  DateTime?
-  location    String?
-  description String?
-  story       String?
-  createdAt   DateTime  @default(now())
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId  String?
+  workspace    Workspace?     @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  fileName     String
+  fileType     String
+  fileSize     Int
+  contentType  String
+  storagePath  String
+  url          String
+  people       Json?
+  memoryDate   DateTime?
+  location     String?
+  description  String?
+  story        String?
+  createdAt    DateTime       @default(now())
+  favorites    Favorite[]
+  personTags   MemoryPerson[]
 
   @@index([userId])
+  @@index([workspaceId])
+}
+
+// Tree node. userId is null for relatives who have no account, including
+// people who have died. One account maps to at most one node per workspace.
+// Postgres unique constraints allow many null userId values.
+model Person {
+  id                String         @id @default(cuid())
+  workspaceId       String
+  workspace         Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId            String?
+  user              User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  firstName         String         @default("")
+  lastName          String         @default("")
+  name              String
+  birthDate         DateTime?
+  deathDate         DateTime?
+  bio               String?
+  avatarPath        String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  relationshipsFrom Relationship[] @relation("RelationshipFrom")
+  relationshipsTo   Relationship[] @relation("RelationshipTo")
+  memoryTags        MemoryPerson[]
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+// One edge between two people. Mongo stored many spellings (mother, mom, dad).
+// Those collapse onto RelationshipType. See docs/adr/0002-person-is-not-a-user.md.
+model Relationship {
+  id           String             @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  fromPersonId String
+  fromPerson   Person             @relation("RelationshipFrom", fields: [fromPersonId], references: [id], onDelete: Cascade)
+  toPersonId   String
+  toPerson     Person             @relation("RelationshipTo", fields: [toPersonId], references: [id], onDelete: Cascade)
+  type         RelationshipType
+  status       RelationshipStatus @default(ACCEPTED)
+  isActive     Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@unique([workspaceId, fromPersonId, toPersonId, type])
+  @@index([fromPersonId])
+  @@index([toPersonId])
+}
+
+model Invitation {
+  id          String           @id @default(cuid())
+  workspaceId String
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email       String
+  token       String           @unique
+  role        String           @default("member")
+  status      InvitationStatus @default(pending)
+  invitedById String
+  invitedBy   User             @relation("InvitationInviter", fields: [invitedById], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([workspaceId])
+  @@index([invitedById])
+  @@index([email])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  memoryId  String
+  memory    Memory   @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, memoryId])
+  @@index([memoryId])
+}
+
+model MemoryPerson {
+  id        String   @id @default(cuid())
+  memoryId  String
+  memory    Memory   @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  personId  String
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([memoryId, personId])
+  @@index([personId])
+}
+
+model SupportTicket {
+  id            String                @id @default(cuid())
+  title         String
+  description   String
+  type          SupportTicketType
+  priority      SupportTicketPriority @default(MEDIUM)
+  status        SupportTicketStatus   @default(OPEN)
+  submittedBy   String
+  submitterName String
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  @@index([submittedBy])
+}
+
+model BetaSignup {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String?
+  phoneNumber String?
+  location    String?
+  gender      String?
+  age         String?
+  createdAt   DateTime @default(now())
+}
+
+model LifeClock {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthDate          DateTime?
+  calculatedAt       DateTime @default(now())
+  totalDays          Int?
+  totalMonths        Int?
+  percentageComplete Float?
+  lastEmailSent      DateTime?
+  emailFrequency     String   @default("daily")
+  motivationalEmails Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+enum RelationshipType {
+  PARENT
+  CHILD
+  SPOUSE
+  SIBLING
+  GRANDPARENT
+  GRANDCHILD
+  AUNT
+  UNCLE
+  NIECE
+  NEPHEW
+  COUSIN
+}
+
+enum RelationshipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  expired
+}
+
+enum SupportTicketType {
+  BUG
+  FEATURE_REQUEST
+  IMPROVEMENT
+}
+
+enum SupportTicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
 }
