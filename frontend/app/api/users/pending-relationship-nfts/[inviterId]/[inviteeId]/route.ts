@@ -1,51 +1,13 @@
-import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/dbConnect';
-import User from '@/app/api/models/User';
+import { droppedFeature } from "@/lib/dropped-feature";
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: { inviterId: string; inviteeId: string } }
-) {
-  try {
-    await dbConnect();
-    const { status, transactionHash } = await request.json();
+export function GET() {
+  return droppedFeature("Relationship NFTs");
+}
 
-    // Update both users' pending NFT status
-    await Promise.all([
-      User.updateOne(
-        { 
-          _id: params.inviterId,
-          'pendingRelationshipNFTs.inviterId': params.inviterId,
-          'pendingRelationshipNFTs.inviteeId': params.inviteeId
-        },
-        {
-          $set: {
-            'pendingRelationshipNFTs.$.status': status,
-            'pendingRelationshipNFTs.$.transactionHash': transactionHash
-          }
-        }
-      ),
-      User.updateOne(
-        {
-          _id: params.inviteeId,
-          'pendingRelationshipNFTs.inviterId': params.inviterId,
-          'pendingRelationshipNFTs.inviteeId': params.inviteeId
-        },
-        {
-          $set: {
-            'pendingRelationshipNFTs.$.status': status,
-            'pendingRelationshipNFTs.$.transactionHash': transactionHash
-          }
-        }
-      )
-    ]);
+export function POST() {
+  return droppedFeature("Relationship NFTs");
+}
 
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Error updating pending NFT status:', error);
-    return NextResponse.json(
-      { success: false, error: 'Failed to update NFT status' },
-      { status: 500 }
-    );
-  }
-} 
+export function DELETE() {
+  return droppedFeature("Relationship NFTs");
+}

@@ -1,89 +1,124 @@
-import { NextResponse } from 'next/server'
-import { z } from 'zod'
-import dbConnect from '@/lib/dbConnect'
-import BetaSignup from '@/app/api/models/BetaSignup'
+import { NextResponse } from "next/server";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { normalizeEmail } from "@/lib/invitations";
 
-export const dynamic = 'force-dynamic'
+export const dynamic = "force-dynamic";
 
-const newsletterSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  name: z.string().optional(),
-  phoneNumber: z.string().optional(),
-  location: z.string().optional(),
-  gender: z.string().optional(),
-  age: z.string().optional(),
-})
+const recentByIp = new Map<string, number[]>();
 
-export async function POST(req: Request) {
+function cleanText(value: unknown, max: number) {
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > max || /[\u0000-\u001F]/.test(trimmed)) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+function clientKey(request: Request) {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || "local";
+}
+
+function isRateLimited(key: string) {
+  const now = Date.now();
+  const recent = (recentByIp.get(key) ?? []).filter((stamp) => now - stamp < 60 * 60 * 1000);
+  if (recent.length >= 5) {
+    recentByIp.set(key, recent);
+    return true;
+  }
+  recent.push(now);
+  recentByIp.set(key, recent);
+  return false;
+}
+
+export async function POST(request: Request) {
   try {
-    const body = await req.json()
-    const { email, name, phoneNumber, location, gender, age } = newsletterSchema.parse(body)
-
-    // Connect to MongoDB using the existing utility
-    await dbConnect()
-
-    // Check for existing user
-    const existingUser = await BetaSignup.findOne({ email })
-
-    if (existingUser) {
+    if (isRateLimited(clientKey(request))) {
       return NextResponse.json(
-        { success: false, message: 'Email already registered for beta' },
-        { status: 409 }
-      )
+        { success: false, message: "Too many signups from this network. Try again later." },
+        { status: 429 }
+      );
     }
 
-    // Create new signup using Mongoose model
-    const result = await BetaSignup.create({
-      email,
-      name,
-      phoneNumber,
-      location,
-      gender,
-      age
-    })
+    const body = await request.json();
+    if (body?.website || body?.company) {
+      return NextResponse.json({ success: false, message: "Unable to accept this signup" }, { status: 400 });
+    }
 
-    return NextResponse.json(
-      { success: true, message: 'Successfully registered for beta!' },
-      { status: 201 }
-    )
-  } catch (error) {
-    if (error instanceof z.ZodError) {
+    const email = typeof body?.email === "string" ? normalizeEmail(body.email) : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return NextResponse.json(
-        { success: false, message: 'Invalid email format', errors: error.errors },
+        { success: false, message: "Invalid email format" },
         { status: 400 }
-      )
+      );
     }
 
-    console.error('Newsletter subscription error:', error)
+    const name = cleanText(body?.name, 80);
+    const phoneNumber = cleanText(body?.phoneNumber, 30);
+    const location = cleanText(body?.location, 120);
+    const gender = cleanText(body?.gender, 32);
+    const age = cleanText(body?.age, 16);
+    if ([name, phoneNumber, location, gender, age].some((value) => value === undefined)) {
+      return NextResponse.json(
+        { success: false, message: "One of the signup fields is invalid" },
+        { status: 400 }
+      );
+    }
+
+    const existing = await prisma.betaSignup.findUnique({ where: { email } });
+    if (existing) {
+      return NextResponse.json({
+        success: true,
+        alreadyRegistered: true,
+        message: "Email already registered for beta",
+      });
+    }
+
+    try {
+      await prisma.betaSignup.create({
+        data: { email, name, phoneNumber, location, gender, age },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        return NextResponse.json({
+          success: true,
+          alreadyRegistered: true,
+          message: "Email already registered for beta",
+        });
+      }
+      throw error;
+    }
     return NextResponse.json(
-      { success: false, message: 'Failed to subscribe to newsletter' },
+      { success: true, message: "Successfully registered for beta!" },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Beta signup error:", error);
+    return NextResponse.json(
+      { success: false, message: "Failed to subscribe to newsletter" },
       { status: 500 }
-    )
+    );
   }
 }
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const email = searchParams.get('email')
-
-  if (!email) {
+  const email = new URL(request.url).searchParams.get("email");
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json(
-      { success: false, message: 'Email parameter is required' },
+      { success: false, message: "Email parameter is required" },
       { status: 400 }
-    )
+    );
   }
 
-  try {
-    await dbConnect()
-
-    // Find subscription using Mongoose model
-    const subscription = await BetaSignup.findOne({ email })
-
-    return NextResponse.json({ success: true, data: subscription })
-  } catch (error) {
-    return NextResponse.json(
-      { success: false, message: 'Failed to fetch beta registration status' },
-      { status: 500 }
-    )
-  }
+  const subscription = await prisma.betaSignup.findUnique({
+    where: { email: normalizeEmail(email) },
+  });
+  return NextResponse.json({ success: true, data: subscription });
 }

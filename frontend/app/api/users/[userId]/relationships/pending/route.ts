@@ -1,36 +1,27 @@
-import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/dbConnect';
-import RelationshipRequest from '@/app/api/models/RelationshipRequest';
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { findSessionUser } from "@/lib/familyWorkspace";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: { userId: string } }
 ) {
-  try {
-    await dbConnect();
-    
-    const requests = await RelationshipRequest.find({
-      toUserId: params.userId,
-      status: 'pending'
-    }).populate('fromUserId', 'name');
-
-    const formattedRequests = requests.map(req => ({
-      _id: req._id,
-      fromUserId: req.fromUserId._id,
-      fromUserName: req.fromUserId.name,
-      relationship: req.relationship,
-      timestamp: req.createdAt
-    }));
-
-    return NextResponse.json({ 
-      success: true, 
-      requests: formattedRequests 
-    });
-  } catch (error: any) {
-    console.error('Error fetching pending requests:', error);
-    return NextResponse.json(
-      { success: false, error: error.message },
-      { status: 500 }
-    );
+  const user = await findSessionUser();
+  if (!user || user.id !== params.userId) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-} 
+  const people = await prisma.person.findMany({
+    where: { userId: user.id },
+    select: { id: true },
+  });
+  const personIds = people.map((person) => person.id);
+  const requests = personIds.length
+    ? await prisma.relationship.findMany({
+        where: {
+          status: "PENDING",
+          OR: [{ fromPersonId: { in: personIds } }, { toPersonId: { in: personIds } }],
+        },
+      })
+    : [];
+  return NextResponse.json({ success: true, requests });
+}
