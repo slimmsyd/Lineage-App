@@ -1,23 +1,18 @@
-import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/dbConnect';
-import { getWorkspaceModel } from '@/app/api/models/Workspace';
-import { getUserModel } from '@/app/api/models/User';
-import { prisma } from '@/lib/prisma';
-import {
-  findSessionUser,
-  toWorkspaceWithFamily,
-  workspaceInclude,
-} from '@/lib/familyWorkspace';
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { findSessionUser, toWorkspaceWithFamily, workspaceInclude } from "@/lib/familyWorkspace";
+import { acceptInvitationForUser, ensurePersonForMember, normalizeEmail } from "@/lib/invitations";
+import { canManageMembers, requireWorkspaceMember } from "@/lib/workspace-access";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: { workspaceId: string } }
 ) {
   try {
     const user = await findSessionUser();
     if (!user) {
       return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
+        { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
@@ -29,7 +24,7 @@ export async function GET(
 
     if (!workspace || !workspace.members.some((member) => member.userId === user.id)) {
       return NextResponse.json(
-        { success: false, error: 'Workspace not found' },
+        { success: false, error: "Workspace not found" },
         { status: 404 }
       );
     }
@@ -38,10 +33,10 @@ export async function GET(
       success: true,
       workspace: await toWorkspaceWithFamily(workspace),
     });
-  } catch (error: any) {
-    console.error('Error fetching workspace members:', error);
+  } catch (error) {
+    console.error("Error fetching workspace members:", error);
     return NextResponse.json(
-      { success: false, error: error.message },
+      { success: false, error: "Failed to fetch members" },
       { status: 500 }
     );
   }
@@ -52,51 +47,61 @@ export async function POST(
   { params }: { params: { workspaceId: string } }
 ) {
   try {
-    await dbConnect();
-    const workspaceId = params.workspaceId;
-    const { userId, role = 'member' } = await request.json();
-
-    const WorkspaceModel = await getWorkspaceModel();
-    const UserModel = await getUserModel();
-
-    // Find the workspace and update members
-    const workspace = await WorkspaceModel.findById(workspaceId);
-    if (!workspace) {
+    const access = await requireWorkspaceMember(params.workspaceId);
+    if ("response" in access) {
+      return access.response;
+    }
+    if (!canManageMembers(access.membership)) {
       return NextResponse.json(
-        { success: false, error: 'Workspace not found' },
+        { success: false, error: "Only an admin can add members" },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json();
+    const userId = typeof body?.userId === "string" ? body.userId : "";
+    const role = body?.role === "admin" ? "admin" : "member";
+    const target = await prisma.user.findUnique({ where: { id: userId } });
+    if (!target) {
+      return NextResponse.json(
+        { success: false, error: "User not found" },
         { status: 404 }
       );
     }
 
-    // Add member to workspace
-    workspace.members.push({
-      userId,
-      role,
-      joinedAt: new Date()
+    const pending = await prisma.invitation.findFirst({
+      where: {
+        workspaceId: params.workspaceId,
+        email: normalizeEmail(target.email),
+        status: "pending",
+        expiresAt: { gt: new Date() },
+      },
     });
-    await workspace.save();
-
-    // Update user's workspaces array
-    await UserModel.findByIdAndUpdate(userId, {
-      $push: {
-        workspaces: {
-          workspaceId: workspaceId,
-          role: role,
-          joinedAt: new Date()
-        }
+    if (pending) {
+      const accepted = await acceptInvitationForUser({ id: pending.id }, target);
+      if (!accepted.ok) {
+        return NextResponse.json(
+          { success: false, error: accepted.error },
+          { status: accepted.status }
+        );
       }
-    });
+    } else {
+      await prisma.workspaceMember.upsert({
+        where: {
+          workspaceId_userId: { workspaceId: params.workspaceId, userId: target.id },
+        },
+        create: { workspaceId: params.workspaceId, userId: target.id, role },
+        update: { role },
+      });
+      await ensurePersonForMember(params.workspaceId, target);
+    }
 
-    return NextResponse.json({
-      success: true,
-      message: 'Member added successfully'
-    });
-
-  } catch (error: any) {
-    console.error('Error adding workspace member:', error);
+    return NextResponse.json({ success: true, message: "Member added successfully" });
+  } catch (error) {
+    console.error("Error adding workspace member:", error);
     return NextResponse.json(
-      { success: false, error: error.message },
+      { success: false, error: "Failed to add member" },
       { status: 500 }
     );
   }
-} 
+}

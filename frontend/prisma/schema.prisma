@@ -121,6 +121,7 @@ model Person {
   deathDate         DateTime?
   bio               String?
   avatarPath        String?
+  email             String?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   relationshipsFrom Relationship[] @relation("RelationshipFrom")
@@ -129,6 +130,7 @@ model Person {
 
   @@unique([workspaceId, userId])
   @@index([userId])
+  @@index([workspaceId, email])
 }
 
 // One edge between two people. Mongo stored many spellings (mother, mom, dad).
@@ -157,7 +159,7 @@ model Invitation {
   workspaceId String
   workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   email       String
-  token       String           @unique
+  token       String           @unique // sha256 of the raw invite token. The raw token is only in the email link.
   role        String           @default("member")
   status      InvitationStatus @default(pending)
   invitedById String

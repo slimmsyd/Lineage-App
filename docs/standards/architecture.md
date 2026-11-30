@@ -37,7 +37,7 @@ Do not delete the Mongo driver, Mongoose models, or `MONGODB_URI` until the rout
 3. Profiles — done. `/api/users/email`, `/api/users/current`, `/api/user/details`, and `/api/users/[userId]` read and update Prisma `User`. Saving the account copies name, bio, birth date, and `avatarPath` onto linked `Person` rows.
 4. Avatars — done. The `avatars` bucket is private. `frontend/lib/supabaseAdmin.ts` creates it with `public: false` and the image routes return signed URLs. `User.avatarPath` and `Person.avatarPath` store the object path. Migration `frontend/prisma/migrations/20261130190000_add_user_avatar_path/migration.sql` adds `User.avatarPath` and enables row-level security on `User` again. `User` already had it, and the migration adds no policy. The GridFS `images` bucket is no longer used by those routes.
 5. Tree — done. `GET /api/workspaces/[workspaceId]/tree` returns one flat `{ nodes, edges }` payload from two reads (people, then parent and spouse rows). Child and sibling edges are derived in that response. Writes live on `/api/workspaces/[workspaceId]/relationships` and store only `PARENT` (parent to child) and `SPOUSE`. `frontend/app/familyTree/page.tsx` builds the chart from that payload.
-6. Invites and members — still Mongo. `Invitation` exists in Postgres. The invite routes do not write it yet
+6. Invites and members — done. Create, list, accept, decline, and revoke use Prisma `Invitation`. `Invitation.token` stores a hash of the raw token. Accepting is safe to repeat: the `WorkspaceMember` row is created in a transaction, and an unlinked `Person` with the same email is linked instead of duplicated. Admins change roles and remove members. A member can leave. Migration `frontend/prisma/migrations/20261130200000_person_email_for_invites/migration.sql` adds `Person.email`.
 7. Media and favorites — still Mongo. `Favorite` and `MemoryPerson` exist in Postgres. The favorite routes do not write them yet
 8. Leftover routes — life clock, support tickets, and beta signup still use Mongo. Their Postgres tables exist
 9. Remove Mongo dependencies (`mongoose`, `mongodb`, `frontend/lib/dbConnect.ts`, `frontend/lib/mongoose.ts`, `frontend/lib/db.ts`, `frontend/lib/mongodb.ts`, `config/db.js`, and `frontend/app/api/models/`)
@@ -51,9 +51,9 @@ Postgres tables after `20261130180000_add_family_and_account_tables`. Each new t
 | `User` | NextAuth account. Email, password hash, name, profile fields the account form already edits (`occupation`, `phoneNumber`, `birthDay`, `gender`, `maritalStatus`, `location`, `bio`, `interests`, `contributions`, `settings`, `role`, `primaryWorkspaceId`, `avatarPath`). No wallet, NFT, or milestone columns |
 | `Workspace`, `WorkspaceMember` | Family space and membership. Unchanged aside from relations |
 | `Memory` | Stored memory. `workspaceId` is nullable so rows that already exist stay valid. `people` JSON stays until media routes read `MemoryPerson` |
-| `Person` | Tree node. `userId` is null when the relative has no account. Name fields, birth and death dates, bio, `avatarPath` |
+| `Person` | Tree node. `userId` is null when the relative has no account. Name fields, birth and death dates, bio, `avatarPath`, optional `email` used to link an invite |
 | `Relationship` | One stored edge: `workspaceId`, `fromPersonId`, `toPersonId`, and `PARENT` or `SPOUSE`. A parent edge points from the parent to the child. Child and sibling edges are derived when the tree is read. Nickname spellings map in `docs/adr/0002-person-is-not-a-user.md` |
-| `Invitation` | `workspaceId`, `email`, `token`, `role`, `status`, `invitedById`, `expiresAt`, `acceptedAt`. Mongo called the inviter `inviterId` |
+| `Invitation` | `workspaceId`, `email`, `token` (sha256 of the raw token), `role`, `status`, `invitedById`, `expiresAt`, `acceptedAt`. The raw token is only in the email link |
 | `Favorite` | `userId` and `memoryId`. Replaces the Mongo `favorites` id list and the `favs` string list |
 | `MemoryPerson` | Tag of a `Person` on a `Memory` |
 | `SupportTicket` | Same fields as `frontend/models/SupportTicket.ts` |

@@ -30,4 +30,4 @@ Row-level security for these tables is the rule in `docs/standards/security.md` 
 - Profile routes read Prisma `User`. A save copies name, bio, birth date, and `avatarPath` onto every linked `Person`. The family tree read is `GET /api/workspaces/[workspaceId]/tree`. Invite and media routes still read Mongo until their own PRs. Do not write a sync job from Mongo.
 - The account routes `/api/users/current`, `/api/user/details`, and `/api/users/[userId]` read and update Prisma. They ignore milestone and wallet fields in the body.
 - A route that still sends `mother` or `mom` has to map that string to `RelationshipType` when it moves. The database will reject the nickname.
-- One account can be linked to one `Person` per workspace. Many nodes in a workspace have a null `userId`.
+- One account can be linked to one `Person` per workspace. Many nodes in a workspace have a null `userId`. `Person.email` is optional. Accepting an invitation sets `userId` on an unlinked person with that email instead of creating a second node.
