@@ -1,80 +1,27 @@
-import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/dbConnect';
-import { getWorkspaceModel } from '@/app/api/models/Workspace';
-import { getUserModel } from '@/app/api/models/User';
-import mongoose from 'mongoose';
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { findSessionUser, toWorkspaceWithFamily, workspaceInclude } from "@/lib/familyWorkspace";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: { userId: string } }
 ) {
-  try {
-    console.log('Connecting to database...');
-    await dbConnect();
-    console.log('Connected to database successfully');
-
-    const Workspace = await getWorkspaceModel();
-    const User = await getUserModel();
-    console.log('Models initialized successfully');
-
-    const { userId } = params;
-    console.log('Fetching workspace for user ID:', userId);
-
-    // Convert userId to ObjectId
-    const userObjectId = new mongoose.Types.ObjectId(userId);
-
-    // Find workspace where the user is either the owner or a member
-    const workspace = await Workspace.findOne({
-      $or: [
-        { creatorId: userObjectId },  // Updated from ownerId to creatorId to match schema
-        { 'members.userId': userObjectId }
-      ]
-    }).populate({
-      path: 'members.userId',
-      model: User,
-      select: 'name email profileImage familyRole _id familyConnections',
-      populate: {
-        path: 'familyConnections.relatedUserId',
-        model: 'User',
-        select: 'name email profileImage'
-      }
-    }).populate({
-      path: 'creatorId',  // Updated from ownerId to creatorId
-      model: User,
-      select: 'name email profileImage familyRole _id familyConnections',
-      populate: {
-        path: 'familyConnections.relatedUserId',
-        model: 'User',
-        select: 'name email profileImage'
-      }
-    });
-
-    console.log('Workspace found:', workspace ? 'Yes' : 'No');
- 
-    if (!workspace) {
-      return NextResponse.json(
-        { success: false, error: 'No workspace found for this user' },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      workspace
-    });
-  } catch (error: any) {
-    console.error('Error fetching workspace:', error);
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: error.message,
-        details: {
-          name: error.name,
-          code: error.code,
-          stack: error.stack
-        }
-      },
-      { status: 500 }
-    );
+  const user = await findSessionUser();
+  if (!user || user.id !== params.userId) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
-} 
+
+  const membership = await prisma.workspaceMember.findFirst({
+    where: { userId: user.id },
+    include: { workspace: { include: workspaceInclude } },
+    orderBy: { joinedAt: "asc" },
+  });
+  if (!membership) {
+    return NextResponse.json({ success: false, error: "Workspace not found" }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    success: true,
+    workspace: await toWorkspaceWithFamily(membership.workspace),
+  });
+}

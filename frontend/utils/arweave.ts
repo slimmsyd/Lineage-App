@@ -1,6 +1,4 @@
 import Arweave from 'arweave';
-import Media from '@/app/api/models/Media';
-import Workspace from '@/app/api/models/Workspace';
 
 // Initialize Arweave (for querying only)
 const arweave = new Arweave({
@@ -123,40 +121,7 @@ export async function uploadFileToArweave(
     const data = await response.json();
     console.log(`✅ ${isPreview ? 'Preview' : 'Main'} file uploaded:`, data);
 
-    // Create media record in database
-    if (!isPreview && userInfo?.userId) {
-      try {
-        const mediaDoc = await Media.create({
-          workspaceId,
-          uploaderId: userInfo.userId,
-          fileName: file.name,
-          fileType: file.type,
-          fileSize: file.size,
-          contentType: metadata.contentType || 'image',
-          arweaveId: data.arweaveId,
-          arweaveUrl: data.arweaveUrl,
-          metadata: {
-            ...metadata,
-            uploadedAt: new Date().toISOString()
-          },
-          status: 'completed',
-          visibility: 'workspace-only'
-        });
-
-        // Update workspace storage stats
-        await Workspace.findByIdAndUpdate(workspaceId, {
-          $inc: {
-            mediaCount: 1,
-            totalStorage: file.size
-          }
-        });
-
-        data.mediaId = mediaDoc._id;
-      } catch (dbError) {
-        console.error('Failed to create media record:', dbError);
-        // Don't throw here - we still want to return the Arweave upload result
-      }
-    }
+    data.mediaId = data.mediaId || data.arweaveId;
 
     return {
       arweaveUrl: data.arweaveUrl,
@@ -230,81 +195,41 @@ export async function fetchWorkspaceMedia(workspaceId: string, options: {
   contentType?: string;
   sortBy?: string;
 } = {}) {
-  try {
-    const {
-      page = 1,
-      limit = 20,
-      contentType,
-      sortBy = '-createdAt'
-    } = options;
-
-    const query = { workspaceId };
-    if (contentType) {
-      query['contentType'] = contentType;
-    }
-
-    const media = await Media.find(query)
-      .sort(sortBy)
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate('uploaderId', 'name email profileImage')
-      .lean();
-
-    const total = await Media.countDocuments(query);
-
-    return {
-      media,
-      total,
-      page,
-      totalPages: Math.ceil(total / limit)
-    };
-  } catch (error) {
-    console.error('Failed to fetch workspace media:', error);
-    throw error;
+  const limit = options.limit ?? 20;
+  const response = await fetch(`/api/memories?workspaceId=${encodeURIComponent(workspaceId)}&limit=${limit}`);
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || 'Failed to fetch workspace media');
   }
+  return {
+    media: data.assets ?? [],
+    total: (data.assets ?? []).length,
+    page: options.page ?? 1,
+    totalPages: data.nextCursor ? 2 : 1,
+  };
 }
 
-// Function to update media metadata
-export async function updateMediaMetadata(mediaId: string, updates: Partial<IMedia>) {
-  try {
-    const media = await Media.findByIdAndUpdate(mediaId, {
-      $set: updates
-    }, { new: true });
-
-    if (!media) {
-      throw new Error('Media not found');
-    }
-
-    return media;
-  } catch (error) {
-    console.error('Failed to update media metadata:', error);
-    throw error;
+export async function updateMediaMetadata(mediaId: string, updates: { description?: string; story?: string; location?: string; date?: string }) {
+  const response = await fetch(`/api/memories/${mediaId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updates),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || 'Media not found');
   }
+  return data.asset;
 }
 
 // Function to delete media
-export async function deleteMedia(mediaId: string, workspaceId: string) {
-  try {
-    const media = await Media.findOne({ _id: mediaId, workspaceId });
-    if (!media) {
-      throw new Error('Media not found');
-    }
-
-    // Update workspace storage stats
-    await Workspace.findByIdAndUpdate(workspaceId, {
-      $inc: {
-        mediaCount: -1,
-        totalStorage: -media.fileSize
-      }
-    });
-
-    await media.remove();
-
-    return { success: true };
-  } catch (error) {
-    console.error('Failed to delete media:', error);
-    throw error;
+export async function deleteMedia(mediaId: string, _workspaceId: string) {
+  const response = await fetch(`/api/memories/${mediaId}`, { method: 'DELETE' });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+    throw new Error(data.error || 'Failed to delete media');
   }
+  return { success: true };
 }
 
 // Keep other frontend-specific Arweave functions here 
