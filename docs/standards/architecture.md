@@ -34,9 +34,9 @@ Do not delete the Mongo driver, Mongoose models, or `MONGODB_URI` until the rout
 
 1. Auth — done. Google sign-in, the credentials provider, the JWT and session callbacks, and `/api/auth/signup` read and write Prisma `User` only. The session user id is `User.id`. `frontend/lib/auth.ts` is still the unused Google-only options object. Do not add a third copy.
 2. Schema — done in the repo. Migration `frontend/prisma/migrations/20261130180000_add_family_and_account_tables/migration.sql` is not applied by the pull request. Sydney runs `npx prisma migrate deploy` from `frontend/`.
-3. Profiles — done. `/api/users/email`, `/api/users/current`, `/api/user/details`, and `/api/users/[userId]` read and update Prisma `User`. Saving the account copies name, bio, birth date, and `avatarPath` onto linked `Person` rows. Family-tree routes are still Mongo.
+3. Profiles — done. `/api/users/email`, `/api/users/current`, `/api/user/details`, and `/api/users/[userId]` read and update Prisma `User`. Saving the account copies name, bio, birth date, and `avatarPath` onto linked `Person` rows.
 4. Avatars — done. The `avatars` bucket is private. `frontend/lib/supabaseAdmin.ts` creates it with `public: false` and the image routes return signed URLs. `User.avatarPath` and `Person.avatarPath` store the object path. Migration `frontend/prisma/migrations/20261130190000_add_user_avatar_path/migration.sql` adds `User.avatarPath` and enables row-level security on `User` again. `User` already had it, and the migration adds no policy. The GridFS `images` bucket is no longer used by those routes.
-5. Tree — still Mongo
+5. Tree — done. `GET /api/workspaces/[workspaceId]/tree` returns one flat `{ nodes, edges }` payload from two reads (people, then parent and spouse rows). Child and sibling edges are derived in that response. Writes live on `/api/workspaces/[workspaceId]/relationships` and store only `PARENT` (parent to child) and `SPOUSE`. `frontend/app/familyTree/page.tsx` builds the chart from that payload.
 6. Invites and members — still Mongo. `Invitation` exists in Postgres. The invite routes do not write it yet
 7. Media and favorites — still Mongo. `Favorite` and `MemoryPerson` exist in Postgres. The favorite routes do not write them yet
 8. Leftover routes — life clock, support tickets, and beta signup still use Mongo. Their Postgres tables exist
@@ -52,7 +52,7 @@ Postgres tables after `20261130180000_add_family_and_account_tables`. Each new t
 | `Workspace`, `WorkspaceMember` | Family space and membership. Unchanged aside from relations |
 | `Memory` | Stored memory. `workspaceId` is nullable so rows that already exist stay valid. `people` JSON stays until media routes read `MemoryPerson` |
 | `Person` | Tree node. `userId` is null when the relative has no account. Name fields, birth and death dates, bio, `avatarPath` |
-| `Relationship` | One edge: `workspaceId`, `fromPersonId`, `toPersonId`, `type` (`PARENT`, `CHILD`, `SPOUSE`, `SIBLING`, and the other kinship values in the Prisma enum), unique on that tuple. `status` covers a later request flow (`PENDING`, `ACCEPTED`, `REJECTED`) |
+| `Relationship` | One stored edge: `workspaceId`, `fromPersonId`, `toPersonId`, and `PARENT` or `SPOUSE`. A parent edge points from the parent to the child. Child and sibling edges are derived when the tree is read. Nickname spellings map in `docs/adr/0002-person-is-not-a-user.md` |
 | `Invitation` | `workspaceId`, `email`, `token`, `role`, `status`, `invitedById`, `expiresAt`, `acceptedAt`. Mongo called the inviter `inviterId` |
 | `Favorite` | `userId` and `memoryId`. Replaces the Mongo `favorites` id list and the `favs` string list |
 | `MemoryPerson` | Tag of a `Person` on a `Memory` |
@@ -61,6 +61,10 @@ Postgres tables after `20261130180000_add_family_and_account_tables`. Each new t
 | `LifeClock` | One row per user. Birth date plus the calculation, email cadence, and last-sent time that `/api/life-clock` writes onto the Mongo user today |
 
 Not added, on purpose: Milestone, wallet, NFT validation, and pending relationship NFT tables. Media columns that are still only on the Mongo `Media` model (Arweave id, Pinata hash, visibility, tags) wait for the media PR. Chat messages stay on Mongo until the leftover-routes step.
+
+### Graph payloads
+
+A family graph read returns one flat payload: `nodes` (one person per row: id, name, signed avatar URL, birth, death, nullable `userId`) and `edges` (`fromId`, `toId`, `type`). The client indexes nodes by id with a `Map` and builds links in one pass. Do not add a per-node request, and do not store the chart as a nested document. Stored relationship rows stay the source of truth; child and sibling links are derived from parent edges.
 
 ---
 

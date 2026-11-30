@@ -5,7 +5,7 @@ import { getUserModel } from '@/app/api/models/User';
 import { prisma } from '@/lib/prisma';
 import {
   findSessionUser,
-  toWorkspaceRecord,
+  toWorkspaceWithFamily,
   workspaceInclude,
 } from '@/lib/familyWorkspace';
 
@@ -36,7 +36,7 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      workspace: toWorkspaceRecord(workspace),
+      workspace: await toWorkspaceWithFamily(workspace),
     });
   } catch (error: any) {
     console.error('Error fetching workspace members:', error);

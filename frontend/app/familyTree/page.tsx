@@ -7,7 +7,9 @@ import { RightDashboard } from '@/components/RightDashboard';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { buildTreeChart, TreePayloadNode } from '@/lib/tree-chart';
+import { GraphEdge } from '@/lib/relationship-graph';
 import { useSession, signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { FamilyList } from '@/components/FamilyList' ;
@@ -27,7 +29,8 @@ export default function FamilyTreePage() {
   const [networkValue, setNetworkValue] = useState<number>(0);
   const [networkValueChange, setNetworkValueChange] = useState<number>(0);
   const [viewMode, setViewMode] = useState<'graph' | 'list' | 'tree' | 'age'>('graph');
-  const [workspaceData, setWorkspaceData] = useState<any>(null);
+  const [treeNodes, setTreeNodes] = useState<TreePayloadNode[]>([]);
+  const [treeEdges, setTreeEdges] = useState<GraphEdge[]>([]);
 
   const fetchUserDetails = async () => {
     setIsLoading(true);
@@ -61,24 +64,25 @@ export default function FamilyTreePage() {
     }
   };
 
-  const fetchWorkspaceInfo = async (email: string) => {
+  const fetchWorkspaceInfo = async () => {
     try {
-      // First get the workspace ID
-      const response = await fetch(`/api/users/workspaces?email=${encodeURIComponent(email)}`);
+      const response = await fetch('/api/workspaces');
       const data = await response.json();
-      
-      if (data.success && data.primaryWorkspaceId) {
-        setWorkspaceId(data.primaryWorkspaceId);
-        
-        // Then fetch the workspace members data
-        const membersResponse = await fetch(`/api/workspaces/${data.primaryWorkspaceId}/members`);
-        const membersData = await membersResponse.json();
-        
-        if (membersData.success) {
-          console.log('Workspace members data:', membersData);
-          setWorkspaceData(membersData);
-          setMemberCount(membersData.workspace.members.length);
-        }
+      const id = data.workspaces?.[0]?.workspaceId?.id as string | undefined;
+      if (!data.success || !id) {
+        setTreeNodes([]);
+        setTreeEdges([]);
+        setMemberCount(0);
+        return;
+      }
+
+      setWorkspaceId(id);
+      const treeResponse = await fetch(`/api/workspaces/${id}/tree`);
+      const tree = await treeResponse.json();
+      if (tree.success) {
+        setTreeNodes(tree.nodes ?? []);
+        setTreeEdges(tree.edges ?? []);
+        setMemberCount(tree.nodes?.length ?? 0);
       }
     } catch (error) {
       console.error('Error fetching workspace info:', error);
@@ -102,9 +106,21 @@ export default function FamilyTreePage() {
   useEffect(() => {
     fetchUserDetails();
     if (session?.user?.email) {
-      fetchWorkspaceInfo(session.user.email);
+      fetchWorkspaceInfo();
     }
   }, [session]);
+
+  const chart = useMemo(
+    () => buildTreeChart(treeNodes, treeEdges),
+    [treeNodes, treeEdges]
+  );
+  const focusId = useMemo(() => {
+    const userId = userDetails?.user?.id as string | undefined;
+    if (!userId) {
+      return '';
+    }
+    return treeNodes.find((node) => node.userId === userId)?.id ?? '';
+  }, [treeNodes, userDetails]);
 
   useEffect(() => {
     if (workspaceId) {
@@ -256,6 +272,8 @@ export default function FamilyTreePage() {
                   onNodeClick={handleNodeClick}
                   className="w-full h-full"
                   userProfileImage={userDetails?.user?.profileImage}
+                  preparedGraph={chart}
+                  focusId={focusId}
                 />
               )}
               {viewMode === 'list' && (

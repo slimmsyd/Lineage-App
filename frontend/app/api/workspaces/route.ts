@@ -4,7 +4,7 @@ import {
   findOrCreateSessionUser,
   findSessionUser,
   optionalChainValue,
-  toWorkspaceRecord,
+  toWorkspaceWithFamily,
   workspaceInclude,
 } from "@/lib/familyWorkspace";
 
@@ -21,12 +21,16 @@ export async function GET() {
       orderBy: { joinedAt: "asc" },
     });
 
+    const workspaces = await Promise.all(
+      memberships.map(async (membership) => ({
+        workspaceId: await toWorkspaceWithFamily(membership.workspace),
+        role: membership.role,
+      }))
+    );
+
     return NextResponse.json({
       success: true,
-      workspaces: memberships.map((membership) => ({
-        workspaceId: toWorkspaceRecord(membership.workspace),
-        role: membership.role,
-      })),
+      workspaces,
     });
   } catch (error) {
     console.error("Error listing workspaces:", error);
@@ -88,7 +92,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      workspace: toWorkspaceRecord(workspace),
+      workspace: await toWorkspaceWithFamily(workspace),
     });
   } catch (error) {
     console.error("Error creating workspace:", error);
