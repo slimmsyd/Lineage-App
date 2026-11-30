@@ -30,17 +30,37 @@ Link there. Do not start a second one.
 
 ### Mongo removal order
 
-Do not delete the Mongo driver, Mongoose models, or `MONGODB_URI` until the routes that still import them have moved. Doing that in the RLS change would break those routes. Prisma tables that already exist: `User`, `Workspace`, `WorkspaceMember`, `Memory`.
+Do not delete the Mongo driver, Mongoose models, or `MONGODB_URI` until the routes that still import them have moved. Prisma talks to Postgres only. Mongo routes that have not moved still import Mongoose. No Mongo documents are copied over.
 
-1. Auth (NextAuth JWT and the Prisma `User` table are already on Supabase)
-2. Schema, including Person, Relationship, and Invitation tables
-3. Profiles
-4. Avatars
-5. Tree
-6. Invites and members
-7. Media and favorites
-8. Leftover routes
+1. Auth — done. Google sign-in, the credentials provider, the JWT and session callbacks, and `/api/auth/signup` read and write Prisma `User` only. The session user id is `User.id`. `frontend/lib/auth.ts` is still the unused Google-only options object. Do not add a third copy.
+2. Schema — done in the repo. Migration `frontend/prisma/migrations/20261130180000_add_family_and_account_tables/migration.sql` is not applied by the pull request. Sydney runs `npx prisma migrate deploy` from `frontend/`.
+3. Profiles — still Mongo (`/api/users/email`, profile and settings pages)
+4. Avatars — still Mongo and GridFS
+5. Tree — still Mongo
+6. Invites and members — still Mongo. `Invitation` exists in Postgres. The invite routes do not write it yet
+7. Media and favorites — still Mongo. `Favorite` and `MemoryPerson` exist in Postgres. The favorite routes do not write them yet
+8. Leftover routes — life clock, support tickets, and beta signup still use Mongo. Their Postgres tables exist
 9. Remove Mongo dependencies (`mongoose`, `mongodb`, `frontend/lib/dbConnect.ts`, `frontend/lib/mongoose.ts`, `frontend/lib/db.ts`, `frontend/lib/mongodb.ts`, `config/db.js`, and `frontend/app/api/models/`)
+
+### Data model
+
+Postgres tables after `20261130180000_add_family_and_account_tables`. Each new table enables row-level security in that migration. No policies. Decision for Person versus User: `docs/adr/0002-person-is-not-a-user.md`.
+
+| Table | What it stores |
+|---|---|
+| `User` | NextAuth account. Email, password hash, name, profile fields the account form already edits (`occupation`, `phoneNumber`, `birthDay`, `gender`, `maritalStatus`, `location`, `bio`, `interests`, `contributions`, `settings`, `role`, `primaryWorkspaceId`). No wallet, NFT, or milestone columns |
+| `Workspace`, `WorkspaceMember` | Family space and membership. Unchanged aside from relations |
+| `Memory` | Stored memory. `workspaceId` is nullable so rows that already exist stay valid. `people` JSON stays until media routes read `MemoryPerson` |
+| `Person` | Tree node. `userId` is null when the relative has no account. Name fields, birth and death dates, bio, `avatarPath` |
+| `Relationship` | One edge: `workspaceId`, `fromPersonId`, `toPersonId`, `type` (`PARENT`, `CHILD`, `SPOUSE`, `SIBLING`, and the other kinship values in the Prisma enum), unique on that tuple. `status` covers a later request flow (`PENDING`, `ACCEPTED`, `REJECTED`) |
+| `Invitation` | `workspaceId`, `email`, `token`, `role`, `status`, `invitedById`, `expiresAt`, `acceptedAt`. Mongo called the inviter `inviterId` |
+| `Favorite` | `userId` and `memoryId`. Replaces the Mongo `favorites` id list and the `favs` string list |
+| `MemoryPerson` | Tag of a `Person` on a `Memory` |
+| `SupportTicket` | Same fields as `frontend/models/SupportTicket.ts` |
+| `BetaSignup` | Same fields as `frontend/app/api/models/BetaSignup.ts` |
+| `LifeClock` | One row per user. Birth date plus the calculation, email cadence, and last-sent time that `/api/life-clock` writes onto the Mongo user today |
+
+Not added, on purpose: Milestone, wallet, NFT validation, and pending relationship NFT tables. Media columns that are still only on the Mongo `Media` model (Arweave id, Pinata hash, visibility, tags) wait for the media PR. Chat messages stay on Mongo until the leftover-routes step.
 
 ---
 
@@ -48,7 +68,7 @@ Do not delete the Mongo driver, Mongoose models, or `MONGODB_URI` until the rout
 
 | Path | Responsibility |
 |---|---|
-| `docs/adr/` | Hard-to-reverse decisions. Current: `docs/adr/0001-supabase-only-with-rls-default-deny.md` |
+| `docs/adr/` | Hard-to-reverse decisions. Current: `docs/adr/0001-supabase-only-with-rls-default-deny.md`, `docs/adr/0002-person-is-not-a-user.md` |
 | `docs/standards/` | This notebook. Row-level security lives in `docs/standards/security.md` |
 | `frontend/app/` | App Router pages |
 | `frontend/app/api/` | Route handlers. New HTTP endpoints go here, one folder per resource |
@@ -125,6 +145,10 @@ Root `.gitignore` ignores `frontend/wallet.json` and `**/wallet.json`, and the i
 ### 2026-11-30 — Vercel cannot compile the Prisma client
 
 `frontend/.gitignore` ignores `frontend/generated/`. `frontend/lib/prisma.ts` imports `@/generated/prisma/client`. `next build` on Vercel failed with `Can't resolve '@/generated/prisma/client'` on `main` and on `security/rls-standards`, because nothing generated that folder. `npm run build` now runs `prisma generate` first. Generate loads `frontend/prisma.config.ts`, which reads `DIRECT_URL` and does not open a connection. Do not commit the generated client.
+
+### 2026-11-30 — Google sign-in wrote Mongo while credentials wrote Postgres
+
+`frontend/app/api/auth/[...nextauth]/route.ts` created and loaded the session user with Mongoose. Credentials and `/api/auth/signup` already used Prisma. A Google session id was a Mongo `_id`, so it did not match `User.id`. The sign-in callback also returned true after a failed write, which left `token.sub` as the Google subject. Auth code now uses Prisma only, and a failed Google user write returns false so the session is not issued. Do not catch that error and still allow the sign-in.
 
 ### 2026-11-30 — Enabling RLS does not deny Prisma
 

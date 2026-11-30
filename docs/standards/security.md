@@ -94,7 +94,7 @@ Not applied. For a future Supabase Auth session, if a browser client must read a
 --   );
 ```
 
-`Memory` has `userId` and no workspace id. Do not reuse this policy against `Memory` until a workspace column exists.
+`Memory.workspaceId` is nullable. Do not apply this policy to `Memory` while sessions are NextAuth. A null workspace id would not match a membership check, and `auth.uid()` is still not `User.id`.
 
 ### PR checklist
 
@@ -123,7 +123,7 @@ where n.nspname = 'public'
 order by c.relname;
 ```
 
-`User`, `Workspace`, `WorkspaceMember`, `Memory`, and `_prisma_migrations` show `rowsecurity` / `relrowsecurity` true. Any other `public` table that shows false is an incomplete migration.
+`User`, `Workspace`, `WorkspaceMember`, `Memory`, and `_prisma_migrations` show `rowsecurity` / `relrowsecurity` true. After `20261130180000_add_family_and_account_tables` is deployed, `Person`, `Relationship`, `Invitation`, `Favorite`, `MemoryPerson`, `SupportTicket`, `BetaSignup`, and `LifeClock` show true as well. Any other `public` table that shows false is an incomplete migration.
 
 ```sql
 select tablename, policyname

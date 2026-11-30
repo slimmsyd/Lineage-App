@@ -1,51 +1,40 @@
-import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/dbConnect';
-import User from '@/app/api/models/User';
-import { NextRequest } from 'next/server';
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { accountUserInclude, toAccountUser } from "@/lib/account-user";
+import { NextRequest } from "next/server";
 
 export async function GET(req: NextRequest) {
   try {
-    await dbConnect();
-    
-    // TODO: Replace this with actual session-based authentication
-    // For now, using hardcoded email for development
-    const email = req.nextUrl.searchParams.get('email');
-    
-    const user = await User.findOne({ email });
+    const email = req.nextUrl.searchParams.get("email");
+    if (!email) {
+      return NextResponse.json(
+        { success: false, error: "Email is required" },
+        { status: 400 }
+      );
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: accountUserInclude,
+    });
 
     if (!user) {
       return NextResponse.json(
-        { success: false, error: 'User not found' },
+        { success: false, error: "User not found" },
         { status: 404 }
       );
     }
 
     return NextResponse.json({
       success: true,
-      user: {
-        _id: user._id,
-        email: user.email,
-        name: user.name,
-        profileImage: user.profileImage,
-        occupation: user.occupation,
-        phoneNumber: user.phoneNumber,
-        birthDay: user.birthDay,
-        maritalStatus: user.maritalStatus,
-        location: user.location,
-        bio: user.bio,
-        interests: user.interests,
-        milestones: user.milestones,
-        familyRole: user.familyRole,
-        contributions: user.contributions,
-        workspaces: user.workspaces,
-        primaryWorkspaceId: user.primaryWorkspaceId
-      }
+      user: toAccountUser(user),
     });
-  } catch (error: any) {
-    console.error('Error fetching current user:', error);
+  } catch (error: unknown) {
+    console.error("Error fetching current user:", error);
+    const message = error instanceof Error ? error.message : "Failed to fetch user";
     return NextResponse.json(
-      { success: false, error: error.message },
+      { success: false, error: message },
       { status: 500 }
     );
   }
-} 
+}
